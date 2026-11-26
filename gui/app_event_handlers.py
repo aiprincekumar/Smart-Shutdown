@@ -36,7 +36,7 @@ def sync_idle_snap(app: Any, st: str, idle_s: Optional[float] = None, extra: Opt
 
 
 def handle_mode_change_event(app: Any, data: Dict[str, Any]) -> None:
-    """Apply coordinator MODE_CHANGE event across title bar, Mini HUD, and DashboardView."""
+    """Apply coordinator MODE_CHANGE event across title bar, Mini HUD, DashboardView, and TelemetryView."""
     try:
         mode_enum = resolve_mode_enum(data.get("mode", data.get("target_mode", "")))
         app._last_telemetry_snapshot["target_mode"] = mode_enum.value
@@ -45,6 +45,8 @@ def handle_mode_change_event(app: Any, data: Dict[str, Any]) -> None:
         if app.mini_hud and app.mini_hud.winfo_exists():
             app.mini_hud.set_triple_status(mode=resolve_hud_mode_label(mode_enum, dry_run=app.dry_run))
         app.dashboard_view.update_health(data)
+        if hasattr(app, "telemetry_view"):
+            app.telemetry_view.update_telemetry(data)
     except Exception as exc:
         app.logger.error(f"[GUI] Error handling mode change event: {exc}")
 
@@ -75,7 +77,10 @@ def handle_state_change_event(app: Any, data: Dict[str, Any]) -> None:
     hud_state = "DISARMED" if reason == "user_cancelled" else None
     app._update_state_display(st, hud_state=hud_state, context=app._merged_context(data))
     app.terminal.append_log(f"Coordinator state: {st} (data: {data})", "info")
-    app.dashboard_view.update_health(build_state_change_health_payload(data, reason))
+    health_payload = build_state_change_health_payload(data, reason)
+    app.dashboard_view.update_health(health_payload)
+    if hasattr(app, "telemetry_view"):
+        app.telemetry_view.update_telemetry(health_payload)
     if any(k in data for k in app._TIMER_KEYS):
         app._apply_timer_payload(data)
     classified = classify_history_event(st, reason, data)

@@ -12,34 +12,28 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001` (Add 5 Live System Health Cards & 5px Custom Canvas Slim Scrollbar)  
-> **Authorization Token:** `AUTH-MGR-20261126-DASHBOARD-METRICS-001-REL` (`AUTH-MGR-20261126-DASHBOARD-METRICS-001-C1..C4`)  
+> **Active Task ID:** `TASK-TELEMETRY-TAB-11-METRICS-001` (Expand Tab 2 `TelemetryView` to 11 Live Metrics Inside `5px` `SlimScrollableFrame`)  
+> **Authorization Token:** `AUTH-MGR-20261126-TELEMETRY-11M-P4REL` (`P1..P3`, `AUTH-MGR-20261126-TELEMETRY-11M-P4QA`)  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Post-QA Release Complete (`temp_prompt/` pruned, 5-Tier `changes_log/` `CHG-20261126-014`, `memory.md` Sync & Rule 15 Git Commit)  
-> **Test Status:** `unittest` **28/28 PASSED** (`6.776s`, Exit 0) & `pytest` **28/28 PASSED** (`6.94s`, Exit 0); Offscreen Tk `780x520` & `720x500` **PASS** (11 cards in `SlimScrollableFrame` + `5px` scrollbar + `40px` pills + `268x268` gauge); `rules:check` **22/22**; `gitleaks` **0**  
-> **Status:** `COMPLETED` (Live daemon active per `smart_shutdown.lock`: PID `14700`; `logs/smart_shutdown.log`, `smart_shutdown_settings.json`, and untracked `installer/RELEASE_v1.0.0.md` preserved)  
+> **Phase:** Post-QA Release Complete (`temp_prompt/telemetry_tab_11_metrics/` pruned, 5-Tier `changes_log/` `CHG-20261126-015`, `memory.md` Sync & Rule 15 Local Micro-Commit)  
+> **Test Status:** `pytest` **36/36 PASSED** & `unittest` **36/36 PASSED**, `rules:check` **22/22**, `gitleaks` **0**; 100% Rule 28 & UTF-8 BOM compliant  
+> **Status:** `COMPLETED` (Live daemon active per `smart_shutdown.lock`: PID `13840`; `logs/smart_shutdown.log`, `smart_shutdown_settings.json`, and untracked `installer/RELEASE_v1.0.0.md` preserved)  
 > **Sub Manager Heartbeat:** HEALTHY (Continuous Passive Lifecycle Monitor)
 
-### 0.0 Last Completed Milestone: Live System Metrics & 5px Slim Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`)
-1. **11 Live Health Cards & `5px` Slim Scrollbar (`AUTH-MGR-20261126-DASHBOARD-METRICS-001-C1..C4`, `CHG-20261126-014`):**
-   - **Card 1:** Added `core/system_metrics.py` (`148` L) & extended `core/telemetry_collector.py` (`166` L) with RAM, `SystemDrive` Disk, cached GPU/Temp (`GPUtil`/`nvidia-smi` `CREATE_NO_WINDOW` + negative TTL), Battery/Power, & Uptime (`None`/`0` fallbacks; `evaluate_hardware_block()` unchanged).
-   - **Card 2:** Added `gui/components/health_system_cards.py` (`169` L, zero `tkinter`) & updated `gui/components/health_summary.py` (`216` L, zero `tkinter`) with 11 `HEALTH_CARD_SPECS`, 5 pure formatters, `SYSTEM_CARD_FORMATTERS`, `merge_health_telemetry`, & enriched `format_health_tooltip`.
-   - **Card 3:** Added `gui/components/slim_scrollbar.py` (`170` L; `5px` `Canvas` scrollbar, auto-hide, `#475B7A`/`#06B6D4`, local `<MouseWheel>`) & updated `gui/components/dashboard_view.py` (`343` L) to host 11 cards in `SlimScrollableFrame` (`health_viewport`) with pinned header & bottom `eligibility_card`.
-   - **Card 4:** Updated `tests/test_dashboard_health_cards.py` (`396` L) & `tests/test_dashboard_health_layout.py` (`193` L), added `tests/test_system_metrics_and_cards.py` (`292` L) & `tests/test_slim_scrollbar_and_dashboard_cards.py` (`210` L); certified **28/28 PASSED** (`unittest` `6.776s`, `pytest` `6.94s`), `rules:check` **22/22**, `gitleaks` **0**.
+### 0.0 Last Completed Milestone: Telemetry Tab 11 Real-Time Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`)
+1. **11 Live Telemetry Cards & Bridge Parity (`AUTH-MGR-20261126-TELEMETRY-11M-P4QA` & `-P4REL`, `CHG-20261126-015`):**
+   - **Specs & Bridge:** Added zero-Tk `gui/components/telemetry_specs.py` (`204` L; 11 `TELEMETRY_CARD_SPECS`, `TELEMETRY_CARD_FORMATTERS`, decoupled `merge_telemetry_snapshot`) and synced `gui/unified_app.py` (`285` L) & `gui/app_event_handlers.py` (`131` L).
+   - **UI & Tests:** Refactored `gui/components/telemetry_view.py` (`240` L) inside `SlimScrollableFrame` (`5px` scrollbar, `spark_cpu`/`spark_net`, `card_l1..l4`/`card_input`, Studio 2-col / Compact 1-col; `telemetry_cards.py` untouched); added `tests/test_telemetry_view_11_cards.py` (`308` L). Certified **36/36** `pytest`/`unittest`, `rules:check` **22/22**, `gitleaks` **0**.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Action Pill Height 40px (`TASK-DASHBOARD-PILL-HEIGHT-40-001`, `1ec082f`):** Updated 6 action pills in `DashboardView._build_action_grid` (`height=38` -> `40`, `corner_radius=11`, tactile 3D surface & `268x268` gauge intact); offscreen Tk PASS, `rules:check` 22/22, `gitleaks` 0, `CHG-20261126-013`.
-2. **Dashboard Audio & Process Tree Cards (`TASK-DASHBOARD-HEALTH-CARDS-001`, `0a61fe3`):** Extracted `gui/components/health_summary.py` (`234` L), `core/coordinator_helpers.py` (`133` L), `gui/app_event_handlers.py` (`126` L), `normalize_telemetry_defaults`, and `tests/` (`15/15` PASS, `780x520`/`720x500` PASS, `CHG-20261126-012`).
-3. **Tactile 38px Action Pills (`TASK-DASHBOARD-PILL-TACTILE-38-001`, `9446380`):** Upgraded `PillButton` (`281` L / `12,439` B) with `_PillStyle`, `_apply_crescent_rim()`, `_render_pill_surface()`, and `_build_action_grid` (`corner_radius=11, height=38`, `#1F2A3C`/`#3E5272` slate); offscreen Tk & pixel-diff PASS, `rules:check` 22/22, `gitleaks` 0, `CHG-20261126-011`.
-4. **Dashboard Left Layout (`TASK-DASHBOARD-LEFT-LAYOUT-001`, `06c4075`):** Enlarged `CircularCountdownGauge` (`268x268`, `36pt`/`9pt`) and compacted `2x3` pills (`5/6/6` cols, `padx=0, pady=0`, height-drift guard, `0` edits to `right_col`); offscreen Tk PASS, `CHG-20261126-010`.
-5. **README Showcase & FAQ (`TASK-README-ENHANCE-002`):** Added `UI Preview & Visual Layout`, `Troubleshooting & FAQ`, and `Contributing Guidelines` (`< 22 KB`, anchors PASS, `CHG-20261126-009`).
-6. **Public GitHub Polish (`TASK-PUBLIC-GITHUB-POLISH-001`):** Upgraded `README.md` (`18853f2`, `7c6733b`; `33` app targets), tracked `requirements`/`LICENSE`/`.gitattributes`, un-BOMmed `launchers/*.bat`, untracked `smart_shutdown_settings.json`, normalized `LF`s, `CHG-20261126-008`.
-7. **Direct GUI & History Reset (`TASK-BAT-DIRECT-GUI-001`, `TASK-GIT-HISTORY-RESET-001`):** Audited `10/10` `launchers/*.bat`, rewrote `Smart_Shutdown.bat` (`BOM=False`, `CRLF`, `--gui`/`FORWARD_ARGS`), reset local history (`631452b` -> `f590b64`), `CHG-20261126-006`/`007`.
-8. **Pre-GitHub Cleanup (`TASK-PRE-GITHUB-CLEANUP-001`):** Removed `tests/` (36), `temp_prompt/` (110), `archive/` (3), mocks, `.bak`, caches & old log; hardened `.gitignore`; `CHG-20261126-005`.
-9. **Live 15m/60s & Sim 5m/60s (`TASK-LIVE-15M-SIM-5M-60S-001`):** Set `DEFAULT_SIMULATION_SECONDS = 300`, aligned Live `15m`/`60s`, scoped `10s` to Demo, synced `.json`/`.lnk`; **346/346 PASS**, `CHG-20261126-004`.
-10. **3-State & Sim Parity (`TASK-STATUS-3STATE-AND-RUNNING-SYNC-001`, `TASK-SIMULATION-1MIN-DEFAULT-001`, `TASK-STATUS-IDLE-DEFAULT-FIX-001`):** Split `RUNNING` vs `Idle`/`Active`/`Away`, `resolve_mode_duration_seconds()`, `has_user_input`; **346/346 PASS**, `CHG-20261126-001`..`003`.
-11. **Status Unification & Persistence (`TASK-STATUS-DISPLAY-SYNC-FIX-001`, `TASK-MINI-HUD-SHUTDOWN-PERSISTENCE-001`):** Unified 5 GUI surfaces (`338/338`), `core/settings_store.py` (`fsync`+`.bak`), `mini_hud_on_startup=True`, `reconcile_startup_shortcut` (`337/337`), `CHG-20261125-004`/`005`.
-12. **Rename & Audit (`TASK-POST-RENAME-VERIFICATION-001`..`TASK-STARTUP-HUD-001`):** Smart Shutdown rename & `.lnk` (`311/311`), decoupled 6 modules + lazy barrels (`302/302`), `withdraw()` (`273/273`), dual timers (`257/257`), Live default (`226/226`), `CHG-20261125-001`..`003`.
+1. **Live System Metrics & 5px Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`, `eeef488`):** Added `core/system_metrics.py` (`148` L), `health_system_cards.py` (`169` L), `slim_scrollbar.py` (`170` L), 11 health cards in `dashboard_view.py` (`343` L), and `tests/` (**28/28 PASS**), `CHG-20261126-014`.
+2. **Action Pill Height 40px (`TASK-DASHBOARD-PILL-HEIGHT-40-001`, `1ec082f`):** Updated 6 action pills in `DashboardView._build_action_grid` (`height=38` -> `40`, `corner_radius=11`, `268x268` gauge intact); offscreen Tk PASS, `rules:check` 22/22, `gitleaks` 0, `CHG-20261126-013`.
+3. **Dashboard Audio & Process Tree Cards (`TASK-DASHBOARD-HEALTH-CARDS-001`, `0a61fe3`):** Extracted `health_summary.py`, `coordinator_helpers.py`, `app_event_handlers.py`, `normalize_telemetry_defaults`, and `tests/` (`15/15` PASS, `CHG-20261126-012`).
+4. **Tactile 38px Pills & Left Layout (`TASK-DASHBOARD-PILL-TACTILE-38-001`, `9446380`; `06c4075`):** Upgraded `PillButton` (`_apply_crescent_rim()`, `_render_pill_surface()`, `corner_radius=11, height=38`) and enlarged `CircularCountdownGauge` (`268x268`), `CHG-20261126-010`/`011`.
+5. **README Showcase & Public Polish (`TASK-README-ENHANCE-002`, `b48839f`; `7c6733b`):** Added `UI Preview`, `Troubleshooting & FAQ`, `Contributing` (`< 22 KB`), `requirements`/`LICENSE`/`.gitattributes`, `LF`s, `CHG-20261126-008`/`009`.
+6. **Direct GUI, History Reset & Cleanup (`f590b64`, `631452b`, `CHG-20261126-005`..`007`):** Rewrote `Smart_Shutdown.bat` (`--gui`), reset history (`631452b` -> `f590b64`), pruned old artifacts, hardened `.gitignore`.
+7. **Timing, 3-State & Status Sync (`CHG-20261126-001`..`004`, `CHG-20261125-004`/`005`):** Live `15m`/`60s`, Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, `core/settings_store.py` (`fsync`+`.bak`), `mini_hud_on_startup=True`, **346/346 PASS**.
+8. **Rename & Combined Audit (`CHG-20261125-001`..`003`):** Smart Shutdown rename & `.lnk` (`311/311`), decoupled 6 modules + lazy barrels (`302/302`), `withdraw()` (`273/273`), dual timers (`257/257`).
 
 ---
 
@@ -86,7 +80,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── transcript_sentinel.py          # External Antigravity transcript watcher
 │   ├── waiting_gate.py                 # User prompt / subagent waiting gate evaluator
 │   └── win32_window.py                 # Win32 window enumeration & graceful close helpers
-├── gui/                                # Unified Fluent Dark Tkinter Desktop App & Mini HUD (29 files)
+├── gui/                                # Unified Fluent Dark Tkinter Desktop App & Mini HUD (30 files)
 │   ├── __init__.py                     # PEP 562 lazy barrel exports
 │   ├── app_event_bridge.py             # Extracted coordinator-to-GUI event bridge
 │   ├── app_event_handlers.py           # Extracted coordinator event handlers & state sync
@@ -94,14 +88,15 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── settings_window.py              # Standalone settings window wrapper
 │   ├── theme.py                        # Fluent Dark color & font tokens
 │   ├── unified_app.py                  # Master window orchestrator (UnifiedSentinelApp)
-│   ├── components/                     # 22 UI components & resolvers (incl. health_summary.py, health_system_cards.py, slim_scrollbar.py)
+│   ├── components/                     # 23 UI components & resolvers (incl. health_summary.py, health_system_cards.py, slim_scrollbar.py, telemetry_specs.py)
 │   └── dialogs/                        # __init__.py, close_confirm_dialog.py
-├── tests/                              # Unit & offscreen Tk layout verification suite (5 files)
+├── tests/                              # Unit & offscreen Tk layout verification suite (6 files)
 │   ├── __init__.py                     # Package marker
 │   ├── test_dashboard_health_cards.py  # 11 health cards, pure formatters, bridge sync, Rule 28/BOM (396 L)
 │   ├── test_dashboard_health_layout.py # Offscreen Tk 780x520 & 720x500: 11 cards + 40px pills + 5px scrollbar (193 L)
 │   ├── test_slim_scrollbar_and_dashboard_cards.py # SlimScrollableFrame, mousewheel & 11-card viewport (210 L)
-│   └── test_system_metrics_and_cards.py # Live RAM/Disk/GPU/Battery/Uptime & system card formatters (292 L)
+│   ├── test_system_metrics_and_cards.py # Live RAM/Disk/GPU/Battery/Uptime & system card formatters (292 L)
+│   └── test_telemetry_view_11_cards.py # Tab 2 TelemetryView 11 cards, scroll, aliases & bridge sync (308 L)
 ├── launchers/                          # 00..09 Windows batch presets (10 files, BOM=False, CRLF)
 ├── scripts/                            # 00..07 CLI scripts, preview_*.py, check-rules-health.js (11 files)
 ├── changes_log/                        # 5-Tier forensic audit tracking (daily/entries/master/recent_10/summary)
@@ -153,6 +148,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 024 | Dashboard Audio & Process Tree Cards (`TASK-DASHBOARD-HEALTH-CARDS-001`) | `DashboardView` showed 4/6 cards; `audio_inhibit_enabled` & `is_tree_busy` resets drifted across bridge/coordinator; `720x500` width/height pressure | Extract `gui/components/health_summary.py`, `core/coordinator_helpers.py`, `gui/app_event_handlers.py`; add `Audio Stream` & `Process Tree` cards (`padx=10, pady=5`), `normalize_telemetry_defaults`, and `tests/` | 6 live health cards within `780x520` & `720x500` (`max_reqw=329<=335`, `reqh=306<=407`), decoupled AI vs Process Tree, synced resets | Phases 1-3 | `unittest` 15/15 PASS (`5.426s`), Offscreen Tk PASS, Rule 28 11/11 PASS, `rules:check` 22/22, `gitleaks` 0 |
 | 025 | Action Pill Height 40px (`TASK-DASHBOARD-PILL-HEIGHT-40-001`) | 6 action pills in `DashboardView._build_action_grid` rendered at `height=38` instead of `40px` | Update `gui/components/dashboard_view.py` line 154 `height=38` -> `height=40` (`corner_radius=11`, `pill_button.py`, `268x268` gauge, `right_col` untouched) | Exact `40px` pill height (`winfo_height()==40`, `_curr_h==40`) with tactile 3D surface and zero clipping | Impl, QA & Rel | `py_compile`, `--help`, Offscreen Tk `780x520` & `720x500` PASS, `rules:check` 22/22, `gitleaks` 0 |
 | 026 | Live System Metrics & 5px Slim Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`) | Dashboard `right_col` showed 6 cards without RAM/Disk/GPU/Battery/Uptime or custom slim scroll viewport | Add `core/system_metrics.py` (`148` L) + `telemetry_collector.py` (`166` L); add `health_system_cards.py` (`169` L) + `health_summary.py` (`216` L) for 11 specs; add `slim_scrollbar.py` (`170` L; `5px` `Canvas` scrollbar) + `SlimScrollableFrame` in `dashboard_view.py` (`343` L); expand `tests/` (4 suites) | 11 live cards inside `5px` auto-hide scrolled viewport with pinned header & bottom `eligibility_card`, `40px` pills & `268x268` gauge preserved | Cards 1-4 & Rel | `unittest` & `pytest` **28/28 PASS** (`6.776s`/`6.94s`), Offscreen Tk PASS, `rules:check` 22/22, `gitleaks` 0 |
+| 027 | Telemetry Tab 11 Real-Time Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`) | Tab 2 `TelemetryView` showed 4 unscrollable cards, conflated AI/Tree & Audio/Input, and lacked bridge sync | Add zero-Tk `telemetry_specs.py` (`204` L, 11 `TELEMETRY_CARD_SPECS`); refactor `telemetry_view.py` (`240` L) in `SlimScrollableFrame` (`telemetry_cards.py` untouched); sync `unified_app.py` (`285` L) & `app_event_handlers.py` (`131` L); add `test_telemetry_view_11_cards.py` (`308` L) | All 11 live telemetry metrics scroll smoothly in Studio 2-col / Compact 1-col with decoupled AI/Tree & Audio/Input and bridge parity | Phases 1-4 | `pytest` & `unittest` **36/36 PASS**, `rules:check` 22/22, `gitleaks` 0, Rule 28 & BOM PASS |
 
 ---
 

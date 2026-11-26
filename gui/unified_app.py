@@ -36,7 +36,14 @@ class UnifiedSentinelApp(tk.Tk):
     }
     _ARMING_STATES = ("COUNTDOWN_ACTIVE", "PRE_SHUTDOWN_GRACE", "SHUTDOWN_EXECUTED", "AI_EVALUATION", "WAITING_USER_PROMPT")
     _TIMER_KEYS = ("remaining", "idle_sec", "user_inactivity_sec", "idle_threshold", "inactivity_threshold_sec")
-    _TV_SYNC_KEYS = ("state", "idle_sec", "idle_threshold", "inactivity_threshold_sec", "audio_active", "has_user_input")
+    _TV_SYNC_KEYS = (
+        "state", "idle_sec", "idle_threshold", "inactivity_threshold_sec", "audio_active", "has_user_input",
+        "audio_inhibit_enabled", "ai_state", "subagent_count", "workers", "active_count", "active_sessions_count",
+        "is_tree_busy", "worker_count", "active_pids", "memory_mb", "reason", "target_mode",
+        "cpu_threshold", "net_threshold",
+        "ram_percent", "ram_used_gb", "ram_total_gb", "disk_percent", "disk_used_gb", "disk_total_gb",
+        "gpu_percent", "gpu_temp_c", "battery_percent", "battery_plugged", "uptime_sec",
+    )
 
     def __init__(self, coordinator: Optional[SentinelCoordinator] = None, config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: bool = False, logger: Optional[logging.Logger] = None):
         super().__init__()
@@ -99,6 +106,7 @@ class UnifiedSentinelApp(tk.Tk):
         st0, rem0 = self._coord_state_name(), self._rem()
         idle_s, idle_t, snap0 = self._sync_idle_snap(st0)
         self.dashboard_view.update_health(snap0)
+        self.telemetry_view.update_telemetry(snap0)
         self._update_state_display(st0, context=snap0)
         self.update_countdown_display(rem0, max(1, self.total_countdown_seconds), idle_sec=idle_s, idle_threshold=idle_t)
 
@@ -120,6 +128,8 @@ class UnifiedSentinelApp(tk.Tk):
             act = (tid == tab_id)
             btn.config(bg="#0D2535" if act else "#161B26", fg=ACCENT_CYAN if act else TEXT_SECONDARY, highlightbackground="#06B6D4" if act else "#1E2838", highlightthickness=1)
         for tid, deck in self.tab_decks.items(): deck.pack(fill="both", expand=True) if tid == tab_id else deck.pack_forget()
+        if tab_id == "telemetry" and hasattr(self.telemetry_view, "refresh_scroll_region"):
+            self.telemetry_view.refresh_scroll_region()
         self.settings_visible = (tab_id == "settings")
         self.btn_toggle_cfg.config(text="⚙️ Hide Settings" if self.settings_visible else "⚙️ Show Settings")
 
@@ -158,7 +168,7 @@ class UnifiedSentinelApp(tk.Tk):
     def _handle_state_change_event(self, data: Dict[str, Any]) -> None: handle_state_change_event(self, data)
     def _handle_telemetry_data_event(self, data: Dict[str, Any]) -> None: handle_telemetry_data_event(self, data)
     def _handle_log_event(self, data: Dict[str, Any]) -> None: self.logs_view.append_log(data.get("message", str(data)), data.get("level", "info"))
-    def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data)
+    def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data)
 
     def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None:
         sync_ai_snapshot(self._last_telemetry_snapshot, data)

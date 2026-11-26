@@ -2,6 +2,15 @@
 
 > **Archive Index:** Entries from `2026-11-01` to `2026-11-24` (`CHG-20261101-001` .. `CHG-20261124-006`) archived in [`master_changes_log_archive_2026-11.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/master/master_changes_log_archive_2026-11.md).
 
+## [CHG-20261126-015] - 2026-11-26 19:32:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261126-015_19-32-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-015_19-32-00.md)
+- **Target Scope:** `gui/components/telemetry_specs.py`, `gui/components/telemetry_view.py`, `gui/unified_app.py`, `gui/app_event_handlers.py`, `tests/test_telemetry_view_11_cards.py`
+- **Summary:** Expanded Tab 2 (`TelemetryView`) from 4 static unscrollable cards to all 11 live telemetry metrics inside `SlimScrollableFrame` (`TASK-TELEMETRY-TAB-11-METRICS-001` / `AUTH-MGR-20261126-TELEMETRY-11M-P4QA` & `-P4REL`): added pure zero-Tk `gui/components/telemetry_specs.py` (`204` L) with `TELEMETRY_CARD_SPECS` & decoupled `merge_telemetry_snapshot`; refactored `gui/components/telemetry_view.py` (`240` L) with Studio 2-col / Compact 1-col responsiveness, `CanvasSparkline` (`spark_cpu`/`spark_net`), and legacy aliases (`card_l1..l4`, `card_input`; `telemetry_cards.py` untouched); synced `gui/unified_app.py` (`285` L) & `gui/app_event_handlers.py` (`131` L); added `tests/test_telemetry_view_11_cards.py` (`308` L); pruned `temp_prompt/telemetry_tab_11_metrics/`, synced `memory.md` (`S.No 027`) & global `memory.md`, and committed locally offline on `master`.
+- **Verification:** `pytest tests -v` **36/36 PASSED**, `unittest` **36/36 PASSED**, `rules:check` **22/22**, `gitleaks` **0** leaks, 100% Rule 28 & UTF-8 BOM compliant.
+
+---
+
 ## [CHG-20261126-014] - 2026-11-26 09:22:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261126-014_09-22-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-014_09-22-00.md)

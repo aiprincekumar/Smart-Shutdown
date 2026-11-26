@@ -6,6 +6,16 @@
 
 ---
 
+## [CHG-20261126-015] - 2026-11-26 19:32:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Initiative:** `TASK-TELEMETRY-TAB-11-METRICS-001` (`AUTH-MGR-20261126-TELEMETRY-11M-P4QA`, `AUTH-MGR-20261126-TELEMETRY-11M-P4REL`)
+- **Entry File:** [`change_CHG-20261126-015_19-32-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-015_19-32-00.md)
+- **Target Scope:** `gui/components/telemetry_specs.py`, `gui/components/telemetry_view.py`, `gui/unified_app.py`, `gui/app_event_handlers.py`, `tests/test_telemetry_view_11_cards.py`
+- **Summary:** Expanded Tab 2 (`TelemetryView`) from 4 static unscrollable cards to all 11 live telemetry metrics inside `SlimScrollableFrame` (`5px` `SlimCanvasScrollbar`): Phase 1 added pure zero-Tk `gui/components/telemetry_specs.py` (`204` L) with 11 `TELEMETRY_CARD_SPECS`, `TELEMETRY_CARD_FORMATTERS`, & decoupled `merge_telemetry_snapshot` and synced `gui/unified_app.py` (`285` L) & `gui/app_event_handlers.py` (`131` L) event forwarding; Phase 2 refactored `gui/components/telemetry_view.py` (`240` L) with Studio 2-col / Compact 1-col layout, `CanvasSparkline` (`spark_cpu`/`spark_net`), progress bars, and legacy aliases (`card_l1..l4`, `card_input`; `telemetry_cards.py` untouched); Phase 3 added `tests/test_telemetry_view_11_cards.py` (`308` L); Phase 4 certified Grade A+, pruned `temp_prompt/telemetry_tab_11_metrics/` (`temp_prompt/README.md` preserved), synced `memory.md` (`S.No 027`) & global `memory.md`, committed locally offline on `master`, and preserved live daemon (`smart_shutdown.lock` PID `13840`), `logs/`, `smart_shutdown_settings.json`, and untracked `installer/RELEASE_v1.0.0.md`.
+- **Verification:** `pytest tests -v` **36/36 PASSED**, `unittest` **36/36 PASSED**, `npm run rules:check` **22/22 PASS**, `gitleaks` **0** leaks, 100% Rule 28 & UTF-8 BOM compliant.
+
+---
+
 ## [CHG-20261126-014] - 2026-11-26 09:22:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Initiative:** `TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001` (`AUTH-MGR-20261126-DASHBOARD-METRICS-001-C1..C4`, `AUTH-MGR-20261126-DASHBOARD-METRICS-001-REL`)
