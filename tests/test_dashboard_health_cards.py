@@ -93,7 +93,7 @@ class TestCardOrderingAndRule28(unittest.TestCase):
         try:
             dv = DashboardView(root)
             card_frames = [w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]
-            self.assertEqual(len(card_frames), 6)
+            self.assertEqual(len(card_frames), 11)
             titles = []
             for frame in card_frames:
                 left_box = frame.winfo_children()[0]
@@ -101,24 +101,30 @@ class TestCardOrderingAndRule28(unittest.TestCase):
                 titles.append(labels[1].cget("text"))
             self.assertEqual(
                 titles,
-                ["CPU Activity", "Network Transfer", "Antigravity Task", "Audio Stream", "Process Tree", "User Inactivity"],
+                [
+                    "CPU Activity", "Network Transfer", "Antigravity Task",
+                    "Audio Stream", "Process Tree", "User Inactivity",
+                    "RAM Usage", "Disk Usage", "GPU & Temp", "Battery / Power", "System Uptime",
+                ],
             )
-            self.assertIsInstance(dv.chip_audio, tk.Label)
-            self.assertIsInstance(dv.bar_audio, tk.Canvas)
-            self.assertIsInstance(dv.chip_tree, tk.Label)
-            self.assertIsInstance(dv.bar_tree, tk.Canvas)
-            self.assertEqual(dv.health_cards["audio"], (dv.chip_audio, dv.bar_audio))
-            self.assertEqual(dv.health_cards["tree"], (dv.chip_tree, dv.bar_tree))
+            for key in ("audio", "tree", "ram", "disk", "gpu", "battery", "uptime"):
+                chip, bar = getattr(dv, f"chip_{key}"), getattr(dv, f"bar_{key}")
+                self.assertIsInstance(chip, tk.Label)
+                self.assertIsInstance(bar, tk.Canvas)
+                self.assertEqual(dv.health_cards[key], (chip, bar))
         finally:
             root.destroy()
 
     def test_phase1_rule28_bom_and_zero_tkinter(self) -> None:
         budgets = [
             ("gui/components/health_summary.py", 250, 16384),
+            ("gui/components/health_system_cards.py", 175, 16384),
+            ("gui/components/slim_scrollbar.py", 185, 16384),
             ("gui/components/dashboard_view.py", 350, None),
             ("gui/app_event_bridge.py", 350, None),
             ("gui/app_event_handlers.py", 200, None),
             ("gui/unified_app.py", 350, 24576),
+            ("core/system_metrics.py", 175, 16384),
             ("core/telemetry_collector.py", 200, None),
             ("core/coordinator_helpers.py", 200, None),
             ("core/coordinator.py", 350, 24576),
@@ -132,12 +138,13 @@ class TestCardOrderingAndRule28(unittest.TestCase):
             if max_bytes is not None:
                 self.assertLess(len(raw), max_bytes, f"Byte budget exceeded: {rel} ({len(raw)})")
 
-        hs_tree = ast.parse((ROOT_DIR / "gui/components/health_summary.py").read_text(encoding="utf-8-sig"))
-        for node in ast.walk(hs_tree):
-            if isinstance(node, ast.Import):
-                self.assertFalse(any("tkinter" in a.name for a in node.names))
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                self.assertNotIn("tkinter", node.module)
+        for rel in ("gui/components/health_summary.py", "gui/components/health_system_cards.py"):
+            tree = ast.parse((ROOT_DIR / rel).read_text(encoding="utf-8-sig"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    self.assertFalse(any("tkinter" in a.name for a in node.names))
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    self.assertNotIn("tkinter", node.module)
 
     def test_phase2_tests_rule28_ast_and_bom(self) -> None:
         test_files = sorted((ROOT_DIR / "tests").glob("*.py"))

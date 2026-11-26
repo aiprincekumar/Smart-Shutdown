@@ -19,9 +19,11 @@ from gui.theme import (
 from core.monitor_power import toggle_monitor_power_off
 from gui.components.pill_button import PillButton
 from gui.components.circular_gauge import CircularCountdownGauge
+from gui.components.slim_scrollbar import SlimScrollableFrame
 from gui.components.health_summary import (
-    HEALTH_CARD_SPECS, ai_pill_color, format_ai_card, format_audio_card, format_cpu_card,
-    format_health_tooltip, format_inactivity_card, format_net_card, format_process_tree_card, merge_health_telemetry,
+    HEALTH_CARD_SPECS, SYSTEM_CARD_FORMATTERS, ai_pill_color, format_ai_card, format_audio_card,
+    format_cpu_card, format_health_tooltip, format_inactivity_card, format_net_card,
+    format_process_tree_card, merge_health_telemetry,
 )
 from gui.components.status_formatter import resolve_eligibility_banner, render_mini_progress, render_status_pill, TelemetryTooltip
 
@@ -73,9 +75,12 @@ class DashboardView(tk.Frame):
         self.lbl_timer = self.lbl_clock
 
     def _build_health_card(self) -> None:
-        """Construct Informative Live Health Summary header and 6 independent floating cards."""
-        self.health_card = tk.Frame(self.right_col, bg=BG_BASE, highlightthickness=0, padx=2, pady=2)
-        tk.Label(self.health_card, text="Informative Live Health Summary", font=FONT_HEALTH_HEADER, fg=TEXT_PRIMARY, bg=BG_BASE).pack(anchor="w", pady=(0, 4))
+        """Construct pinned health summary header, scrollable viewport, and 11 floating cards."""
+        self.health_header = tk.Label(self.right_col, text="Informative Live Health Summary", font=FONT_HEALTH_HEADER, fg=TEXT_PRIMARY, bg=BG_BASE)
+        self.health_viewport = SlimScrollableFrame(self.right_col, bg=BG_BASE, canvas_height=240)
+        self.health_canvas = self.health_viewport.canvas
+        self.health_scrollbar = self.health_viewport.scrollbar
+        self.health_card = self.health_viewport.inner_frame
         self.health_cards: Dict[str, Tuple[tk.Label, tk.Canvas]] = {}
         for spec in HEALTH_CARD_SPECS:
             chip, bar = self._create_floating_card(spec.label, spec.default_chip, spec.default_color, is_switch=spec.is_switch)
@@ -100,6 +105,7 @@ class DashboardView(tk.Frame):
         bar.pack(side="left")
         if is_switch: self._update_status_pill(bar, False, STATUS_SLATE)
         else: self._update_mini_bar(bar, 0.0, chip_color)
+        self.health_viewport.bind_mousewheel(card)
         return chip, bar
 
     def _update_mini_bar(self, canvas: tk.Canvas, pct: float, color: str) -> None:
@@ -163,10 +169,17 @@ class DashboardView(tk.Frame):
         for col in (self.left_col, self.right_col):
             col.pack_forget()
             col.grid_forget()
-        for w in (self.gauge_card, self.grid_frame, self.health_card):
+        for w in (self.gauge_card, self.grid_frame, self.health_header, self.health_viewport):
             w.pack_forget()
         if hasattr(self, "eligibility_card"):
             self.eligibility_card.pack_forget()
+
+    def _pack_right_column(self, fill: str, expand: bool) -> None:
+        """Pack pinned health header, scrollable viewport, and bottom eligibility banner."""
+        self.health_header.pack(anchor="w", pady=(0, 4))
+        self.health_viewport.pack(fill=fill, expand=expand, pady=(0, 4))
+        if hasattr(self, "eligibility_card"):
+            self.eligibility_card.pack(fill="x", pady=(4, 0))
 
     def set_compact_view(self) -> None:
         """Switch to Compact single-column stacked layout."""
@@ -175,35 +188,27 @@ class DashboardView(tk.Frame):
         self.grid_columnconfigure(0, weight=0, uniform="")
         self.grid_columnconfigure(1, weight=0, uniform="")
         self.grid_rowconfigure(0, weight=0)
-
         self.left_col.pack(side="top", fill="x", padx=4, pady=(2, 4))
         self.right_col.pack(side="top", fill="x", padx=4, pady=4)
         self.gauge_card.pack(fill="x", pady=(0, 4))
         self.grid_frame.pack(fill="x", pady=(4, 0))
-        self.health_card.pack(fill="x", pady=(0, 4))
-        if hasattr(self, "eligibility_card"):
-            self.eligibility_card.pack(fill="x", pady=(4, 0))
+        self._pack_right_column("x", False)
 
     def set_studio_view(self, is_studio: bool = True) -> None:
         """Switch between Compact stacked layout and Studio dual-column layout."""
         if not is_studio:
             self.set_compact_view()
             return
-
         self.is_studio_view = True
         self._clear_layout_bindings()
-
         self.grid_columnconfigure(0, weight=1, uniform="studio_col")
         self.grid_columnconfigure(1, weight=1, uniform="studio_col")
         self.grid_rowconfigure(0, weight=1)
         self.left_col.grid(row=0, column=0, sticky="nsew", padx=(8, 4), pady=4)
         self.right_col.grid(row=0, column=1, sticky="nsew", padx=(4, 8), pady=4)
-
         self.gauge_card.pack(fill="both", expand=True, pady=(0, 4))
         self.grid_frame.pack(fill="x", expand=False, pady=(4, 0))
-        self.health_card.pack(fill="both", expand=True, pady=(0, 4))
-        if hasattr(self, "eligibility_card"):
-            self.eligibility_card.pack(fill="x", pady=(4, 0))
+        self._pack_right_column("both", True)
 
     def update_countdown(
         self,
@@ -234,6 +239,7 @@ class DashboardView(tk.Frame):
         cpu_safe, net_idle = self._update_hw_telemetry(self._last_telemetry)
         ai_st = self._update_ai_telemetry(self._last_telemetry)
         self._update_audio_tree_telemetry(self._last_telemetry)
+        self._update_system_telemetry(self._last_telemetry)
         self._update_eligibility_banner(self._last_telemetry, cpu_safe, net_idle, ai_st)
 
     def _update_hw_telemetry(self, data: Dict[str, Any]) -> Tuple[bool, bool]:
@@ -267,6 +273,15 @@ class DashboardView(tk.Frame):
         tree_txt, tree_col, tree_active = format_process_tree_card(data)
         self.chip_tree.config(text=tree_txt, fg=tree_col)
         self._update_status_pill(self.bar_tree, tree_active, tree_col)
+
+    def _update_system_telemetry(self, data: Dict[str, Any]) -> None:
+        """Update RAM, Disk, GPU, Battery, and Uptime floating health cards."""
+        for key, formatter in SYSTEM_CARD_FORMATTERS.items():
+            chip, bar = self.health_cards[key]
+            text, color, val = formatter(data)
+            chip.config(text=text, fg=color)
+            if key == "uptime" or isinstance(val, bool): self._update_status_pill(bar, bool(val), color)
+            else: self._update_mini_bar(bar, float(val), color)
 
     def _update_eligibility_banner(self, telemetry_data: Dict[str, Any], cpu_safe: bool, net_idle: bool, ai_st: str) -> None:
         """Update eligibility banner text, icon, border glow, and container background via status_formatter."""

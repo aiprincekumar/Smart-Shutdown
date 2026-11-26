@@ -12,6 +12,21 @@ import psutil
 from core.config import SettingsConfig
 import core.audio as core_audio
 import core.process_tree as process_tree
+from core.system_metrics import GpuProbe, collect_system_metrics
+
+_SYSTEM_METRIC_DEFAULTS = (
+    ("ram_percent", 0.0),
+    ("ram_used_gb", 0.0),
+    ("ram_total_gb", 0.0),
+    ("disk_percent", 0.0),
+    ("disk_used_gb", 0.0),
+    ("disk_total_gb", 0.0),
+    ("gpu_percent", None),
+    ("gpu_temp_c", None),
+    ("battery_percent", None),
+    ("battery_plugged", None),
+    ("uptime_sec", 0),
+)
 
 
 class TelemetryCollector:
@@ -30,6 +45,7 @@ class TelemetryCollector:
         self._last_rx_kbps: float = 0.0
         self._last_tx_kbps: float = 0.0
         self._last_total_kb: float = 0.0
+        self._gpu_probe: GpuProbe = GpuProbe()
 
     def _sample_cpu(self) -> float:
         """Read non-blocking system-wide CPU utilization percentage."""
@@ -97,7 +113,7 @@ class TelemetryCollector:
         audio_enabled = bool(getattr(config, "audio_inhibit_enabled", True))
         audio_active = self._sample_audio(audio_enabled)
 
-        return {
+        snapshot = {
             "cpu_percent": cpu_percent,
             "cpu_threshold": float(getattr(config, "cpu_threshold_pct", 15.0)),
             "net_rx_kbps": net_rx_kbps,
@@ -111,6 +127,8 @@ class TelemetryCollector:
             "memory_mb": int(tree.get("memory_mb", 0)),
             "is_tree_busy": bool(tree.get("is_tree_busy", False)),
         }
+        snapshot.update(collect_system_metrics(self._gpu_probe))
+        return snapshot
 
 
 def normalize_telemetry_defaults(hw: Optional[Dict[str, Any]], config: SettingsConfig) -> Dict[str, Any]:
@@ -125,6 +143,8 @@ def normalize_telemetry_defaults(hw: Optional[Dict[str, Any]], config: SettingsC
     out.setdefault("memory_mb", 0)
     out.setdefault("is_tree_busy", False)
     out.setdefault("active_pids", [])
+    for key, default_val in _SYSTEM_METRIC_DEFAULTS:
+        out.setdefault(key, default_val)
     return out
 
 

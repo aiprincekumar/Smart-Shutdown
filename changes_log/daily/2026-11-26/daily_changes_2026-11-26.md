@@ -6,6 +6,16 @@
 
 ---
 
+## [CHG-20261126-014] - 2026-11-26 09:22:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Initiative:** `TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001` (`AUTH-MGR-20261126-DASHBOARD-METRICS-001-C1..C4`, `AUTH-MGR-20261126-DASHBOARD-METRICS-001-REL`)
+- **Entry File:** [`change_CHG-20261126-014_09-22-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-014_09-22-00.md)
+- **Target Scope:** `core/system_metrics.py`, `core/telemetry_collector.py`, `gui/components/health_system_cards.py`, `gui/components/health_summary.py`, `gui/components/slim_scrollbar.py`, `gui/components/dashboard_view.py`, `tests/test_dashboard_health_cards.py`, `tests/test_dashboard_health_layout.py`, `tests/test_system_metrics_and_cards.py`, `tests/test_slim_scrollbar_and_dashboard_cards.py`
+- **Summary:** Expanded `DashboardView` to 11 live system health cards inside a `5px` custom `Canvas` scrollbar viewport: Card 1 added `core/system_metrics.py` (`148` L) and extended `core/telemetry_collector.py` (`166` L) with RAM, Windows `SystemDrive` Disk, non-blocking cached GPU/Temp (`GPUtil` / `nvidia-smi` `CREATE_NO_WINDOW` + negative TTL), Battery/Power, and Uptime (`None`/`0` fallbacks; `evaluate_hardware_block()` unchanged); Card 2 added `gui/components/health_system_cards.py` (`169` L, zero `tkinter`) and updated `gui/components/health_summary.py` (`216` L) with 11 `HEALTH_CARD_SPECS`, 5 pure formatters, `SYSTEM_CARD_FORMATTERS`, `merge_health_telemetry`, and enriched `format_health_tooltip`; Card 3 added `gui/components/slim_scrollbar.py` (`170` L; `5px` auto-hide `Canvas` scrollbar, hover `#475B7A`, drag `#06B6D4`, recursive local `<MouseWheel>`) and updated `gui/components/dashboard_view.py` (`343` L) to host all 11 cards in `SlimScrollableFrame` (`health_viewport`) with pinned header & bottom `eligibility_card`; Card 4 updated `tests/test_dashboard_health_cards.py` (`396` L) & `tests/test_dashboard_health_layout.py` (`193` L) and added `tests/test_system_metrics_and_cards.py` (`292` L) & `tests/test_slim_scrollbar_and_dashboard_cards.py` (`210` L); pruned `temp_prompt/dashboard_live_metrics_scrollbar/`, synced `memory.md` (`S.No 026`) & global `memory.md`, and preserved live daemon (`smart_shutdown.lock` PID `14700`), `logs/`, `smart_shutdown_settings.json`, and `installer/RELEASE_v1.0.0.md`.
+- **Verification:** `unittest` **28/28 PASSED** (`6.776s`, Exit 0), `pytest` **28/28 PASSED** (`6.94s`, Exit 0), offscreen Tk (`780x520` & `720x500`: 11 cards + `40px` pills + `5px` scrollbar) **PASS**, `npm run rules:check` **22/22 PASS**, `gitleaks` **0** leaks.
+
+---
+
 ## [CHG-20261126-013] - 2026-11-26 08:19:40
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Initiative:** `TASK-DASHBOARD-PILL-HEIGHT-40-001` (`AUTH-MGR-20261126-PILL-HEIGHT-40-001` / `QA-002` / `REL-003`)

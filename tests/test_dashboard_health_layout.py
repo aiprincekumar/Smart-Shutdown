@@ -2,7 +2,7 @@
 """
 tests.test_dashboard_health_layout: Battery 5 offscreen Tkinter layout geometry suite.
 Verifies 780x520, 780x520 -> 720x500 resize, fresh 720x500, worst-case busy telemetry,
-compact fallback, Compact/Studio view switching, 268x268 gauge, and 36px action pills.
+11-card scrollable viewport, 5px slim scrollbar, Compact/Studio switching, 268x268 gauge, and 40px pills.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
@@ -31,6 +31,17 @@ _WORST_CASE_TELEMETRY = {
     "memory_mb": 1024,
     "idle_sec": 45,
     "inactivity_threshold_sec": 60,
+    "ram_percent": 92.0,
+    "ram_used_gb": 14.7,
+    "ram_total_gb": 16.0,
+    "disk_percent": 85.0,
+    "disk_used_gb": 425.0,
+    "disk_total_gb": 500.0,
+    "gpu_percent": 94.0,
+    "gpu_temp_c": 88.0,
+    "battery_percent": 14.0,
+    "battery_plugged": False,
+    "uptime_sec": 90061,
 }
 
 
@@ -69,17 +80,21 @@ def _create_offscreen_app(width: int, height: int) -> UnifiedSentinelApp:
 
 
 def _assert_studio_geometry(case: unittest.TestCase, app: UnifiedSentinelApp) -> None:
-    """Assert right_col, floating health cards, eligibility banner, gauge, and pills fit bounds."""
+    """Assert right_col, viewport, 5px scrollbar, 11 cards, banner, gauge, and 40px pills fit."""
     dv = app.dashboard_view
     rc_w, rc_h = dv.right_col.winfo_width(), dv.right_col.winfo_height()
     case.assertGreater(rc_w, 0)
     case.assertGreater(rc_h, 0)
+    case.assertGreater(dv.health_canvas.winfo_height(), 0)
     case.assertLessEqual(dv.right_col.winfo_reqheight(), rc_h)
+    case.assertLessEqual(dv.health_viewport.winfo_y() + dv.health_viewport.winfo_height(), dv.eligibility_card.winfo_y())
     case.assertLessEqual(dv.eligibility_card.winfo_y() + dv.eligibility_card.winfo_height(), rc_h)
     case.assertLessEqual(dv.eligibility_card.winfo_reqheight(), dv.eligibility_card.winfo_height())
+    sb_w = int(dv.health_scrollbar.cget("width"))
+    case.assertTrue(4 <= sb_w <= 6, f"Scrollbar width {sb_w} out of 4-6px range")
 
     cards = [w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]
-    case.assertEqual(len(cards), 6)
+    case.assertEqual(len(cards), 11)
     hc_h = dv.health_card.winfo_height()
     for card in cards:
         case.assertLessEqual(card.winfo_reqwidth(), rc_w)
@@ -92,7 +107,7 @@ def _assert_studio_geometry(case: unittest.TestCase, app: UnifiedSentinelApp) ->
     for btn in (dv.btn_pause, dv.btn_snooze, dv.btn_monitor, dv.btn_abort, dv.btn_bypass, dv.btn_shutdown):
         case.assertEqual(btn.winfo_height(), btn._curr_h)
         case.assertEqual(btn.winfo_reqheight(), btn.winfo_height())
-        case.assertIn(btn.winfo_height(), (36, 38))
+        case.assertIn(btn.winfo_height(), (36, 38, 40))
         tw = tkfont.Font(font=btn.cget("font")).measure(btn.cget("text"))
         bw = btn.winfo_width()
         case.assertLess(tw, bw, f"Pill '{btn.cget('text')}' text {tw}px >= width {bw}px")
@@ -155,7 +170,9 @@ class TestDashboardHealthLayout(unittest.TestCase):
                 self.assertEqual(dv.left_col.winfo_manager(), "pack")
                 self.assertEqual(dv.right_col.winfo_manager(), "pack")
                 cards = [w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]
-                self.assertEqual(len(cards), 6)
+                self.assertEqual(len(cards), 11)
+                self.assertGreater(dv.health_canvas.winfo_height(), 0)
+                self.assertTrue(4 <= int(dv.health_scrollbar.cget("width")) <= 6)
                 for card in cards:
                     self.assertLessEqual(card.winfo_reqwidth(), 335)
                     self.assertGreater(card.winfo_height(), 0)

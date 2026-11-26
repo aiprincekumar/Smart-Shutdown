@@ -1,14 +1,27 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.health_summary: Pure presentation-model specs and card formatters
-for DashboardView's 6 floating health cards (zero tkinter imports).
+for DashboardView's 11 floating health cards (zero tkinter imports).
 Department 05 Frontend & Desktop Engineering / Rule 28 Modularity Compliant.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
-from dataclasses import dataclass
 from typing import Any, Dict, Tuple
 
+from gui.components.health_system_cards import (
+    HealthCardSpec,
+    SYSTEM_CARD_FORMATTERS,
+    SYSTEM_HEALTH_CARD_SPECS,
+    format_battery_card,
+    format_disk_card,
+    format_gpu_card,
+    format_ram_card,
+    format_uptime_card,
+    pick_metric as _pick,
+    sync_system_metric_defaults,
+    to_float as _to_float,
+    to_nonneg_int as _to_nonneg_int,
+)
 from gui.theme import (
     ACCENT_CYAN,
     ACCENT_PURPLE,
@@ -18,17 +31,6 @@ from gui.theme import (
 )
 
 
-@dataclass(frozen=True)
-class HealthCardSpec:
-    """Immutable specification for one Dashboard floating health card."""
-
-    key: str
-    label: str
-    default_chip: str
-    default_color: str
-    is_switch: bool = False
-
-
 HEALTH_CARD_SPECS: Tuple[HealthCardSpec, ...] = (
     HealthCardSpec("cpu", "CPU Activity", "0.0% [Safe]", STATUS_EMERALD, False),
     HealthCardSpec("net", "Network Transfer", "0.0 KB/s [Idle]", STATUS_EMERALD, False),
@@ -36,36 +38,7 @@ HEALTH_CARD_SPECS: Tuple[HealthCardSpec, ...] = (
     HealthCardSpec("audio", "Audio Stream", "[ 🔇 Silent ]", STATUS_EMERALD, True),
     HealthCardSpec("tree", "Process Tree", "Idle", STATUS_EMERALD, True),
     HealthCardSpec("inactivity", "User Inactivity", "0s [Threshold: 60s]", STATUS_AMBER, False),
-)
-
-
-def _to_nonneg_int(val: Any, default: int = 0) -> int:
-    """Safely convert numeric input to a non-negative integer."""
-    if val is None or isinstance(val, bool):
-        return max(0, default)
-    try:
-        return max(0, int(val))
-    except (TypeError, ValueError):
-        try:
-            return max(0, int(float(val)))
-        except (TypeError, ValueError):
-            return max(0, default)
-
-
-def _to_float(val: Any, default: float = 0.0) -> float:
-    """Safely convert numeric input to float."""
-    if val is None or isinstance(val, bool):
-        return default
-    try:
-        return float(val)
-    except (TypeError, ValueError):
-        return default
-
-
-def _pick(data: Dict[str, Any], primary: str, fallback: str) -> Any:
-    """Return primary key value when present and non-None, else fallback key value."""
-    val = data.get(primary)
-    return data.get(fallback) if val is None else val
+) + SYSTEM_HEALTH_CARD_SPECS
 
 
 def _resolve_tree_workers(data: Dict[str, Any]) -> int:
@@ -160,7 +133,7 @@ def format_inactivity_card(data: Dict[str, Any]) -> Tuple[str, str, float]:
 
 
 def format_health_tooltip(data: Dict[str, Any]) -> str:
-    """Format hover summary including Audio Stream and Process Tree descriptors."""
+    """Format hover summary including Audio, Process Tree, RAM, Disk, and Uptime."""
     if not data:
         return ""
     cpu = _to_float(_pick(data, "cpu_percent", "cpu_pct"), 0.0)
@@ -175,9 +148,11 @@ def format_health_tooltip(data: Dict[str, Any]) -> str:
     mem = _to_nonneg_int(data.get("memory_mb"), 0)
     busy = bool(data.get("is_tree_busy", False)) or tw > 0
     tree_lbl = f"Busy {tw}W ({mem} MB)" if busy else f"{tw}W ({mem} MB)"
+    ram_txt, disk_txt, up_txt = format_ram_card(data)[0], format_disk_card(data)[0], format_uptime_card(data)[0]
     return (
         f"[{mode}] State: {state} | CPU: {cpu:.1f}% | Net: {net:.1f} KB/s | "
-        f"Idle: {idle}s | Workers: {workers} | Audio: {audio_lbl} | Tree: {tree_lbl}"
+        f"Idle: {idle}s | Workers: {workers} | Audio: {audio_lbl} | Tree: {tree_lbl} | "
+        f"RAM: {ram_txt} | Disk: {disk_txt} | Uptime: {up_txt}"
     )
 
 
@@ -217,11 +192,13 @@ def merge_health_telemetry(store: Dict[str, Any], incoming: Dict[str, Any]) -> N
     _sync_ai_worker_keys(store, incoming)
     _apply_tree_state(store, incoming)
     _apply_audio_reset(store, incoming)
+    sync_system_metric_defaults(store, incoming)
 
 
 __all__ = [
     "HealthCardSpec",
     "HEALTH_CARD_SPECS",
+    "SYSTEM_CARD_FORMATTERS",
     "ai_pill_color",
     "format_cpu_card",
     "format_net_card",
@@ -229,6 +206,11 @@ __all__ = [
     "format_audio_card",
     "format_process_tree_card",
     "format_inactivity_card",
+    "format_ram_card",
+    "format_disk_card",
+    "format_gpu_card",
+    "format_battery_card",
+    "format_uptime_card",
     "format_health_tooltip",
     "merge_health_telemetry",
 ]
