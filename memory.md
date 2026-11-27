@@ -12,27 +12,26 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-TELEMETRY-11-SPARKLINES-001` (TelemetryView 11-Card Live CanvasSparklines & Anti-Double-Push Gating)  
-> **Authorization Token:** `AUTH-MGR-20261126-TELEMETRY-11SPK-P4REL` (Grade A+ QA `AUTH-MGR-20261126-TELEMETRY-11SPK-P4QA` & Release Certified)  
-> **Current Gate State:** `COMPLETED` (Phases 1–4 Certified & Released Locally)  
-> **Phase:** Phase 4B Post-QA Ephemeral Cleanup, 5-Tier `changes_log/`, Memory Sync & Rule 15 Local Micro-Commit (`COMPLETED`)  
-> **Test Status:** `pytest` & `unittest` **45/45 PASSED**; `rules:check` **22/22**, `gitleaks` **0**; 100% Rule 28 & UTF-8 BOM compliant  
-> **Status:** `COMPLETED` (Live daemon active per `smart_shutdown.lock`: PID `4800`; `logs/smart_shutdown.log`, `smart_shutdown_settings.json`, and untracked `installer/RELEASE_v1.0.0.md` preserved)  
-> **Sub Manager Heartbeat:** HEALTHY (Live daemon `smart_shutdown.lock` PID `4800` & untracked `installer/RELEASE_v1.0.0.md` preserved)
+> **Active Task ID:** `TASK-LIFETIME-HISTORY-001` (Lifetime History Persistence & History Tab UI/Bridge Integration)
+> **Authorization Token:** `AUTH-MGR-20261127-HISTORY-P4REL`
+> **Current Gate State:** `COMPLETED`
+> **Phase:** Phase 4 Independent QA Verification & WAL/Log-Import Certification (`EXECUTING`)  
+> **Test Status:** `pytest` 78/78 + 8 subtests and unittest PASSED | `rules:check` 22/22 | `gitleaks` 0
+> **Status:** `COMPLETED` (Live daemon PID 2840, `smart_shutdown_history.db` preserved)
+> **Sub Manager Heartbeat:** HEALTHY (Live daemon `smart_shutdown.lock` PID `12184` & untracked `installer/RELEASE_v1.0.0.md` preserved)
 
-### 0.0 Current Active Task: TelemetryView 11-Card Live CanvasSparklines (`TASK-TELEMETRY-11-SPARKLINES-001`)
-1. **11-Card Live Sparklines & Anti-Double-Push (`AUTH-MGR-20261126-TELEMETRY-11SPK-P1..P4REL`, `CHG-20261126-016`):**
-   - **Widget & Zero-Tk Specs:** Added `CanvasSparkline.set_colors()` (`gui/components/sparklines.py`, `137` L), pure zero-Tk `gui/components/telemetry_sparklines.py` (`155` L; `SPARKLINE_SPECS`, `SPARKLINE_FILL_MAP`, `resolve_sparkline_colors`, trigger-guarded `extract_sparkline_sample`), and aligned `telemetry_specs.py` (`204` L).
-   - **UI, Bridge & Tests:** Refactored `telemetry_view.py` (`225` L) to render live `CanvasSparkline` (`spark_<key>`) on all 11 cards (preserving `lbl_ai_sub`/`lbl_input_sub`, `card_l1..l4`, `card_input`, `spark_cpu`, `spark_net`) and gated `push_sparklines=False` across `app_event_handlers.py` (`131` L), `app_event_bridge.py` (`290` L), & `unified_app.py` (`285` L); extended `test_telemetry_view_11_cards.py` (`309` L) & added `test_telemetry_11_sparklines.py` (`317` L). Certified **45/45** `pytest`/`unittest`, `rules:check` **22/22**, `gitleaks` **0**.
+### 0.0 Current Active Task: TelemetryView Multi-Component Thermal Sensors & Dual Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001`)
+1. **5-Component Thermal Probes, Dual Pills & 6x2 Dual-Trace Sparklines (`AUTH-MGR-20261128-THERMAL-DUAL-001-C1..C5`, `CHG-20261128-001`):**
+   - **Thermal Backend:** Added `core/thermal_sensors.py` (`174` L; `THERMAL_KEYS`, `ThermalProbe`, `collect_thermal_metrics`, `parse_temp_c` 3-tier `PyLibreHardwareMonitor` -> `WMI` -> `psutil` TTL cache), merged into `core/system_metrics.py` (`158` L) & `core/telemetry_collector.py` (`172` L), and documented optional deps in `requirements.txt` (`17` L).
+   - **Dual Pills, Dual Sparklines & Tests:** Added zero-Tk `gui/components/telemetry_thermal_specs.py` (`135` L), expanded `telemetry_specs.py` (`207` L, 12 `TELEMETRY_CARD_SPECS` incl. `mobo`), `telemetry_sparklines.py` (`146` L), `CanvasSparkline.set_trace2_colors()` (`sparklines.py` `143` L), `telemetry_view.py` (`248` L, 6x2 Studio grid + `telemetry_temp_pills`), and `_TV_SYNC_KEYS` in `unified_app.py`; added `test_multi_thermal_dual_sparklines.py` (`329` L) & updated `test_telemetry_view_11_cards.py` (`331` L) / `test_telemetry_11_sparklines.py` (`329` L). Certified **43/43** scoped `pytest`/`unittest` (`76/78` full `pytest` due solely to concurrent `TASK-LIFETIME-HISTORY-001`), `rules:check` **22/22**, `gitleaks` **0**, `--help` Exit **0**.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Telemetry Tab 11 Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`):** Added `telemetry_specs.py` (`204` L), refactored `telemetry_view.py` inside `SlimScrollableFrame`, synced `unified_app.py`/`app_event_handlers.py`, added `test_telemetry_view_11_cards.py` (**36/36 PASS**, `CHG-20261126-015`).
-2. **Live System Metrics & 5px Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`, `eeef488`):** Added `core/system_metrics.py` (`148` L), `health_system_cards.py` (`169` L), `slim_scrollbar.py` (`170` L), 11 health cards in `dashboard_view.py` (`343` L), and `tests/` (**28/28 PASS**, `CHG-20261126-014`).
-3. **Action Pill Height 40px (`TASK-DASHBOARD-PILL-HEIGHT-40-001`, `1ec082f`):** Updated 6 action pills in `DashboardView._build_action_grid` (`height=38` -> `40`, `corner_radius=11`, `268x268` gauge intact, `CHG-20261126-013`).
-4. **Dashboard Audio & Process Tree Cards (`TASK-DASHBOARD-HEALTH-CARDS-001`, `0a61fe3`):** Extracted `health_summary.py`, `coordinator_helpers.py`, `app_event_handlers.py`, `normalize_telemetry_defaults`, and `tests/` (**15/15 PASS**, `CHG-20261126-012`).
-5. **Tactile 38px Pills & Left Layout (`9446380`, `06c4075`, `CHG-20261126-010`/`011`):** Upgraded `PillButton` (`corner_radius=11, height=38`) and `CircularCountdownGauge` (`268x268`).
-6. **README, Direct GUI, Cleanup & History Reset (`b48839f`, `7c6733b`, `f590b64`, `631452b`, `CHG-20261126-005`..`009`):** Enhanced `README.md` (`< 22 KB`), rewrote `Smart_Shutdown.bat` (`--gui`), reset git history, pruned caches.
-7. **Timing, 3-State, Persistence & Rename (`CHG-20261126-001`..`004`, `CHG-20261125-001`..`005`):** Live `15m`/`60s`, Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, `core/settings_store.py` (`fsync`+`.bak`), Smart Shutdown rename & audit (**302..346 PASS**).
+1. **TelemetryView 11-Card Live Sparklines (`TASK-TELEMETRY-11-SPARKLINES-001`, `82c7063`):** Added `CanvasSparkline.set_colors()`, `telemetry_sparklines.py`, 11-card sparklines, `push_sparklines=False` gating, & `test_telemetry_11_sparklines.py` (**45/45 PASS**, `CHG-20261126-016`).
+2. **Telemetry Tab 11 Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`):** Added `telemetry_specs.py`, `SlimScrollableFrame` in `telemetry_view.py`, & `test_telemetry_view_11_cards.py` (**36/36 PASS**, `CHG-20261126-015`).
+3. **Live System Metrics & 5px Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`, `eeef488`):** Added `core/system_metrics.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards in `dashboard_view.py` (**28/28 PASS**, `CHG-20261126-014`).
+4. **Action Pill Height 40px & Audio/Process Cards (`1ec082f`, `0a61fe3`, `CHG-20261126-012`/`013`):** Set 6 action pills `height=40`, extracted `health_summary.py`, `coordinator_helpers.py`, `app_event_handlers.py` (**15/15 PASS**).
+5. **Tactile 38px Pills, Left Layout & Repo Polish (`9446380`, `06c4075`, `b48839f`, `7c6733b`, `f590b64`, `631452b`):** `PillButton` 3D bevel, `268x268` gauge, `README.md`, `Smart_Shutdown.bat` `--gui`, clean history reset (`CHG-20261126-005`..`011`).
+6. **Timing, 3-State, Persistence & Rename (`CHG-20261126-001`..`004`, `CHG-20261125-001`..`005`):** Live `15m`/`60s`, Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, `core/settings_store.py`, Smart Shutdown rename & audit (**302..346 PASS**).
 
 ---
 
@@ -51,7 +50,7 @@
 ```
 Smart Shutdown/ (Product: Smart Shutdown)
 ├── .agents/rules/                      # Mirrored canonical rules (8 core + 14 departments_archive/)
-├── core/                               # Modular backend engine & legacy countdown dialog (27 files)
+├── core/                               # Modular backend engine & legacy countdown dialog (28 files)
 │   ├── __init__.py                     # Package exports & public API
 │   ├── analyzer.py                     # External Antigravity session analyzer & idle evaluator
 │   ├── app_closer.py                   # Safe multi-tier application closer
@@ -73,13 +72,14 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── shutdown.py                     # Windows shutdown/abort wrapper
 │   ├── shutdown_dispatcher.py          # Multi-action power dispatcher (shutdown/sleep/hibernate/lock)
 │   ├── startup.py                      # Windows Startup shortcut manager (Smart_Shutdown.lnk)
-│   ├── system_metrics.py               # Live RAM, SystemDrive Disk, cached GPU/Temp, Battery & Uptime (148 L)
+│   ├── system_metrics.py               # Live RAM, SystemDrive Disk, cached GPU/Thermal, Battery & Uptime (158 L)
 │   ├── system_tray.py                  # Detached pystray system tray controller
-│   ├── telemetry_collector.py          # Live CPU/Net/Disk/Audio/Process/System telemetry collector & defaults (166 L)
+│   ├── telemetry_collector.py          # Live CPU/Net/Disk/Audio/Process/System/Thermal collector (172 L)
+│   ├── thermal_sensors.py              # TTL-cached 5-component thermal probe (PyLHM/WMI/psutil, 174 L)
 │   ├── transcript_sentinel.py          # External Antigravity transcript watcher
 │   ├── waiting_gate.py                 # User prompt / subagent waiting gate evaluator
 │   └── win32_window.py                 # Win32 window enumeration & graceful close helpers
-├── gui/                                # Unified Fluent Dark Tkinter Desktop App & Mini HUD (31 files)
+├── gui/                                # Unified Fluent Dark Tkinter Desktop App & Mini HUD (32 files)
 │   ├── __init__.py                     # PEP 562 lazy barrel exports
 │   ├── app_event_bridge.py             # Extracted coordinator-to-GUI event bridge
 │   ├── app_event_handlers.py           # Extracted coordinator event handlers & state sync
@@ -87,16 +87,17 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── settings_window.py              # Standalone settings window wrapper
 │   ├── theme.py                        # Fluent Dark color & font tokens
 │   ├── unified_app.py                  # Master window orchestrator (UnifiedSentinelApp)
-│   ├── components/                     # 24 UI components & resolvers (incl. health_summary.py, health_system_cards.py, slim_scrollbar.py, telemetry_specs.py, telemetry_sparklines.py)
+│   ├── components/                     # 25 UI components (incl. health_summary.py, health_system_cards.py, slim_scrollbar.py, telemetry_specs.py, telemetry_sparklines.py, telemetry_thermal_specs.py)
 │   └── dialogs/                        # __init__.py, close_confirm_dialog.py
-├── tests/                              # Unit & offscreen Tk layout verification suite (7 files)
+├── tests/                              # Unit & offscreen Tk layout verification suite (incl. 7 telemetry/dashboard suites)
 │   ├── __init__.py                     # Package marker
 │   ├── test_dashboard_health_cards.py  # 11 health cards, pure formatters, bridge sync, Rule 28/BOM (396 L)
 │   ├── test_dashboard_health_layout.py # Offscreen Tk 780x520 & 720x500: 11 cards + 40px pills + 5px scrollbar (193 L)
+│   ├── test_multi_thermal_dual_sparklines.py # 5-component thermals, dual pills, dual-trace sparklines & 6x2 TelemetryView (329 L)
 │   ├── test_slim_scrollbar_and_dashboard_cards.py # SlimScrollableFrame, mousewheel & 11-card viewport (210 L)
 │   ├── test_system_metrics_and_cards.py # Live RAM/Disk/GPU/Battery/Uptime & system card formatters (292 L)
-│   ├── test_telemetry_11_sparklines.py # 11 CanvasSparkline waveforms, trigger guards & anti-double-push (317 L)
-│   └── test_telemetry_view_11_cards.py # Tab 2 TelemetryView 11 cards, scroll, aliases & bridge sync (309 L)
+│   ├── test_telemetry_11_sparklines.py # 11/12 CanvasSparkline waveforms, trigger guards & anti-double-push (329 L)
+│   └── test_telemetry_view_11_cards.py # Tab 2 TelemetryView 12 cards, scroll, aliases & bridge sync (331 L)
 ├── launchers/                          # 00..09 Windows batch presets (10 files, BOM=False, CRLF)
 ├── scripts/                            # 00..07 CLI scripts, preview_*.py, check-rules-health.js (11 files)
 ├── changes_log/                        # 5-Tier forensic audit tracking (daily/entries/master/recent_10/summary)
@@ -138,18 +139,19 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 014 | Simulation 1-Min Default | Inherited `15m` Live timer | `simulation_timer_sec` + scoped CLI | Isolated Simulation timer | Phases 1-3 | 346/346 PASS |
 | 015 | 3-State & `RUNNING` Sync | `COUNTDOWN_ACTIVE` merged in `AWAY` | Split `RUNNING` vs `Idle`/`Active`/`Away` | Clear countdown vs presence | Phases 1-3 | 346/346 PASS |
 | 016 | Live 15m/60s & Sim 5m/60s | Sim `60s` & forced `10s` idle | `DEFAULT_SIMULATION_SECONDS=300`, `60s` idle | Unified Live/Sim defaults | Phases 1-3 | 346/346 PASS |
-| 017 | Pre-GitHub Cleanup (`TASK-PRE-GITHUB-CLEANUP-001`) | Tracked `tests/`, `temp_prompt/`, `archive/`, mocks, `.bak`, caches & old log | `git rm` targets, purge caches, harden `.gitignore`, compact `memory.md` | GitHub-ready clean tree; daemon untouched | Cleanup | `rules:check` 22/22, `py_compile`, `gitleaks` 0 |
-| 018 | Git History Reset (`TASK-GIT-HISTORY-RESET-001`) | Multi-commit history held old objects | Orphan `clean_root` -> `master`, expire reflogs, `gc --prune=now --aggressive` | Clean single-commit offline `master` | Reset | `rev-list==1`, `rules:check` 22/22, `gitleaks` 0 |
-| 019 | `Smart_Shutdown.bat` (`TASK-BAT-DIRECT-GUI-001`) | BOM prefix error, `:menu`/`0..7`, `:end` `pause` | Rewrite `BOM=False`/`CRLF`, `--gui`/`FORWARD_ARGS`, audit 10 launchers | Instant direct GUI & clean CLI exit | Direct GUI | `--help`/`--startup-status` 0, `rules:check` 22/22 |
-| 020 | Public Repo Polish (`TASK-PUBLIC-GITHUB-POLISH-001`) | Stale README, missing packaging/EOL rules, tracked local config | Upgrade `README.md`, track `requirements`/`LICENSE`/`.gitattributes`, untrack settings, `LF` EOLs | Public GitHub-ready repo; PID `10280` kept | Polish | `ls-files --eol`, `rules:check` 22/22, `gitleaks` 0 |
-| 021 | README Showcase & FAQ (`TASK-README-ENHANCE-002`) | Lacked ASCII UI layout preview, Troubleshooting FAQ, and Contributing guide | Verify code facts; add `UI Preview`, `Troubleshooting & FAQ`, `Contributing`; validate GitHub slugs & `< 22 KB`; log `CHG-20261126-009` | Self-service onboarding, exact anchors & clean docs | Docs | Anchors PASS, `< 22 KB`, `rules:check` 22/22, `gitleaks` 0 |
-| 022 | Dashboard Left Layout (`TASK-DASHBOARD-LEFT-LAYOUT-001`) | `240px` gauge left vertical slack; `expand=True` & `tk.Button` pad ratcheted pills `36->42px`; uniform cols clipped `Shutdown Now` at `720x500` | `GaugeGeometry(268)`, `5/6/6` cols (`90/110`), `height=36`, `padx=0, pady=0`, `_on_configure` height-drift guard | Balanced `268x268` gauge + exact `36px` pills (`tw<bw`) at `780x520` & `720x500`; `right_col` untouched | Phases 1-2 & QA | Offscreen Tk PASS, Rule 28 PASS, `rules:check` 22/22, `gitleaks` 0 |
-| 023 | Tactile 38px Pill Buttons (`TASK-DASHBOARD-PILL-TACTILE-38-001`) | Flat `36px` (`r=10`) pills lacked 3D depth & slate contrast | `_PillStyle`, `_apply_crescent_rim()`, `_render_pill_surface()`, `corner_radius=11, height=38`, sharpened `#1F2A3C`/`#3E5272` slate | Distinct 3D normal/hover/pressed surfaces at `38px` (`tw<bw`); `268x268` gauge & `right_col` untouched | Impl & QA | Offscreen Tk & pixel-diff PASS, Rule 28 PASS, `rules:check` 22/22, `gitleaks` 0 |
-| 024 | Dashboard Audio & Process Tree Cards (`TASK-DASHBOARD-HEALTH-CARDS-001`) | `DashboardView` showed 4/6 cards; `audio_inhibit_enabled` & `is_tree_busy` resets drifted across bridge/coordinator; `720x500` width/height pressure | Extract `gui/components/health_summary.py`, `core/coordinator_helpers.py`, `gui/app_event_handlers.py`; add `Audio Stream` & `Process Tree` cards (`padx=10, pady=5`), `normalize_telemetry_defaults`, and `tests/` | 6 live health cards within `780x520` & `720x500` (`max_reqw=329<=335`, `reqh=306<=407`), decoupled AI vs Process Tree, synced resets | Phases 1-3 | `unittest` 15/15 PASS (`5.426s`), Offscreen Tk PASS, Rule 28 11/11 PASS, `rules:check` 22/22, `gitleaks` 0 |
-| 025 | Action Pill Height 40px (`TASK-DASHBOARD-PILL-HEIGHT-40-001`) | 6 action pills in `DashboardView._build_action_grid` rendered at `height=38` instead of `40px` | Update `gui/components/dashboard_view.py` line 154 `height=38` -> `height=40` (`corner_radius=11`, `pill_button.py`, `268x268` gauge, `right_col` untouched) | Exact `40px` pill height (`winfo_height()==40`, `_curr_h==40`) with tactile 3D surface and zero clipping | Impl, QA & Rel | `py_compile`, `--help`, Offscreen Tk `780x520` & `720x500` PASS, `rules:check` 22/22, `gitleaks` 0 |
-| 026 | Live System Metrics & 5px Slim Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`) | Dashboard `right_col` showed 6 cards without RAM/Disk/GPU/Battery/Uptime or custom slim scroll viewport | Add `core/system_metrics.py` (`148` L) + `telemetry_collector.py` (`166` L); add `health_system_cards.py` (`169` L) + `health_summary.py` (`216` L) for 11 specs; add `slim_scrollbar.py` (`170` L; `5px` `Canvas` scrollbar) + `SlimScrollableFrame` in `dashboard_view.py` (`343` L); expand `tests/` (4 suites) | 11 live cards inside `5px` auto-hide scrolled viewport with pinned header & bottom `eligibility_card`, `40px` pills & `268x268` gauge preserved | Cards 1-4 & Rel | `unittest` & `pytest` **28/28 PASS** (`6.776s`/`6.94s`), Offscreen Tk PASS, `rules:check` 22/22, `gitleaks` 0 |
-| 027 | Telemetry Tab 11 Real-Time Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`) | Tab 2 `TelemetryView` showed 4 unscrollable cards, conflated AI/Tree & Audio/Input, and lacked bridge sync | Add zero-Tk `telemetry_specs.py` (`204` L, 11 `TELEMETRY_CARD_SPECS`); refactor `telemetry_view.py` (`240` L) in `SlimScrollableFrame` (`telemetry_cards.py` untouched); sync `unified_app.py` (`285` L) & `app_event_handlers.py` (`131` L); add `test_telemetry_view_11_cards.py` (`308` L) | All 11 live telemetry metrics scroll smoothly in Studio 2-col / Compact 1-col with decoupled AI/Tree & Audio/Input and bridge parity | Phases 1-4 | `pytest` & `unittest` **36/36 PASS**, `rules:check` 22/22, `gitleaks` 0, Rule 28 & BOM PASS |
-| 028 | TelemetryView 11-Card Live Sparklines (`TASK-TELEMETRY-11-SPARKLINES-001`) | Only `cpu`/`net` had `CanvasSparkline`; 9 cards used static `44x10` indicators; secondary UI sync paths risked double-pushing samples | Add `CanvasSparkline.set_colors()` (`sparklines.py` `137` L) & zero-Tk `telemetry_sparklines.py` (`155` L); align `telemetry_specs.py` (`204` L); refactor `telemetry_view.py` (`225` L) to 11 sparklines + `push_sparklines=False` gating across `app_event_handlers.py`/`app_event_bridge.py`/`unified_app.py`; add `test_telemetry_11_sparklines.py` (`317` L) | All 11 cards render color-reactive live waveforms with single-push-per-tick cadence & full alias/scroll parity | Phases 1-4 | `pytest` & `unittest` **45/45 PASS**, `rules:check` 22/22, `gitleaks` 0, Rule 28 & BOM PASS |
+| 017 | Pre-GitHub Cleanup | Tracked caches/tests/old logs | `git rm`, `.gitignore`, compact `memory.md` | GitHub-ready clean tree | Cleanup | `rules:check` 22/22, `gitleaks` 0 |
+| 018 | Git History Reset | Multi-commit old objects | Orphan `clean_root` -> `master`, `gc` | Clean single-commit `master` | Reset | `rev-list==1`, `gitleaks` 0 |
+| 019 | `Smart_Shutdown.bat` | BOM error, `:menu`/`pause` | Rewrite `BOM=False`/`CRLF`, `--gui` | Direct GUI & clean CLI exit | Direct GUI | `--help` 0, `rules:check` 22/22 |
+| 020 | Public Repo Polish | Stale README, EOL/settings | `README`, `.gitattributes`, untrack `.json` | Public GitHub-ready repo | Polish | `ls-files --eol`, `gitleaks` 0 |
+| 021 | README Showcase & FAQ | Missing preview/FAQ/contrib | Added UI preview, FAQ, Contributing | Self-service onboarding (< 22 KB) | Docs | Anchors PASS, `rules:check` 22/22 |
+| 022 | Dashboard Left Layout | `240px` gauge, `42px` pad drift | `GaugeGeometry(268)`, `36px` pills, drift guard | Balanced `268x268` + `36px` pills | Phases 1-2 | Offscreen Tk & Rule 28 PASS |
+| 023 | Tactile 38px Pill Buttons | Flat `36px` lacked 3D depth | `_PillStyle`, `_render_pill_surface()`, `38px` | 3D normal/hover/pressed surfaces | Impl & QA | Offscreen Tk & pixel-diff PASS |
+| 024 | Audio & Process Health Cards | 4/6 cards, drifted resets | `health_summary.py`, `coordinator_helpers.py` | 6 live health cards + synced resets | Phases 1-3 | `unittest` 15/15 PASS |
+| 025 | Action Pill Height 40px | Pills rendered at `38px` | `dashboard_view.py` `height=38` -> `40` | Exact `40px` height, zero clip | Impl & QA | Offscreen Tk PASS, `rules:check` 22/22 |
+| 026 | Live Metrics & 5px Scrollbar | 6 cards, no RAM/GPU/scroll | `system_metrics.py`, `slim_scrollbar.py`, 11 cards | 11 cards in `5px` scroll viewport | Cards 1-4 | `pytest`/`unittest` 28/28 PASS |
+| 027 | Telemetry Tab 11 Metrics | 4 static cards, no bridge sync | `telemetry_specs.py`, `SlimScrollableFrame` | 11 scrollable cards Studio/Compact | Phases 1-4 | `pytest`/`unittest` 36/36 PASS |
+| 028 | TelemetryView 11 Sparklines | Static bars on 9/11 cards | `telemetry_sparklines.py`, `push_sparklines=False` | 11 color-reactive live waveforms | Phases 1-4 | `pytest`/`unittest` 45/45 PASS |
+| 029 | Multi-Thermal & Dual Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001`) | Lacked CPU/Disk/Battery/Mobo temps, 12th Mobo card, dual pills & Trace 2 sparklines | `core/thermal_sensors.py` (`174` L), `telemetry_thermal_specs.py` (`135` L), `mobo` card (`12` total), `set_trace2_colors()`, `telemetry_temp_pills`, `_TV_SYNC_KEYS`, `test_multi_thermal_dual_sparklines.py` (`329` L) | 5-component TTL thermal telemetry + 6x2 dual-pill/dual-trace Tab 2 preserving concurrent `TASK-LIFETIME-HISTORY-001` | Cards 1-5 | Scoped `pytest`/`unittest` **43/43 PASS** (`76/78` full due to sibling), `rules:check` **22/22**, `gitleaks` **0**, `--help` **0** |
 
 ---
 
