@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-shutdown"
+version = "1.0.0"
+description = "Smart Shutdown - Intelligent Windows Inactivity & Power Management Daemon"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Atul Verma", email = "aiprincekumar010100@gmail.com"},
+]
+keywords = [
+    "smart-shutdown",
+    "auto-shutdown",
+    "windows",
+    "power-management",
+    "inactivity",
+    "governance",
+]
+dependencies = [
+    "psutil>=5.9.0",
+    "pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+windows = [
+    "pycaw>=20240210",
+    "comtypes>=1.2.0",
+    "pystray>=0.19.0",
+]
+thermals = [
+    "PyLibreHardwareMonitor>=0.2.0",
+    "wmi>=1.5.1",
+    "pywin32>=306",
+]
+build = [
+    "nuitka",
+]
+
+[project.scripts]
+smart-shutdown = "smart_shutdown:main"
+
+[tool.setuptools]
+py-modules = ["smart_shutdown"]
+
+[tool.setuptools.packages.find]
+include = ["core*", "gui*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"

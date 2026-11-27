@@ -1,9 +1,9 @@
 @echo off
 setlocal enabledelayedexpansion
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
-echo [1/2] Compiling smart_shutdown.py with Nuitka (64-bit standalone, LTO)...
+echo [1/1] Compiling smart_shutdown.py with Nuitka (64-bit standalone, LTO)...
 python -m nuitka ^
   --standalone ^
   --windows-console-mode=disable ^
@@ -26,12 +26,5 @@ if errorlevel 1 (
     exit /b %errorlevel%
 )
 
-echo [2/2] Slimming distribution directory...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0slim_dist.ps1" -DistPath "dist\smart_shutdown.dist"
-if errorlevel 1 (
-    echo [ERROR] slim_dist.ps1 failed with exit code %errorlevel%.
-    exit /b %errorlevel%
-)
-
-echo [DONE] Build and slimming completed successfully.
+echo [DONE] Build completed successfully.
 endlocal

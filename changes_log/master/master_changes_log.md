@@ -1,4 +1,13 @@
-﻿## [CHG-20261128-003] - 2026-11-28 02:25:00
+﻿## [CHG-20261128-004] - 2026-11-28 02:32:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-004_02-32-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-004_02-32-00.md)
+- **Target Scope:** `core/paths.py`, `core/instance_lock.py`, `core/data_migration.py`, `core/config.py`, `core/__init__.py`, `smart_shutdown.py`, `scripts/06_cancel_or_exit_monitor.py`, `launchers/06_Cancel_or_Exit_Monitor.bat`, `tests/test_history_store.py`, `tests/test_data_migration_and_paths.py`, `installer/build_optimized.bat`, `installer/RELEASE_v1.0.0.md`, `pyproject.toml`, `.gitignore`, `README.md`, `memory.md`, `changes_log/*`
+- **Summary:** Reorganized Smart Shutdown runtime storage, build packaging, `.gitignore`, documentation, and working memory (`TASK-PROJECT-STRUCTURE-REORG-001` / Phases 1–3, `AUTH-MGR-20261128-REORG-P3`): extracted `core/paths.py`, `core/instance_lock.py`, and `core/data_migration.py` (moving source runtime DB/settings/lock into `data/` while keeping `logs/` at root), updated `core/config.py`, `core/__init__.py`, `smart_shutdown.py`, `scripts/06_*`, `launchers/06_*`, and `tests/test_history_store.py`, added `tests/test_data_migration_and_paths.py`, moved `build_optimized.bat` into `installer/` (removing broken `slim_dist.ps1` and `output/`), kept `installer/RELEASE_v1.0.0.md` & `.fc_2ee7a753.ico`, added PEP 621 `pyproject.toml`, updated `.gitignore` (`data/`, `.fc_*.ico`, `build/`, `*.egg-info/`), synchronized `README.md` & `memory.md` (`S.No 031`), and recorded `CHG-20261128-004` across all 5 tiers.
+- **Verification:** `.venv` `pytest` **88/88 PASSED** (+ 8 subtests) & `unittest` **88/88 PASSED**, `npm run rules:check` **9/9 PASSED**, `gitleaks` **0** leaks, `py_compile` & `--help` Exit **0**, live daemon `PID 10608` in `data/smart_shutdown.lock` (`112` DB rows), `BOM=False`/`LF` on `.gitignore`/`README.md`/`memory.md` (`< 24 KB`), UTF-8 BOM + `LF` on `changes_log/**/*.md`, clean `git status` (`AUTH-MGR-20261128-REORG-P4QA` Grade A+).
+
+---
+
+## [CHG-20261128-003] - 2026-11-28 02:25:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261128-003_02-25-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-003_02-25-00.md)
 - **Target Scope:** `.agents/rules/*` (9 canonical rules), `scripts/check-rules-health.js`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
@@ -232,6 +241,7 @@ ules:check **22/22 PASSED**, gitleaks **0** leaks, 100% Rule 28 & UTF-8 BOM comp
 
 ## [CHG-20261124-006 .. CHG-20261101-001] - Archived
 > Historical entries (`2026-11-01` to `2026-11-24`) are archived in [`master_changes_log_archive_2026-11.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/master/master_changes_log_archive_2026-11.md).
+
 ## [CHG-20261128-003] - 2026-11-28 02:25:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [change_CHG-20261128-003_02-25-00.md](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-003_02-25-00.md)

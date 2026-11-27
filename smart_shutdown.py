@@ -26,6 +26,7 @@ from core import (
     DEFAULT_WINDOW_HOURS,
     setup_logger,
     acquire_single_instance_lock,
+    migrate_legacy_root_data,
     hide_console_window,
     force_close_all_apps,
     AntigravitySessionAnalyzer,
@@ -66,7 +67,7 @@ def _add_utility_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--check-once", action="store_true", help="Inspect sessions once, output detailed status report, and exit")
     parser.add_argument("--since-start", action="store_true", help="Only inspect sessions modified since this script was started")
     parser.add_argument("--wait-for-task", action="store_true", help="Wait until at least one task starts before arming completion trigger")
-    parser.add_argument("--log-file", type=str, default=str(DEFAULT_LOG_FILE), help="Path to log file (default: logs/smart_shutdown.log)")
+    parser.add_argument("--log-file", type=str, default=str(DEFAULT_LOG_FILE), help=f"Path to log file (default: {DEFAULT_LOG_FILE})")
     parser.add_argument("--debug", action="store_true", help="Enable verbose debug logging")
     parser.add_argument("--no-hide", action="store_true", help="Keep the Windows command prompt console visible (do not hide with SW_HIDE)")
     parser.add_argument("--force-close-test", action="store_true", help="Simulate and print all processes targeted for termination at T-10s without killing them")
@@ -284,20 +285,15 @@ def _dispatch_cli_modes(args, logger, start_time: float, history_store=None) -> 
     return 0
 
 
-def main() -> int:
-    """CLI entrypoint routing startup utilities, Combined GUI, and legacy CLI modes."""
-    args = parse_arguments()
-    logger = setup_logger(Path(args.log_file), debug=args.debug)
-    start_time = time.time()
-    history_store = get_runtime_history_store(logger=logger)
-
-    startup_ret = handle_startup_commands(args, logger, history_store=history_store)
+def _handle_quick_cli(args, logger, start_time: float) -> Optional[int]:
+    """Handle non-daemon startup and diagnostic CLI flags without daemon lock."""
+    startup_ret = handle_startup_commands(args, logger)
     if startup_ret is not None:
         return startup_ret
     if args.force_close_test:
         logger.info("[FORCE_CLOSE_TEST] Diagnostic check of processes targeted at T-10s...")
         closed = force_close_all_apps(dry_run=True, logger=logger)
-        history_store.record_event(
+        get_runtime_history_store(logger=logger).record_event(
             build_session_event(
                 "cli_diagnostic", "Force-Close Diagnostic Test",
                 reason=f"--force-close-test ({len(closed or [])} targets)", is_dry_run=True, source="cli",
@@ -305,12 +301,26 @@ def main() -> int:
             checkpoint=True,
         )
         return 0
+    if args.check_once:
+        return _dispatch_cli_modes(args, logger, start_time)
+    return None
+
+
+def main() -> int:
+    """CLI entrypoint routing startup utilities, Combined GUI, and legacy CLI modes."""
+    args = parse_arguments()
+    logger = setup_logger(Path(args.log_file), debug=args.debug)
+    start_time = time.time()
+
+    quick_ret = _handle_quick_cli(args, logger, start_time)
+    if quick_ret is not None:
+        return quick_ret
 
     acquire_single_instance_lock(logger=logger)
-    if not args.check_once and not args.no_hide:
+    migrate_legacy_root_data(logger=logger)
+    history_store = get_runtime_history_store(logger=logger)
+    if not args.no_hide:
         hide_console_window(logger=logger)
-    if args.check_once:
-        return _dispatch_cli_modes(args, logger, start_time, history_store=history_store)
 
     ctrl_cb = _register_console_exit_handlers(history_store)
     history_store.begin_session(mode=_resolve_session_mode(args))

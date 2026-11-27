@@ -218,7 +218,7 @@ All batch files pass through CLI flags and accept `--no-pause` to skip pause pro
 ```
 
 - **Non-Destructive UI Previews:** Test windows safely with [`launchers/04_Immediate_GUI_Preview_Test.bat`](launchers/04_Immediate_GUI_Preview_Test.bat) (`20s` dry-run countdown + alert chime), [`launchers/08_Preview_Settings_GUI.bat`](launchers/08_Preview_Settings_GUI.bat) (Settings window), or [`launchers/09_Preview_Countdown_Overlay.bat`](launchers/09_Preview_Countdown_Overlay.bat) (`20s` `HWND_TOPMOST` overlay).
-- **Screenshots:** Place local release PNGs in an `assets/` folder (gitignored by default to keep the repo lean).
+- **Application Icon & Assets:** [`assets/`](assets/) stores `smart_shutdown.ico` (app and installer icon) and optional local release media.
 
 ---
 
@@ -226,13 +226,13 @@ All batch files pass through CLI flags and accept `--no-pause` to skip pause pro
 
 ### Configuration & Recovery
 
-- `smart_shutdown_settings.json` is created in the repository root on first save (gitignored to keep workstation preferences local).
+- In source mode, `smart_shutdown_settings.json`, `smart_shutdown_history.db` (SQLite WAL), and `smart_shutdown.lock` are stored in `data/` (gitignored; compiled builds use `%LOCALAPPDATA%\Smart Shutdown`), while `logs/smart_shutdown.log` stays in `logs/`. Legacy root runtime files are migrated into `data/` on startup via `core/data_migration.py`.
 - Every save uses atomic `tempfile` + `flush` + `os.fsync` + `os.replace` with `smart_shutdown_settings.json.bak` rotation and automatic self-healing on primary file corruption.
 
 ### Safety Guarantees
 
 - **Critical OS & Tree Protection:** `CRITICAL_OS_WHITELIST` (46 system executables), shell desktop classes (`Progman`, `WorkerW`, `Shell_TrayWnd`), all Python processes, and ancestor launcher PIDs (`get_ancestor_process_ids`) are immune from termination.
-- **Single-Instance Lock & Graceful Shutdown Prep:** `smart_shutdown.lock` stores the active PID with identity validation (`_is_smart_shutdown_pid`) before replacing stale instances, and live power actions flush logs and release the lock pre-dispatch.
+- **Single-Instance Lock & Graceful Shutdown Prep:** `data/smart_shutdown.lock` (`%LOCALAPPDATA%\Smart Shutdown\smart_shutdown.lock` when compiled) stores the active PID with identity validation (`_is_smart_shutdown_pid`) via `core/instance_lock.py` before replacing stale instances, and live power actions flush logs and release the lock pre-dispatch.
 - **Dry-Run Isolation:** `Simulation` (`300s`) and `Demo (10s)` modes never close apps or call OS power commands, auto-resetting to `IDLE_MONITORING`.
 
 ### Project Structure
@@ -241,12 +241,18 @@ All batch files pass through CLI flags and accept `--no-pause` to skip pause pro
 Smart Shutdown/
 ├── smart_shutdown.py              # Unified CLI & GUI entrypoint dispatcher
 ├── Smart_Shutdown.bat             # Direct GUI batch launcher with flag pass-through
-├── core/                          # Coordinator, Win32 hooks, inhibitors, tray, atomic store & power dispatch
+├── core/                          # Paths, lock, migration, coordinator, inhibitors, tray, history & power
 ├── gui/                           # Fluent Dark 5-tab Tkinter cockpit, Mini HUD, overlays & dialogs
 ├── launchers/                     # 10 preset Windows .bat launchers (Modes 0–9)
 ├── scripts/                       # Preset Python runners, UI previews & rules health check
+├── tests/                         # Unit, migration, history & offscreen Tkinter test suites
+├── assets/                        # Application icon (smart_shutdown.ico) & visual assets
+├── installer/                     # Inno Setup (smart_shutdown.iss), build_optimized.bat & RELEASE_v1.0.0.md
+├── data/                          # Gitignored runtime state (settings JSON, history SQLite DB, .lock)
+├── logs/                          # Gitignored runtime logs (smart_shutdown.log)
 ├── changes_log/                   # 5-tier project change history & audit trail
 ├── .agents/rules/                 # Project engineering governance rules
+├── pyproject.toml                 # PEP 621 package metadata & pytest configuration
 ├── requirements.txt               # Core and optional Windows Python dependencies
 ├── package.json                   # Node metadata & rules:check script
 ├── cliff.toml                     # git-cliff changelog configuration
@@ -266,10 +272,10 @@ Smart Shutdown/
   - Creates `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Smart_Shutdown.lnk` targeting `pythonw.exe --mini-hud` (`sys.executable` fallback), managed via `launchers/07_Toggle_Windows_Boot_Startup.bat` or `--startup-status` / `--enable-startup` / `--disable-startup` / `--toggle-startup`. Saving `Settings` runs `reconcile_startup_shortcut` to sync `.lnk` flags.
 - **Countdown blocked or paused by inhibitors:**
   - Triggered when `WASAPI` audio peak `> 0.001`, `CPU >= 15.0%`, `Network >= 50.0 KB/s`, or Antigravity AI is `WORKING` / `WAITING_USER_PROMPT` (`Hybrid` `10m` default gate). Adjust thresholds in `Settings -> Limits` or use **`Bypass Blocks`** on the `Dashboard`.
-- **Stuck background monitor, `smart_shutdown.lock`, or pending OS shutdown:**
-  - Run [`launchers/06_Cancel_or_Exit_Monitor.bat`](launchers/06_Cancel_or_Exit_Monitor.bat) (or `python scripts/06_cancel_or_exit_monitor.py --force`): calls `shutdown /a`, stops the non-ancestor PID, removes `smart_shutdown.lock` (and `auto_shutdown.lock`), with an offline batch fallback.
-- **Corrupted or missing `smart_shutdown_settings.json`:**
-  - `core/settings_store.py` uses atomic `fsync` saves with `.json.bak` rotation and `_recover_from_backup` self-healing; if both fail, clamped `SettingsConfig` defaults load.
+- **Stuck background monitor, `data/smart_shutdown.lock`, or pending OS shutdown:**
+  - Run [`launchers/06_Cancel_or_Exit_Monitor.bat`](launchers/06_Cancel_or_Exit_Monitor.bat) (or `python scripts/06_cancel_or_exit_monitor.py --force`): calls `shutdown /a`, stops the non-ancestor PID, and removes `data/smart_shutdown.lock` (plus legacy root lock files), with an offline batch fallback.
+- **Corrupted or missing `data/smart_shutdown_settings.json` (or history DB):**
+  - `core/settings_store.py` uses atomic `fsync` saves in `data/` (`%LOCALAPPDATA%\Smart Shutdown` when compiled) with `.json.bak` rotation and `_recover_from_backup` self-healing; if both fail, clamped `SettingsConfig` defaults load (`logs/smart_shutdown.log` stays in `logs/`).
 
 ---
 
@@ -277,12 +283,12 @@ Smart Shutdown/
 
 1. **Workflow & Commits:** Fork and branch from `master`; use Conventional Commits (`feat`, `fix`, `docs`, `chore`) compatible with [`cliff.toml`](cliff.toml).
 2. **Code Standards & Security:** Follow Python `3.10+` style, Rule 28 modularity (`< 500` lines / `< 24 KB`), avoid hardcoded secrets or PII, and avoid unverified dependencies outside [`requirements.txt`](requirements.txt).
-3. **Encoding & `.gitattributes`:** Keep `*.bat` as `CRLF` (`BOM=False`), and `.py`/`.md`/`.json`/`.js`/`.txt`/`.toml`/`LICENSE`/dotfiles as `LF` (`BOM=False`, except governed `.agents/rules/` and `changes_log/` which use UTF-8 BOM + `LF`).
+3. **Encoding & `.gitattributes`:** Keep `*.bat` as `CRLF` (`BOM=False`), `pyproject.toml`/`.md`/`.json`/`.js`/`.txt`/`LICENSE`/dotfiles as `LF` (`BOM=False`), and Python modules (`.py`), `.agents/rules/`, and `changes_log/` with UTF-8 BOM + `LF`.
 4. **Pre-PR Checklist:**
    - Syntax & CLI smoke (pass `-B` beside a running daemon): `python -B -m py_compile smart_shutdown.py` and `python -B smart_shutdown.py --help`
    - Safe non-destructive previews: `launchers/03_Safe_Test_Dry_Run.bat`, `launchers/08_Preview_Settings_GUI.bat`, `launchers/09_Preview_Countdown_Overlay.bat`
    - Governance & secrets: `npm run rules:check` and `gitleaks detect --redact --no-banner`
-   - Confirm `git status --short` is clean (`smart_shutdown_settings.json`, `smart_shutdown.lock`, and `logs/` remain untracked).
+   - Confirm `git status --short` is clean (`data/` runtime files — `smart_shutdown_settings.json`, `smart_shutdown_history.db*`, `smart_shutdown.lock` — plus `logs/` and `.fc_*.ico` remain gitignored).
 
 ---
 

@@ -7,10 +7,13 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from core.config import (
     WORKSPACE_DIR,
+    APP_DIR,
+    DATA_DIR,
     DEFAULT_BRAIN_DIR,
     DEFAULT_LOG_DIR,
     DEFAULT_LOG_FILE,
     DEFAULT_SETTINGS_FILE,
+    DEFAULT_HISTORY_FILE,
     LOCK_FILE,
     DEFAULT_COUNTDOWN_SECONDS,
     DEFAULT_IDLE_BUFFER_SECONDS,
@@ -29,6 +32,7 @@ from core.config import (
     load_settings_config,
     save_settings_config,
 )
+from core.data_migration import migrate_legacy_root_data
 
 from core.console import hide_console_window
 from core.audio import play_sound_alert, play_tick_sound, play_reset_sound, is_audio_stream_active
@@ -99,11 +103,15 @@ from core.history import (
 
 __all__ = [
     "WORKSPACE_DIR",
+    "APP_DIR",
+    "DATA_DIR",
     "DEFAULT_BRAIN_DIR",
     "DEFAULT_LOG_DIR",
     "DEFAULT_LOG_FILE",
     "DEFAULT_SETTINGS_FILE",
+    "DEFAULT_HISTORY_FILE",
     "LOCK_FILE",
+    "migrate_legacy_root_data",
     "DEFAULT_COUNTDOWN_SECONDS",
     "DEFAULT_IDLE_BUFFER_SECONDS",
     "DEFAULT_POLL_INTERVAL",

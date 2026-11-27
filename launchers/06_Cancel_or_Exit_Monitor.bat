@@ -82,10 +82,15 @@ if !ERRORLEVEL! equ 0 (
     echo  [INFO] No Windows system shutdown command was pending.
 )
 
+set "DATA_LOCK_FILE=%~dp0..\data\smart_shutdown.lock"
+if exist "%DATA_LOCK_FILE%" (
+    del "%DATA_LOCK_FILE%" >nul 2>nul
+    echo  [SUCCESS] Cleaned up data\smart_shutdown.lock.
+)
 set "LOCK_FILE=%~dp0..\smart_shutdown.lock"
 if exist "%LOCK_FILE%" (
     del "%LOCK_FILE%" >nul 2>nul
-    echo  [SUCCESS] Cleaned up smart_shutdown.lock.
+    echo  [SUCCESS] Cleaned up legacy smart_shutdown.lock.
 )
 set "LEGACY_LOCK_FILE=%~dp0..\auto_shutdown.lock"
 if exist "%LEGACY_LOCK_FILE%" (

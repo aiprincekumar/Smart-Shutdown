@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from core.config import DEFAULT_HISTORY_FILE
+from core.config import DEFAULT_HISTORY_FILE, DEFAULT_LOG_FILE
 from core.history import (
     HistoryEventInput,
     HistoryStore,
@@ -289,7 +289,7 @@ class TestLegacyLogImporterAndStandards(unittest.TestCase):
             s2.close()
 
     def test_real_workspace_log_has_zero_false_dry_run_shutdowns(self) -> None:
-        real_log = ROOT_DIR / "logs" / "smart_shutdown.log"
+        real_log = Path(DEFAULT_LOG_FILE)
         if not real_log.exists():
             self.skipTest("logs/smart_shutdown.log absent")
         events = parse_legacy_log_lines(real_log.read_text(encoding="utf-8-sig", errors="replace").splitlines())

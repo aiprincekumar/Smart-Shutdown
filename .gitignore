@@ -17,13 +17,15 @@ ENV/
 # OS specific & Backups
 Thumbs.db
 Desktop.ini
+.fc_*.ico
 *.lock
 *.bak
 
 # Ephemeral Agent Prompts
 temp_prompt/
 
-# Database & Generated Reports
+# Runtime Data & Database
+data/
 *.db
 *.db-*
 *.db-wal
@@ -41,4 +43,6 @@ sentinel_settings.json
 
 # Build & Installer Artifacts
 dist/
+build/
 output/
+*.egg-info/
