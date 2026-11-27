@@ -28,6 +28,7 @@ temp_prompt/
 *.db-*
 *.db-wal
 *.db-shm
+*.corrupt.*
 **/data/*.db
 **/data/*.db-*
 **/reports/*

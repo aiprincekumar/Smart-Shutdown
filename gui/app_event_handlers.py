@@ -7,7 +7,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from typing import Any, Dict, Optional
 
-from gui.app_event_bridge import _read_safe_idle_seconds, classify_history_event, clear_stale_blocker_reasons, sync_mini_hud_badges
+from gui.app_event_bridge import _read_safe_idle_seconds, clear_stale_blocker_reasons, sync_mini_hud_badges
 from gui.components.status_resolver import resolve_hud_mode_label, resolve_mode_enum, resolve_sentinel_pill_state
 
 
@@ -83,9 +83,12 @@ def handle_state_change_event(app: Any, data: Dict[str, Any]) -> None:
         app.telemetry_view.update_telemetry(health_payload, push_sparklines=False)
     if any(k in data for k in app._TIMER_KEYS):
         app._apply_timer_payload(data)
-    classified = classify_history_event(st, reason, data)
-    if classified is not None:
-        app.history_view.add_event(classified[0], classified[1], "Just now", classified[2])
+
+
+def handle_history_event(app: Any, data: Dict[str, Any]) -> None:
+    """Append persisted HISTORY_EVENT record to HistoryView without duplicates."""
+    if data and hasattr(app, "history_view"):
+        app.history_view.append_persisted_event(data)
 
 
 def handle_telemetry_data_event(app: Any, data: Dict[str, Any]) -> None:
@@ -126,6 +129,7 @@ __all__ = [
     "handle_mode_change_event",
     "handle_tick_event",
     "handle_state_change_event",
+    "handle_history_event",
     "handle_telemetry_data_event",
     "update_state_display",
 ]

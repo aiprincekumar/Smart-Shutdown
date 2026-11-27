@@ -12,18 +12,14 @@ import logging
 import subprocess
 import atexit
 import ctypes
+from contextlib import suppress
 from ctypes import wintypes
 from pathlib import Path
 from datetime import datetime
 from dataclasses import dataclass, asdict, field
 from typing import Dict, Any, Optional
 
-from core.app_targets import (
-    CRITICAL_OS_WHITELIST,
-    TARGETED_USER_APPS,
-    DEFAULT_APP_CLOSING_TARGETS,
-    APP_PROCESS_MAPPING,
-)
+from core.app_targets import CRITICAL_OS_WHITELIST, TARGETED_USER_APPS, DEFAULT_APP_CLOSING_TARGETS, APP_PROCESS_MAPPING
 from core.models import DEFAULT_SIMULATION_SECONDS
 from core.settings_store import load_settings_dict, save_json_dict_atomic
 
@@ -53,6 +49,7 @@ DEFAULT_LOG_FILE = DEFAULT_LOG_DIR / "smart_shutdown.log"
 LOCK_FILE = DATA_DIR / "smart_shutdown.lock"
 DEFAULT_SETTINGS_FILE = DATA_DIR / "smart_shutdown_settings.json"
 LEGACY_SETTINGS_FILE = DATA_DIR / "sentinel_settings.json"
+DEFAULT_HISTORY_FILE = DATA_DIR / "smart_shutdown_history.db"
 
 DEFAULT_COUNTDOWN_SECONDS = 900
 DEFAULT_IDLE_BUFFER_SECONDS = 60
@@ -249,16 +246,27 @@ def should_close_process(
 
 def setup_logger(log_file: Path = DEFAULT_LOG_FILE, debug: bool = False) -> logging.Logger:
     """Initializes and returns the standardized UTF-8 logger."""
-    log_file.parent.mkdir(parents=True, exist_ok=True)
-    logger = logging.getLogger("SmartShutdown")
-    logger.setLevel(logging.DEBUG if debug else logging.INFO)
+    target, logger = Path(log_file), logging.getLogger("SmartShutdown")
+    level = logging.DEBUG if debug else logging.INFO
+    logger.setLevel(level)
+    for h in list(logger.handlers):
+        with suppress(Exception):
+            h.close()
     logger.handlers.clear()
+    try:
+        from core.app_closer import is_running_under_test
+        under_test = bool(is_running_under_test())
+    except Exception:
+        under_test = bool(os.environ.get("ANTIGRAVITY_TEST_MODE") == "1" or os.environ.get("PYTEST_CURRENT_TEST") or "pytest" in sys.modules)
+    is_default = os.path.normcase(os.path.abspath(str(target))) == os.path.normcase(os.path.abspath(str(DEFAULT_LOG_FILE)))
+    if is_default and under_test:
+        handlers = [logging.NullHandler(), logging.StreamHandler(sys.stdout)]
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        handlers = [logging.FileHandler(str(target), encoding="utf-8"), logging.StreamHandler(sys.stdout)]
     fmt = logging.Formatter("[%(asctime)s] [%(levelname)s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
-
-    for handler in (logging.FileHandler(str(log_file), encoding="utf-8"), logging.StreamHandler(sys.stdout)):
-        handler.setLevel(logging.DEBUG if debug else logging.INFO)
-        handler.setFormatter(fmt)
-        logger.addHandler(handler)
+    for handler in handlers:
+        handler.setLevel(level); handler.setFormatter(fmt); logger.addHandler(handler)
     return logger
 
 

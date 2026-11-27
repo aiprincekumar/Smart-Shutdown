@@ -21,6 +21,7 @@ from core.audio import play_sound_alert, play_tick_sound
 from core.killer import force_close_all_apps
 from core.shutdown import execute_system_shutdown
 from core.analyzer import AntigravitySessionAnalyzer
+from core.history import build_pause_event, build_session_event, get_runtime_history_store
 from core.gui_widgets import (
     PALETTE,
     apply_pause_button_style,
@@ -45,8 +46,10 @@ class CountdownWindow(tk.Tk):
         analyzer: AntigravitySessionAnalyzer = None,
         idle_buffer: int = DEFAULT_IDLE_BUFFER_SECONDS,
         logger=None,
+        **kwargs,
     ):
         super().__init__()
+        history_store = kwargs.pop("history_store", None)
         self.countdown_seconds = int(countdown_seconds)
         self.remaining_seconds = int(countdown_seconds)
         self.dry_run = dry_run
@@ -55,6 +58,7 @@ class CountdownWindow(tk.Tk):
         self.analyzer = analyzer
         self.idle_buffer = int(idle_buffer)
         self.logger = logger or logging.getLogger("SmartShutdown")
+        self.history_store = history_store or get_runtime_history_store(logger=self.logger)
 
         self.user_paused = False
         self.auto_paused = False
@@ -171,6 +175,7 @@ class CountdownWindow(tk.Tk):
                 "remaining_seconds": self.remaining_seconds,
             })
             self.logger.info(f"[AUTO_PAUSE] ⏸️ Auto-paused countdown: {blocking_reason}")
+            self._record_history(build_pause_event("auto_pause", "AI Auto-Pause", reason=blocking_reason, mode="LEGACY_GUI", source="countdown_window"))
 
         self.auto_pause_reason = disp_reason
         set_banner_text(self, active_task=True)
@@ -253,6 +258,15 @@ class CountdownWindow(tk.Tk):
 
         self._timer_after_id = self.after(1000, self._timer_tick)
 
+    def _record_history(self, ev_input, checkpoint: bool = False) -> None:
+        """Persist a CountdownWindow lifecycle history event safely."""
+        if self.history_store is None:
+            return
+        try:
+            self.history_store.record_event(ev_input, checkpoint=checkpoint)
+        except Exception as exc:
+            self.logger.debug(f"[HISTORY] CountdownWindow record skipped: {exc}")
+
     def on_toggle_pause(self) -> None:
         """Toggle manual user pause while honoring active auto-pause blockers on resume."""
         self.user_paused = not self.user_paused
@@ -261,6 +275,7 @@ class CountdownWindow(tk.Tk):
             self.lbl_timer_sub.configure(text="Timer PAUSED by user. Press Resume to continue.", fg=PALETTE["accent_amber"])
             self.logger.info("[USER_ACTION] Countdown timer paused by user.")
             log_telemetry_event(self.logger, "USER_PAUSED", {"remaining_seconds": self.remaining_seconds})
+            self._record_history(build_pause_event("countdown_paused", "Countdown Paused", reason=f"Remaining: {self.remaining_seconds}s", mode="LEGACY_GUI", source="countdown_window"))
         else:
             if self.auto_paused:
                 apply_pause_button_style(self.btn_pause, "auto_paused")
@@ -273,6 +288,7 @@ class CountdownWindow(tk.Tk):
                 self.lbl_timer_sub.configure(text="Autonomous system shutdown countdown", fg=PALETTE["text_dim"])
             self.logger.info("[USER_ACTION] Countdown timer resumed by user.")
             log_telemetry_event(self.logger, "USER_RESUMED", {"remaining_seconds": self.remaining_seconds})
+            self._record_history(build_pause_event("countdown_resumed", "Countdown Resumed", reason=f"Remaining: {self.remaining_seconds}s", mode="LEGACY_GUI", source="countdown_window"))
         self._update_progress()
 
     def on_reset_timer(self) -> None:
@@ -305,14 +321,30 @@ class CountdownWindow(tk.Tk):
             "remaining_seconds": self.remaining_seconds,
             "is_paused": self.is_paused,
         })
+        self._record_history(build_pause_event("timer_reset", "Countdown Timer Reset", reason=f"Reset to {formatted}", mode="LEGACY_GUI", source="countdown_window"))
 
     def on_cancel(self) -> None:
         """Cancel countdown and exit cleanly."""
         self._monitor_active = False
         self.cancelled = True
         self.logger.info("[USER_ACTION] Shutdown CANCELLED by user. Exiting cleanly.")
+        self._record_history(build_session_event("user_abort", "Countdown Aborted by User", reason=f"Cancelled at {self.remaining_seconds}s", mode="LEGACY_GUI", source="countdown_window"), checkpoint=True)
         play_sound_alert(repeats=1, delay=0.1)
         self.destroy()
+
+    def _record_pre_power_dispatch(self, log_msg: str) -> None:
+        """Persist synchronous pre-shutdown history and WAL checkpoint."""
+        if self.history_store is None:
+            return
+        is_dry = bool(self.dry_run or self.skip_shutdown)
+        force = "Shutdown Now" in log_msg or "Force" in log_msg
+        try:
+            self.history_store.record_power_dispatch(
+                "Shutdown", dry_run=is_dry, mode="LEGACY_GUI", reason=log_msg,
+                force=force, source="countdown_window", checkpoint=True,
+            )
+        except Exception as exc:
+            self.logger.debug(f"[HISTORY] Pre-power record skipped: {exc}")
 
     def _execute_shutdown_sequence(self, log_msg: str) -> None:
         self._monitor_active = False
@@ -321,8 +353,17 @@ class CountdownWindow(tk.Tk):
         if not self.force_close_triggered:
             self.force_close_triggered = True
             force_close_all_apps(dry_run=self.dry_run, logger=self.logger)
+        self._record_pre_power_dispatch(log_msg)
         self.destroy()
-        execute_system_shutdown(dry_run=self.dry_run, skip_shutdown=self.skip_shutdown, logger=self.logger)
+        ok = execute_system_shutdown(
+            dry_run=self.dry_run, skip_shutdown=self.skip_shutdown, logger=self.logger,
+            history_store=self.history_store, recorded_by_caller=True,
+        )
+        if not ok and not (self.dry_run or self.skip_shutdown) and self.history_store is not None:
+            self.history_store.record_power_dispatch(
+                "Shutdown", dry_run=False, mode="LEGACY_GUI", reason="System shutdown failed",
+                status="failed", trigger_code="power_action_failed", source="countdown_window", checkpoint=True,
+            )
 
     def on_shutdown_now(self) -> None:
         """Trigger immediate application closure and system shutdown."""

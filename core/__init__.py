@@ -90,6 +90,12 @@ from core.coordinator import (
     LifecycleState,
     SentinelCoordinator
 )
+from core.history import (
+    HistoryStore,
+    get_runtime_history_store,
+    compute_history_kpis,
+    import_legacy_log_once,
+)
 
 __all__ = [
     "WORKSPACE_DIR",
@@ -153,4 +159,8 @@ __all__ = [
     "SettingsConfig",
     "load_settings_config",
     "save_settings_config",
+    "HistoryStore",
+    "get_runtime_history_store",
+    "compute_history_kpis",
+    "import_legacy_log_once",
 ]

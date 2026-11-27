@@ -6,17 +6,18 @@ from typing import Optional, Dict, Any
 
 from core.config import SettingsConfig
 from core.coordinator import SentinelCoordinator, LifecycleState
+from core.history import get_runtime_history_store
 from core.monitor_power import toggle_monitor_power_off
 from core.system_tray import create_system_tray_icon, start_tray_icon
 from gui.app_event_bridge import (
     GuiLogQueueHandler, apply_mode_change, apply_save_settings, build_merged_context,
     cleanup_app_runtime, dock_app_to_tray, drain_coordinator_events,
-    handle_pause_toggle_action, handle_snooze_action, resolve_initial_total_seconds,
+    handle_pause_toggle_action, handle_snooze_action, hydrate_history_view, resolve_initial_total_seconds,
     resolve_startup_mode, settings_str_to_mode, sync_ai_snapshot, sync_mini_hud_badges,
     toggle_mini_hud_visibility,
 )
 from gui.app_event_handlers import (
-    handle_mode_change_event, handle_state_change_event, handle_telemetry_data_event,
+    handle_history_event, handle_mode_change_event, handle_state_change_event, handle_telemetry_data_event,
     handle_tick_event, sync_idle_snap, update_state_display,
 )
 from gui.components import FloatingMiniOverlay, TitleBarComponent, TargetMode, DashboardView, TelemetryView, LogsView, HistoryView, SettingsView
@@ -56,6 +57,8 @@ class UnifiedSentinelApp(tk.Tk):
         self.dry_run = mode0 in (TargetMode.SIMULATION, TargetMode.DEMO_10S)
         if self.dry_run and getattr(self.config, "execution_mode", "Live") == "Live": self.config.execution_mode = "Simulation"
         self.coordinator = coordinator or SentinelCoordinator(config=self.config, dry_run=self.dry_run, logger=self.logger)
+        self.history_store = getattr(self.coordinator, "history_store", None) or get_runtime_history_store(logger=self.logger)
+        self.history_store.begin_session(mode=mode0.value, details="Unified GUI startup")
         self.mini_hud: Optional[FloatingMiniOverlay] = None
         self._event_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, False, {}
         self.settings_visible, self._is_running, self.is_studio_view, self.current_tab = True, True, True, "dashboard"
@@ -100,9 +103,10 @@ class UnifiedSentinelApp(tk.Tk):
         self._build_dashboard_deck()
         self.telemetry_deck = self.telemetry_view = TelemetryView(self.main_container)
         self.terminal = self.logs_view = LogsView(self.main_container)
-        self.history_deck = self.history_view = HistoryView(self.main_container)
+        self.history_deck = self.history_view = HistoryView(self.main_container, history_store=self.history_store, confirm_clear=True)
         self.settings_deck = self.settings_view = SettingsView(self.main_container, config=self.config, on_save=self._on_save_settings, on_mode_change=self._on_mode_from_settings)
         self.tab_decks = {"dashboard": self.dashboard_view, "telemetry": self.telemetry_view, "logs": self.logs_view, "history": self.history_view, "settings": self.settings_view}
+        hydrate_history_view(self)
         self.switch_tab("dashboard"); self.settings_visible = True
         st0, rem0 = self._coord_state_name(), self._rem()
         idle_s, idle_t, snap0 = self._sync_idle_snap(st0)
@@ -131,6 +135,8 @@ class UnifiedSentinelApp(tk.Tk):
         for tid, deck in self.tab_decks.items(): deck.pack(fill="both", expand=True) if tid == tab_id else deck.pack_forget()
         if tab_id == "telemetry" and hasattr(self.telemetry_view, "refresh_scroll_region"):
             self.telemetry_view.refresh_scroll_region()
+        elif tab_id == "history" and hasattr(self.history_view, "refresh_scroll_region"):
+            self.history_view.refresh_scroll_region()
         self.settings_visible = (tab_id == "settings")
         self.btn_toggle_cfg.config(text="⚙️ Hide Settings" if self.settings_visible else "⚙️ Show Settings")
 
@@ -169,6 +175,7 @@ class UnifiedSentinelApp(tk.Tk):
     def _handle_state_change_event(self, data: Dict[str, Any]) -> None: handle_state_change_event(self, data)
     def _handle_telemetry_data_event(self, data: Dict[str, Any]) -> None: handle_telemetry_data_event(self, data)
     def _handle_log_event(self, data: Dict[str, Any]) -> None: self.logs_view.append_log(data.get("message", str(data)), data.get("level", "info"))
+    def _handle_history_event(self, data: Dict[str, Any]) -> None: handle_history_event(self, data)
     def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data, push_sparklines=False)
 
     def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None:
@@ -205,7 +212,6 @@ class UnifiedSentinelApp(tk.Tk):
         self.dashboard_view.set_bypass_state(active); self._update_state_display(self._coord_state_name())
         s = "ACTIVE (Blockers Bypassed)" if active else "OFF (Normal Thresholds)"
         self.terminal.append_log(f"Blocker bypass: {s}.", "warn" if active else "info")
-        self.history_view.add_event("blocker", "Blocker Bypass Toggled", "Just now", s)
 
     def _on_cancel_clicked(self) -> None:
         self.coordinator.cancel_and_reset(); self._hud_disarmed = True
@@ -217,7 +223,6 @@ class UnifiedSentinelApp(tk.Tk):
 
     def _on_force_shutdown_clicked(self) -> None:
         self.coordinator.force_shutdown_now(); self.terminal.append_log("Force shutdown triggered by user.", "crit")
-        self.history_view.add_event("dry_run" if self.dry_run else "power", "⚡ Force Shutdown Triggered", "Just now", "User manual override")
 
     def _toggle_dry_run(self) -> None:
         self.dry_run = not self.dry_run; self.coordinator.dry_run = self.dry_run

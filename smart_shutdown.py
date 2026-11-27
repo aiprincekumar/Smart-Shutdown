@@ -8,8 +8,11 @@ This lightweight root module delegates all business logic to the modular `core/`
 and provides a unified CLI interface with single-GUI default launcher.
 """
 
+import os
 import sys
 import time
+import atexit
+import ctypes
 import argparse
 from typing import Optional, List
 from pathlib import Path
@@ -27,14 +30,19 @@ from core import (
     force_close_all_apps,
     AntigravitySessionAnalyzer,
     CountdownWindow,
+    is_startup_enabled,
     show_startup_status,
     enable_startup,
     disable_startup,
     toggle_startup,
     run_monitor_loop,
     load_settings_config,
+    get_runtime_history_store,
 )
+from core.history import build_session_event
 from gui import launch_unified_gui
+
+_CONSOLE_CTRL_REFS: List[object] = []
 
 
 def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
@@ -93,17 +101,40 @@ def parse_arguments(argv: Optional[List[str]] = None):
     return _build_parser().parse_args(argv)
 
 
-def handle_startup_commands(args, logger) -> Optional[int]:
+def _record_startup_history(store, state_label: str, flag_name: str, ok: bool) -> None:
+    """Record startup shortcut mutation when an explicit CLI startup toggle runs."""
+    if store is None or not ok:
+        return
+    try:
+        store.record_event(
+            build_session_event("startup_toggled", f"Windows Auto-Startup {state_label}", reason=flag_name, source="cli"),
+            checkpoint=True,
+        )
+    except Exception:
+        pass
+
+
+def handle_startup_commands(args, logger, history_store=None) -> Optional[int]:
     """Process Windows startup commands if specified."""
     if args.startup_status:
         show_startup_status(logger=logger)
         return 0
+    store = history_store if (args.enable_startup or args.disable_startup or args.toggle_startup) else None
+    if store is None and (args.enable_startup or args.disable_startup or args.toggle_startup):
+        store = get_runtime_history_store(logger=logger)
     if args.enable_startup:
-        return 0 if enable_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger) else 1
+        ok = enable_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger)
+        _record_startup_history(store, "Enabled", "--enable-startup", ok)
+        return 0 if ok else 1
     if args.disable_startup:
-        return 0 if disable_startup(logger=logger) else 1
+        ok = disable_startup(logger=logger)
+        _record_startup_history(store, "Disabled", "--disable-startup", ok)
+        return 0 if ok else 1
     if args.toggle_startup:
-        return 0 if toggle_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger) else 1
+        was_enabled = is_startup_enabled()
+        ok = toggle_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger)
+        _record_startup_history(store, "Disabled" if was_enabled else "Enabled", "--toggle-startup", ok)
+        return 0 if ok else 1
     return None
 
 
@@ -151,8 +182,65 @@ def _print_check_once_report(res: dict, idle_buffer: int) -> None:
     print("=" * 70 + "\n")
 
 
-def _dispatch_cli_modes(args, logger, start_time: float) -> int:
+def _resolve_session_mode(args) -> str:
+    """Resolve lifecycle session mode label from parsed CLI arguments."""
+    if args.headless:
+        return "HEADLESS"
+    if args.force_close:
+        return "LIVE_FORCE_CLOSE"
+    if args.test_gui:
+        return "TEST_GUI"
+    if args.mini_hud:
+        return "MINI_HUD"
+    if args.dry_run:
+        return "SIMULATION"
+    return "LIVE"
+
+
+def _register_console_exit_handlers(history_store):
+    """Register atexit and Windows console close/logoff/shutdown session cleanup."""
+    if history_store is None:
+        return None
+    atexit.register(history_store.end_session, "Process exit")
+    if os.name != "nt":
+        return None
+    try:
+        from ctypes import wintypes
+        handler_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
+        ctrl_names = {0: "CTRL_C_EVENT", 1: "CTRL_BREAK_EVENT", 2: "CTRL_CLOSE_EVENT", 5: "CTRL_LOGOFF_EVENT", 6: "CTRL_SHUTDOWN_EVENT"}
+
+        def _ctrl_callback(ctrl_type: int) -> bool:
+            if ctrl_type in ctrl_names:
+                try:
+                    history_store.end_session(f"Console {ctrl_names[ctrl_type]}")
+                except Exception:
+                    pass
+            return False
+
+        cb = handler_type(_ctrl_callback)
+        if ctypes.windll.kernel32.SetConsoleCtrlHandler(cb, True):
+            _CONSOLE_CTRL_REFS.append(cb)
+            return cb
+    except Exception:
+        pass
+    return None
+
+
+def _unregister_console_exit_handler(cb) -> None:
+    """Detach registered Win32 console control handler cleanly on normal exit."""
+    if cb is None or os.name != "nt":
+        return
+    try:
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(cb, False)
+        if cb in _CONSOLE_CTRL_REFS:
+            _CONSOLE_CTRL_REFS.remove(cb)
+    except Exception:
+        pass
+
+
+def _dispatch_cli_modes(args, logger, start_time: float, history_store=None) -> int:
     """Execute legacy headless, force-close, test-gui, and check-once CLI modes."""
+    store = history_store or get_runtime_history_store(logger=logger)
     analyzer = AntigravitySessionAnalyzer(
         brain_dir=DEFAULT_BRAIN_DIR, window_hours=args.window_hours,
         start_timestamp=start_time, filter_since_start=args.since_start, logger=logger,
@@ -163,7 +251,7 @@ def _dispatch_cli_modes(args, logger, start_time: float) -> int:
         CountdownWindow(
             countdown_seconds=args.countdown, dry_run=False, skip_shutdown=args.test_shutdown_skip,
             summary_info=f"Quick Test Mode ({args.countdown}s · Real App Close at T-10s)",
-            analyzer=analyzer, idle_buffer=args.idle_buffer, logger=logger,
+            analyzer=analyzer, idle_buffer=args.idle_buffer, logger=logger, history_store=store,
         ).mainloop()
         logger.info("[FORCE_CLOSE_LIVE] Force-close live countdown session closed.")
         return 0
@@ -172,7 +260,7 @@ def _dispatch_cli_modes(args, logger, start_time: float) -> int:
         CountdownWindow(
             countdown_seconds=args.countdown, dry_run=True,
             summary_info=f"Direct GUI Preview Test ({args.countdown}s Countdown)",
-            analyzer=None, idle_buffer=args.idle_buffer, logger=logger,
+            analyzer=None, idle_buffer=args.idle_buffer, logger=logger, history_store=store,
         ).mainloop()
         logger.info("[TEST_GUI] GUI preview test closed.")
         return 0
@@ -180,11 +268,18 @@ def _dispatch_cli_modes(args, logger, start_time: float) -> int:
         logger.info("[CHECK_ONCE] Performing single inspection of Antigravity sessions...")
         res = analyzer.evaluate_all(idle_buffer=args.idle_buffer)
         _print_check_once_report(res, args.idle_buffer)
+        store.record_event(
+            build_session_event(
+                "cli_diagnostic", "CLI Session Check-Once",
+                reason=f"--check-once (all_completed={res['all_completed']})", source="cli",
+            ),
+            checkpoint=True,
+        )
         return 0 if res["all_completed"] else 1
     run_monitor_loop(
         analyzer=analyzer, countdown_seconds=args.countdown, idle_buffer=args.idle_buffer,
         poll_interval=args.poll_interval, dry_run=args.dry_run, wait_for_task=args.wait_for_task,
-        hide_console=(not args.no_hide), logger=logger,
+        hide_console=(not args.no_hide), logger=logger, history_store=store,
     )
     return 0
 
@@ -194,23 +289,39 @@ def main() -> int:
     args = parse_arguments()
     logger = setup_logger(Path(args.log_file), debug=args.debug)
     start_time = time.time()
+    history_store = get_runtime_history_store(logger=logger)
 
-    startup_ret = handle_startup_commands(args, logger)
+    startup_ret = handle_startup_commands(args, logger, history_store=history_store)
     if startup_ret is not None:
         return startup_ret
     if args.force_close_test:
         logger.info("[FORCE_CLOSE_TEST] Diagnostic check of processes targeted at T-10s...")
-        force_close_all_apps(dry_run=True, logger=logger)
+        closed = force_close_all_apps(dry_run=True, logger=logger)
+        history_store.record_event(
+            build_session_event(
+                "cli_diagnostic", "Force-Close Diagnostic Test",
+                reason=f"--force-close-test ({len(closed or [])} targets)", is_dry_run=True, source="cli",
+            ),
+            checkpoint=True,
+        )
         return 0
 
     acquire_single_instance_lock(logger=logger)
     if not args.check_once and not args.no_hide:
         hide_console_window(logger=logger)
+    if args.check_once:
+        return _dispatch_cli_modes(args, logger, start_time, history_store=history_store)
 
-    is_explicit_cli = args.headless or args.check_once or args.force_close or args.test_gui
-    if args.gui or args.mini_hud or not is_explicit_cli:
-        return _dispatch_combined_gui(args, logger)
-    return _dispatch_cli_modes(args, logger, start_time)
+    ctrl_cb = _register_console_exit_handlers(history_store)
+    history_store.begin_session(mode=_resolve_session_mode(args))
+    try:
+        is_explicit_cli = args.headless or args.force_close or args.test_gui
+        if args.gui or args.mini_hud or not is_explicit_cli:
+            return _dispatch_combined_gui(args, logger)
+        return _dispatch_cli_modes(args, logger, start_time, history_store=history_store)
+    finally:
+        history_store.end_session("Process exit")
+        _unregister_console_exit_handler(ctrl_cb)
 
 
 if __name__ == "__main__":

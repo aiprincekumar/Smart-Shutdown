@@ -15,23 +15,41 @@
 > **Active Task ID:** `TASK-LIFETIME-HISTORY-001` (Lifetime History Persistence & History Tab UI/Bridge Integration)
 > **Authorization Token:** `AUTH-MGR-20261127-HISTORY-P4REL`
 > **Current Gate State:** `COMPLETED`
-> **Phase:** Phase 4 Independent QA Verification & WAL/Log-Import Certification (`EXECUTING`)  
+> **Phase:** Phase 4B Post-QA Release, 5-Tier changes_log, Memory Sync & Rule 15 Commit (COMPLETED)
 > **Test Status:** `pytest` 78/78 + 8 subtests and unittest PASSED | `rules:check` 22/22 | `gitleaks` 0
-> **Status:** `COMPLETED` (Live daemon PID 2840, `smart_shutdown_history.db` preserved)
-> **Sub Manager Heartbeat:** HEALTHY (Live daemon `smart_shutdown.lock` PID `12184` & untracked `installer/RELEASE_v1.0.0.md` preserved)
+> **Status:** COMPLETED (Live daemon PID 2840, smart_shutdown_history.db, and installer/RELEASE_v1.0.0.md preserved)
+> **Status:** COMPLETED (Live daemon PID 2840, smart_shutdown_history.db, and installer/RELEASE_v1.0.0.md preserved)
 
-### 0.0 Current Active Task: TelemetryView Multi-Component Thermal Sensors & Dual Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001`)
-1. **5-Component Thermal Probes, Dual Pills & 6x2 Dual-Trace Sparklines (`AUTH-MGR-20261128-THERMAL-DUAL-001-C1..C5`, `CHG-20261128-001`):**
-   - **Thermal Backend:** Added `core/thermal_sensors.py` (`174` L; `THERMAL_KEYS`, `ThermalProbe`, `collect_thermal_metrics`, `parse_temp_c` 3-tier `PyLibreHardwareMonitor` -> `WMI` -> `psutil` TTL cache), merged into `core/system_metrics.py` (`158` L) & `core/telemetry_collector.py` (`172` L), and documented optional deps in `requirements.txt` (`17` L).
-   - **Dual Pills, Dual Sparklines & Tests:** Added zero-Tk `gui/components/telemetry_thermal_specs.py` (`135` L), expanded `telemetry_specs.py` (`207` L, 12 `TELEMETRY_CARD_SPECS` incl. `mobo`), `telemetry_sparklines.py` (`146` L), `CanvasSparkline.set_trace2_colors()` (`sparklines.py` `143` L), `telemetry_view.py` (`248` L, 6x2 Studio grid + `telemetry_temp_pills`), and `_TV_SYNC_KEYS` in `unified_app.py`; added `test_multi_thermal_dual_sparklines.py` (`329` L) & updated `test_telemetry_view_11_cards.py` (`331` L) / `test_telemetry_11_sparklines.py` (`329` L). Certified **43/43** scoped `pytest`/`unittest` (`76/78` full `pytest` due solely to concurrent `TASK-LIFETIME-HISTORY-001`), `rules:check` **22/22**, `gitleaks` **0**, `--help` Exit **0**.
+## 🚦 0. Live Agent State & Stateful Handoff Ledger (Decision Gate State Machine)
+
+> **Document Type:** Live Dynamic Execution State Machine Ledger  
+> **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
+> **Active Task ID:** `TASK-LIFETIME-HISTORY-001` (Lifetime History Persistence & History Tab UI/Bridge Integration)  
+> **Authorization Token:** `AUTH-MGR-20261127-HISTORY-P4REL`  
+> **Current Gate State:** `COMPLETED`  
+> **Phase:** Phase 4B Post-QA Release, 5-Tier changes_log, Memory Sync & Rule 15 Commit (`COMPLETED`)  
+> **Test Status:** `pytest` 78/78 + 8 subtests and `unittest` PASSED | `rules:check` 22/22 | `gitleaks` 0  
+> **Status:** `COMPLETED` (Live daemon `PID 2840`, `smart_shutdown_history.db`, and `installer/RELEASE_v1.0.0.md` preserved)  
+> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 2840` & `installer/RELEASE_v1.0.0.md` preserved)
+
+### 0.0 Current Active Task: Lifetime History Persistence & History Tab UI/Bridge Integration (`TASK-LIFETIME-HISTORY-001`)
+1. **SQLite WAL Lifetime History Persistence, Automatic Log Backfill & Paginated HistoryView (`AUTH-MGR-20261127-HISTORY-P4REL`, `CHG-20261128-002`):**
+   - **Backend Core:** Added `core/history/` (`__init__.py`, `models.py`, `events.py`, `store.py`, `log_importer.py`) with SQLite WAL journaling, thread-safe connection pool, automated log parsing & backfill from `logs/smart_shutdown.log`.
+   - **UI & Bridge Integration:** Added `gui/components/history_cards.py`, `history_presenter.py`, and refactored `history_view.py` with pagination controls, filter buttons, event stream rendering, and real-time bridge sync in `gui/app_event_bridge.py` & `gui/unified_app.py`.
+   - **Test Suites & Certification:** Added 10 robust test suites (`tests/test_history_store.py`, `test_history_view_ui.py`, `test_history_lifecycle_wiring.py`). Certified Grade A+ by Independent Level 4 QA (`815f86a1`, `78/78` pytest + 8 subtests, `78/78` unittest, `22/22` rules:check, `0` gitleaks).
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **TelemetryView 11-Card Live Sparklines (`TASK-TELEMETRY-11-SPARKLINES-001`, `82c7063`):** Added `CanvasSparkline.set_colors()`, `telemetry_sparklines.py`, 11-card sparklines, `push_sparklines=False` gating, & `test_telemetry_11_sparklines.py` (**45/45 PASS**, `CHG-20261126-016`).
-2. **Telemetry Tab 11 Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`):** Added `telemetry_specs.py`, `SlimScrollableFrame` in `telemetry_view.py`, & `test_telemetry_view_11_cards.py` (**36/36 PASS**, `CHG-20261126-015`).
-3. **Live System Metrics & 5px Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`, `eeef488`):** Added `core/system_metrics.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards in `dashboard_view.py` (**28/28 PASS**, `CHG-20261126-014`).
-4. **Action Pill Height 40px & Audio/Process Cards (`1ec082f`, `0a61fe3`, `CHG-20261126-012`/`013`):** Set 6 action pills `height=40`, extracted `health_summary.py`, `coordinator_helpers.py`, `app_event_handlers.py` (**15/15 PASS**).
-5. **Tactile 38px Pills, Left Layout & Repo Polish (`9446380`, `06c4075`, `b48839f`, `7c6733b`, `f590b64`, `631452b`):** `PillButton` 3D bevel, `268x268` gauge, `README.md`, `Smart_Shutdown.bat` `--gui`, clean history reset (`CHG-20261126-005`..`011`).
-6. **Timing, 3-State, Persistence & Rename (`CHG-20261126-001`..`004`, `CHG-20261125-001`..`005`):** Live `15m`/`60s`, Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, `core/settings_store.py`, Smart Shutdown rename & audit (**302..346 PASS**).
+1. **Smart Shutdown TelemetryView Multi-Component Thermal Sensors, Dual Pills & Dual-Trace Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001` / `AUTH-MGR-20261128-THERMAL-DUAL-001-C1..C5`, `CHG-20261128-001`):**
+   - Added `core/thermal_sensors.py` (`174` L; `THERMAL_KEYS`, 3-tier `PyLibreHardwareMonitor` -> `WMI` -> `psutil` TTL-cached `ThermalProbe`), merged into `core/system_metrics.py` & `core/telemetry_collector.py`.
+   - Added zero-Tk `gui/components/telemetry_thermal_specs.py`, 12th `mobo` card in `telemetry_specs.py`, dual-trace `telemetry_sparklines.py`, and `telemetry_view.py` 6x2 grid + temp pills.
+   - Certified **43/43** scoped tests, `rules:check` **22/22**, `gitleaks` **0**.
+2. **TelemetryView 11-Card Live Sparklines (`TASK-TELEMETRY-11-SPARKLINES-001`, `82c7063`):** Added `CanvasSparkline.set_colors()`, `telemetry_sparklines.py`, 11-card sparklines, `push_sparklines=False` gating, & `test_telemetry_11_sparklines.py` (**45/45 PASS**, `CHG-20261126-016`).
+3. **Telemetry Tab 11 Metrics (`TASK-TELEMETRY-TAB-11-METRICS-001`):** Added `telemetry_specs.py`, `SlimScrollableFrame` in `telemetry_view.py`, & `test_telemetry_view_11_cards.py` (**36/36 PASS**, `CHG-20261126-015`).
+4. **Live System Metrics & 5px Scrollbar (`TASK-DASHBOARD-LIVE-METRICS-SCROLLBAR-001`, `eeef488`):** Added `core/system_metrics.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards in `dashboard_view.py` (**28/28 PASS**, `CHG-20261126-014`).
+5. **Action Pill Height 40px & Audio/Process Cards (`1ec082f`, `0a61fe3`, `CHG-20261126-012`/`013`):** Set 6 action pills `height=40`, extracted `health_summary.py`, `coordinator_helpers.py`, `app_event_handlers.py` (**15/15 PASS**).
+6. **Tactile 38px Pills, Left Layout & Repo Polish (`9446380`, `06c4075`, `b48839f`, `7c6733b`, `f590b64`, `631452b`):** `PillButton` 3D bevel, `268x268` gauge, `README.md`, `Smart_Shutdown.bat` `--gui`, clean history reset (`CHG-20261126-005`..`011`).
+7. **Timing, 3-State, Persistence & Rename (`CHG-20261126-001`..`004`, `CHG-20261125-001`..`005`):** Live `15m`/`60s`, Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, `core/settings_store.py`, Smart Shutdown rename & audit (**302..346 PASS**).
+---
 
 ---
 

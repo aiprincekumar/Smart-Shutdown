@@ -7,6 +7,7 @@ from typing import Any, Dict, Optional, Tuple
 from core import input_hook
 from core.app_closer import is_running_under_test
 from core.config import SettingsConfig, save_settings_config
+from core.history.events import build_session_event
 from core.models import DEFAULT_SIMULATION_SECONDS, TargetMode, TelemetryEvent, resolve_mode_duration_seconds
 from core.startup import is_startup_enabled, enable_startup, disable_startup, startup_matches_settings, reconcile_startup_shortcut
 from core.system_tray import stop_tray_icon
@@ -156,7 +157,12 @@ def sync_mini_hud_badges(app: Any, resolved: ResolvedPillState, hud_state: Optio
 
 
 def drain_coordinator_events(app: Any) -> None:
-    handlers = {"TICK": app._handle_tick_event, "STATE_CHANGE": app._handle_state_change_event, "TELEMETRY": app._handle_telemetry_data_event, "LOG": app._handle_log_event, "AI_STATE_CHANGE": app._handle_ai_state_change_event, "MODE_CHANGE": app._handle_mode_change_event}
+    handlers = {
+        "TICK": app._handle_tick_event, "STATE_CHANGE": app._handle_state_change_event,
+        "TELEMETRY": app._handle_telemetry_data_event, "LOG": app._handle_log_event,
+        "AI_STATE_CHANGE": app._handle_ai_state_change_event, "MODE_CHANGE": app._handle_mode_change_event,
+        "HISTORY_EVENT": app._handle_history_event,
+    }
     pause_ts = getattr(app, "_pause_action_wall_ts", 0.0)
     while not app.coordinator.event_queue.empty():
         try:
@@ -198,7 +204,7 @@ def apply_mode_change(app: Any, new_mode: TargetMode) -> None:
 
 
 def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
-    old_mode = getattr(app.config, "execution_mode", "Live")
+    old_mode, old_start = getattr(app.config, "execution_mode", "Live"), bool(getattr(app.config, "start_with_windows", False))
     new_cfg.clamp(); app.config = new_cfg
     if not is_running_under_test(): save_settings_config(new_cfg)
     app.coordinator.update_config(new_cfg)
@@ -217,6 +223,11 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
         if hasattr(app, "telemetry_view"): app.telemetry_view.update_telemetry(merged, push_sparklines=False)
         app.update_countdown_display(rem, max(1, app.total_countdown_seconds))
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
+    store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
+    if store is not None and bool(getattr(new_cfg, "start_with_windows", False)) != old_start:
+        state_lbl = "Enabled" if new_cfg.start_with_windows else "Disabled"
+        rec = _safe_ignore(store.record_event, build_session_event("startup_toggled", f"Windows Startup {state_lbl}", reason="Settings saved", source="gui"))
+        if rec and hasattr(app, "history_view"): app.history_view.append_persisted_event(rec)
     app.terminal.append_log(f"Saved settings: Inact={new_cfg.user_inactivity_sec}s, Timer={new_cfg.master_shutdown_timer_min}m", "success")
 
 
@@ -236,8 +247,15 @@ def handle_pause_toggle_action(app: Any) -> None:
     if app.mini_hud and app.mini_hud.winfo_exists(): app.mini_hud.is_paused = is_p; app.mini_hud.btn_pause.config(text="▶" if is_p else "⏸")
 
 
+def hydrate_history_view(app: Any) -> None:
+    """Hydrate HistoryView from attached SQLite WAL store without blocking startup."""
+    store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
+    if store is not None and hasattr(app, "history_view"):
+        app.history_view.load_events(store.get_events())
+
+
 def handle_snooze_action(app: Any, seconds: int = 300) -> None:
-    """Apply snooze duration, preserve dual timers, refresh grace pill, and record history."""
+    """Apply snooze duration, preserve dual timers, and refresh grace pill."""
     new_rem = app.coordinator.snooze_countdown(seconds)
     app.total_countdown_seconds = max(app.total_countdown_seconds, new_rem)
     st = app._coord_state_name()
@@ -246,7 +264,6 @@ def handle_snooze_action(app: Any, seconds: int = 300) -> None:
     app.update_countdown_display(new_rem, max(1, app.total_countdown_seconds))
     app._update_state_display(st)
     app.terminal.append_log(f"Snooze activated (+{seconds // 60}m). Remaining: {new_rem}s.", "info")
-    app.history_view.add_event("snoozes", "User Snooze Activated", "Just now", f"+{seconds // 60} minutes")
 
 
 def toggle_mini_hud_visibility(app: Any) -> None:
@@ -258,9 +275,9 @@ def toggle_mini_hud_visibility(app: Any) -> None:
     app.mini_hud.restore_hud(idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold", ctx.get("inactivity_threshold_sec")))
 
 
-def _safe_ignore(fn: Any, *args: Any) -> None:
-    try: fn(*args)
-    except Exception: pass
+def _safe_ignore(fn: Any, *args: Any) -> Any:
+    try: return fn(*args)
+    except Exception: return None
 
 
 def dock_app_to_tray(app: Any) -> None:
@@ -286,5 +303,8 @@ def cleanup_app_runtime(app: Any) -> None:
         app._log_handler = None; _safe_ignore(app.logger.removeHandler, handler)
     if getattr(app, "mini_hud", None) and app.mini_hud.winfo_exists():
         _safe_ignore(app.mini_hud.destroy); app.mini_hud = None
+    store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
+    if store is not None:
+        _safe_ignore(store.end_session, "Application closed")
     if getattr(app, "coordinator", None) is not None:
         _safe_ignore(app.coordinator.stop_background_loop, 1.0)

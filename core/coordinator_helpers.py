@@ -7,6 +7,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from typing import Any, Dict, Optional, Union
 
+from core.history.events import build_pause_event, build_session_event
 from core.models import AntiGravityAIState, LifecycleState, TargetMode
 from core.telemetry_collector import normalize_telemetry_defaults
 
@@ -85,6 +86,7 @@ def evaluate_waiting_gates(coord: Any, eval_res: Dict[str, Any], gate_mod: Any) 
             coord.logger.info(f"[COORDINATOR] Waiting user prompt: {gate_res.details}")
             coord._emit_state(reason="waiting_user_input", details=gate_res.details)
             coord._emit_ai(details=gate_res.details)
+            record_coord_blocker(coord, "waiting_user_input", gate_res.details)
             return {"status": "WAITING_USER_BLOCKED", "gate_res": gate_res, "eval_res": eval_res}
     return None
 
@@ -98,6 +100,7 @@ def evaluate_system_blockers(
     if tree_mod.is_process_tree_busy():
         coord.state = LifecycleState.AI_EVALUATION
         coord._emit_state(reason="process_tree_busy", is_tree_busy=True)
+        record_coord_blocker(coord, "process_tree_busy", "AI descendant process tree busy")
         return {"status": "AI_BUSY_PROCESS", "eval_res": eval_res}
     if eval_res.get("active_count", 0) > 0:
         coord.state, coord.ai_state = LifecycleState.AI_EVALUATION, AntiGravityAIState.WORKING.value
@@ -108,26 +111,84 @@ def evaluate_system_blockers(
         coord.state = LifecycleState.AI_EVALUATION
         coord.logger.info(f"[COORDINATOR] Inhibited by {hw_reason}.")
         coord._emit_state(reason=hw_reason)
+        record_coord_blocker(coord, hw_reason, hw_reason)
         return {"status": "HW_BUSY_INHIBITED", "reason": hw_reason, "eval_res": eval_res}
     return None
 
 
+def _hist_err(coord: Any, exc: Exception) -> None:
+    """Log non-fatal history persistence exception safely."""
+    log = getattr(coord, "logger", None)
+    if log: log.debug(f"[HISTORY] Coordinator persistence skipped: {exc}")
+
+
+def _hist_ctx(coord: Any) -> tuple:
+    """Return (history_store, mode_str) safely from coordinator."""
+    return getattr(coord, "history_store", None), (coord.target_mode.value if hasattr(coord, "target_mode") else "")
+
+
+def record_coord_history(coord: Any, ev_input: Any) -> Optional[Dict[str, Any]]:
+    """Persist a coordinator history event and emit HISTORY_EVENT onto event_queue."""
+    store, _ = _hist_ctx(coord)
+    if store is None: return None
+    try: rec = store.record_event(ev_input)
+    except Exception as exc: return _hist_err(coord, exc)
+    coord.emit_event("HISTORY_EVENT", rec)
+    return rec
+
+
+def record_coord_blocker(coord: Any, reason_key: str, details: str = "") -> Optional[Dict[str, Any]]:
+    """Persist 300s-deduped blocker onset and emit HISTORY_EVENT only when recorded."""
+    store, mode = _hist_ctx(coord)
+    if store is None: return None
+    try: rec = store.record_blocker_onset(reason_key, details=details, mode=mode)
+    except Exception as exc: return _hist_err(coord, exc)
+    if rec is not None: coord.emit_event("HISTORY_EVENT", rec)
+    return rec
+
+
+def clear_coord_blocker_latch(coord: Any) -> None:
+    """Clear blocker cooldown latch on disarm, countdown arm, or cancel."""
+    store, _ = _hist_ctx(coord)
+    if store is not None:
+        try: store.clear_blocker_latch()
+        except Exception: pass
+
+
+def record_coord_lifecycle(coord: Any, event_code: str, title: str, reason: str = "") -> Optional[Dict[str, Any]]:
+    """Build and persist a pause/snooze or session/blocker coordinator history event."""
+    _, mode = _hist_ctx(coord)
+    is_pause = event_code in ("countdown_paused", "countdown_resumed", "user_snooze", "timer_reset", "auto_pause")
+    cat = "blockers" if event_code == "bypass_toggled" else "sessions"
+    ev = build_pause_event(event_code, title, reason=reason, mode=mode) if is_pause else build_session_event(event_code, title, reason=reason, mode=mode, category=cat, source="coordinator")
+    return record_coord_history(coord, ev)
+
+
+def prepare_power_action_history(coord: Any, trigger_label: str, force: bool = False, failed: bool = False) -> Optional[Dict[str, Any]]:
+    """Synchronously persist power dispatch (or failure), checkpoint WAL, and emit HISTORY_EVENT."""
+    store, mode = _hist_ctx(coord)
+    if store is None: return None
+    action = getattr(getattr(coord, "config", None), "target_action", "Shutdown")
+    dry = False if failed else bool(getattr(coord, "dry_run", False))
+    opts = {"status": "failed", "trigger_code": "power_action_failed"} if failed else {}
+    try: rec = store.record_power_dispatch(action, dry_run=dry, mode=mode, reason=trigger_label, force=force, **opts)
+    except Exception as exc: return _hist_err(coord, exc)
+    coord.emit_event("HISTORY_EVENT", rec)
+    return rec
+
+
 def flush_before_power_action(coord: Any, release_lock_fn: Any) -> None:
-    """Flush log handlers and release single-instance lock prior to OS power action."""
-    if coord.dry_run:
-        return
+    """Checkpoint history WAL, flush log handlers, and release lock prior to OS power action."""
+    store, _ = _hist_ctx(coord)
+    if store is not None:
+        try: store.checkpoint_wal()
+        except Exception as exc: _hist_err(coord, exc)
+    if coord.dry_run: return
     for handler in list(getattr(coord.logger, "handlers", [])):
-        try:
-            handler.flush()
-        except Exception:
-            pass
-    try:
-        release_lock_fn(logger=coord.logger)
-    except Exception:
-        pass
+        try: handler.flush()
+        except Exception: pass
+    try: release_lock_fn(logger=coord.logger)
+    except Exception: pass
 
 
-__all__ = [
-    "resolve_target_mode", "read_idle_seconds", "build_state_payload",
-    "build_telemetry_payload", "evaluate_waiting_gates", "evaluate_system_blockers", "flush_before_power_action",
-]
+__all__ = ["resolve_target_mode", "read_idle_seconds", "build_state_payload", "build_telemetry_payload", "evaluate_waiting_gates", "evaluate_system_blockers", "record_coord_history", "record_coord_blocker", "clear_coord_blocker_latch", "record_coord_lifecycle", "prepare_power_action_history", "flush_before_power_action"]
