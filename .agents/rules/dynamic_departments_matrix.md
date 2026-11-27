@@ -5,6 +5,7 @@
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
+> - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -53,3 +54,4 @@ flowchart LR
 2. **Skill Allocation:** Level 3A Skill Manager allocates matching dynamic skills rather than injecting monolithic rule documents.
 3. **Departmental Rules Reference:** Subagents consult the matching `#dept-XX-...` section in [`departmental_rules.md`](departmental_rules.md) for binding engineering mandates, numeric thresholds, quality gates, and downstream handoffs.
 4. **Level 4 Subagent Dispatch:** Manager dispatches Level 4 execution subagents via `invoke_subagent` using the standardized delegation blueprint; Level 2 never edits codebase files directly.
+5. **Slash Command Routing:** Workflows triggered by slash commands (`/grill-me`, `/plan`, `/teamwork`, etc.) route through [`slash_commander.md`](slash_commander.md) (Rule 24).

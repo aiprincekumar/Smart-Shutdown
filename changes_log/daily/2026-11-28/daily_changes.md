@@ -6,6 +6,17 @@
 
 ---
 
+## [CHG-20261128-005] - 2026-11-28 03:03:40
+- **Change ID:** `CHG-20261128-005`
+- **Timestamp:** `2026-11-28 03:03:40`
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-005_03-03-40.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-005_03-03-40.md)
+- **Target Files:** `.agents/rules/slash_commander.md`, `.agents/rules/*`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary Reason:** Executed `TASK-RUNTIME-CACHE-CLEANUP-001` (`AUTH-MGR-20261128-CLEANUP-001` / `-REL-003`): removed 7 project `__pycache__` dirs (and 5 re-emitted on `03:00:28` launch), verified `.gitignore` & `core/paths.py`/`core/config.py:setup_logger()` (`mkdir(parents=True, exist_ok=True)`), preserved `data/` (`smart_shutdown_history.db`, `116` rows, settings, lock), `logs/smart_shutdown.log`, live daemon (`PID 10608` -> `PID 9080`), `tests/`, `temp_prompt/README.md`, & `installer/`; synced `.agents/rules/slash_commander.md` (`10/10` `rules:check`), compacted `memory.md` (`< 20,480` B, `S.No 032`), & synced global `memory.md`.
+- **Verification Proof:** `npm run rules:check` **10/10 PASSED** (`exit 0`), 8/8 explicit `__pycache__` + `.pytest_cache` `False`, `PID 9080` running undisturbed, `pytest`/`unittest` **88/88 PASS**, `gitleaks` **0** leaks.
+
+---
+
 ## [CHG-20261128-004] - 2026-11-28 02:32:00
 - **Change ID:** `CHG-20261128-004`
 - **Timestamp:** `2026-11-28 02:32:00`

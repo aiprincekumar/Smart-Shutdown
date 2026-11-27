@@ -5,11 +5,12 @@
 > - **Architecture Recommendation:** [`architecture_recommendation.md`](architecture_recommendation.md) (4-Level Command Hierarchy & Skill Architecture)
 > - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md) (Phase-wise Prompt Generation Specialist & Workflow)
 > - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
+> - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md) (Constitutional rules & CEO Zero-Code Hard Lock)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md) (SRE backup, changes log & security)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) (14 Enterprise Departments dynamic router)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md) (Consolidated Dept 01–14 rules, thresholds & gates)
-> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (Active 8-document rules index pointer)
+> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (Active 9-document rules index pointer)
 > - **Primary Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
 ---
@@ -19,7 +20,7 @@
 The Antigravity development ecosystem operates on an autonomous, modular enterprise architecture governed by the **4-Level Command Hierarchy** codified in [`architecture_recommendation.md`](architecture_recommendation.md):
 - **Level 1: CEO (Supreme Orchestrator):** Sole user interface; strategic planning and delegation exclusively to Level 2 Manager (Zero-Code Hard Lock).
 - **Level 2: Manager (Parallel Sub-Agent Commander):** Tactical commander; enforces Level 2 Zero-Code Hard Lock, coordinates Specialist Decision Gate (Zero-Skip Level 3), and delegates code execution exclusively to Level 4 Sub Agents.
-- **Level 3: Specialized Advisory Agents:** `Skill Manager`, `Grill-Me Specialist`, `Phase-wise Prompt Generation Specialist` ([`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md); Rule 22), and `Code Modularity & Scalable Architecture Specialist` ([`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md); Rule 28). Mandatory advisory gate across all 4 specialists; cannot be bypassed.
+- **Level 3: Specialized Advisory Agents:** `Skill Manager`, `Grill-Me Specialist` ([`slash_commander.md`](slash_commander.md); Rule 24), `Phase-wise Prompt Generation Specialist` ([`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md); Rule 22), and `Code Modularity & Scalable Architecture Specialist` ([`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md); Rule 28). Mandatory advisory gate across all 4 specialists; cannot be bypassed.
 - **Level 4: Execution Sub Agents:** Exclusive codebase mutation authority; departmental specialists executing tasks across 14 divisions ([`departmental_rules.md`](departmental_rules.md)). Level 1/2 direct edits are strictly prohibited. Mandatory independent QA verification.
 - **Background Operational Role: Sub Manager (Monitor):** Passive monitor detecting task hangs, stalled processes, and port lockups.
 - **Enforceable Specialist Decision Gate:** Governed by 10-state machine (`.agents/state/decision_gate_state.json`) and verified via `npm run test:decision-gate`.
@@ -29,7 +30,7 @@ The Antigravity development ecosystem operates on an autonomous, modular enterpr
 ## ⚖️ 2. Rule Precedence Hierarchy & Operating Boundary
 
 Operational boundaries between Global Universal Rules and Project-Level Rules are governed by the Two-Tier Precedence Matrix in [`foundation_core.md`](foundation_core.md):
-- **Tier 1: Constitutional Governance (Universal Rules ALWAYS WIN):** CEO model & subagent delegation (Rule 1), Level 3 Specialist Gate (Zero-Skip Level 3), Level 4 Subagents (Zero-Code for Level 1/2), Independent QA Gate, Zero-Scan memory anchoring (Rule 0/21), Developer profile Atul Verma & Autonomous Git Engine (Rule 15/16; <=2 files local, >=3 files online push), zero secrets & SAST (Rule 10/12), 10-day FIFO backup & Rule In Hindi (Rule 5), 5-Tier Changes Log (Rule 6), `npm run rules:check` (Rule 27), and `/grill-me` discovery (Rule 24).
+- **Tier 1: Constitutional Governance (Universal Rules ALWAYS WIN):** CEO model & subagent delegation (Rule 1), Level 3 Specialist Gate (Zero-Skip Level 3), Level 4 Subagents (Zero-Code for Level 1/2), Independent QA Gate, Zero-Scan memory anchoring (Rule 0/21), Developer profile Atul Verma & Autonomous Git Engine (Rule 15/16; <=2 files local, >=3 files online push), zero secrets & SAST (Rule 10/12), 10-day FIFO backup & Rule In Hindi (Rule 5), 5-Tier Changes Log (Rule 6), `npm run rules:check` (Rule 27), and Rule 24 ([`slash_commander.md`](slash_commander.md)).
 - **Tier 2: Technical Overrides (Project-Level Rules WIN):** Tech stack (React/Vue), design tokens (`DESIGN.md`), and business schema.
 - **Conflict Resolution:** Universal Rules prevail in governance and security. Project rules govern implementation choices within Tier 1 safety limits.
 
@@ -44,6 +45,7 @@ Operational boundaries between Global Universal Rules and Project-Level Rules ar
 | **Architecture** | **System Architecture & Hierarchy** | 4-Level Command Hierarchy | `pro` | [`architecture_recommendation.md`](architecture_recommendation.md) |
 | **Dynamic Matrix** | **14 Departments Dynamic Matrix** | Dynamic skill routing across 14 depts | `flash` | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) |
 | **Dept Rules** | **Enterprise Departmental Rules** | Distilled mandates, SLAs & gates (Dept 01–14) | `flash` | [`departmental_rules.md`](departmental_rules.md) |
+| **Slash Cmds** | **Slash Commander Governance** | SSOT for 10 slash commands & /grill-me | `pro` | [`slash_commander.md`](slash_commander.md) |
 | **Dept 01** | **Product Requirements** | PRD authoring, user stories, specs | `flash` | [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements) |
 | **Dept 02** | **Solution Architecture** | HLD/LLD boundaries, ADRs, Rule 28 modularity | `pro` | [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture) |
 | **Dept 03** | **Data Architecture & DBA** | Schema design, indexing, migrations | `pro` | [`departmental_rules.md#dept-03-data-architecture-dba`](departmental_rules.md#dept-03-data-architecture-dba) |
@@ -144,7 +146,7 @@ Every subagent must verify and certify the following 7 requirements before compl
 | **Rule 21** | Zero-Scan Discovery & Memory Anchor | Memory State | [`foundation_core.md`](foundation_core.md) |
 | **Rule 22** | Phase-wise Prompt Architecture Standard | Prompt Arch | [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md) |
 | **Rule 23** | Stage-by-Stage Memory Synchronization | Continuity | [`special_operations_guide.md`](special_operations_guide.md) |
-| **Rule 24** | Default /grill-me & Dynamic /teamwork | Discovery | [`foundation_core.md`](foundation_core.md) |
+| **Rule 24** | Slash Commands, /grill-me & /teamwork | Discovery | [`slash_commander.md`](slash_commander.md) |
 | **Rule 25** | Dynamic Model Selection & Thinking Budget | Cost & Model | [`foundation_core.md`](foundation_core.md) |
 | **Rule 26** | Subagent Task Hygiene & Zero-Hang Standard | Lifecycle | [`foundation_core.md`](foundation_core.md) |
 | **Rule 27** | Rules Health & Integrity Sentinel Standard | Governance | [`foundation_core.md`](foundation_core.md) |

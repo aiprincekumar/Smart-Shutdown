@@ -5,6 +5,7 @@
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
+> - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -20,7 +21,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 
 - **PRD & Stories:** Include Problem/KPIs, `In-Scope` vs `Out-of-Scope`, Functional (`FR-XX`), Non-Functional (`NFR`: `< 2.0s` load, `p95 < 200ms`, `10k` DAU, OWASP/RBAC), and `Given-When-Then` contracts. Stories follow `INVEST` + `MoSCoW` (`Must`/`Should`/`Could`/`Won't`).
 - **Rule 22 Ephemeral Prompts:** Per [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md), Level 3C (`prompt_generation_specialist`) sets `PROMPT_FILES_REQUIRED` (`YES`/`NO`); complex work generates `temp_prompt/<task>/` (`INDEX.md` + 7-col matrix, `SUMMARY.md`, `PRD.md`, `TRD.md`, `DESIGN.md`, self-contained `phase_XX_*.md`), pauses Level 4 subagents during generation, picks Strategy A (`1.0`), B (`0.8`), or C (`0.3-0.5`), syncs to `memory.md`/`changes_log/` post-QA, and prunes.
-- **Rule 24 & i18n:** Clarify ambiguities upfront via `/grill-me`/`ask_question` (zero assumptions). Extract UI strings to translation keys (no hardcoded text); support Unicode, RTL, and locale date/number/currency formats.
+- **Rule 24 & i18n:** Clarify ambiguities per [`slash_commander.md`](slash_commander.md) (Rule 24). Extract UI strings to translation keys (no hardcoded text); support Unicode, RTL, and locale date/number/currency formats.
 - **Gates & Handoff:** `Gate 1-A` (0 unresolved `TODO`s/assumptions); `Gate 1-B` (`>= 2` positive + `>= 1` negative `Given-When-Then` scenarios/story) -> **Dept 02**.
 
 ---

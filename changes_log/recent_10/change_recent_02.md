@@ -1,17 +1,18 @@
-﻿# Change Entry: CHG-20261128-003
-- **Change ID:** CHG-20261128-003
-- **Timestamp:** 2026-11-28 02:25:00
+﻿# Change Entry: CHG-20261128-004
+- **Change ID:** CHG-20261128-004
+- **Timestamp:** 2026-11-28 02:32:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-SMART-SHUTDOWN-RULES-SYNC-001
-- **Authorization Token:** AUTH-MGR-20261128-SMART-SHUTDOWN-RULES-SYNC-001
+- **Task ID:** TASK-PROJECT-STRUCTURE-REORG-001
+- **Authorization Token:** AUTH-MGR-20261128-REORG-P4QA
 - **Target Files:**
-  - `.agents/rules/*` (9 canonical `8+1` rules mirrored with 100% MD5 parity; legacy `dept_index.md` & `departments_archive/` removed)
-  - `scripts/check-rules-health.js` (`214` L, 13 functions `<= 25` L, nesting `<= 2`, cyclomatic complexity `<= 7`)
-  - `changes_log/*` (5-tier audit trail: `summary/`, `master/`, `daily/`, `entries/`, `recent_10/`)
-  - `memory.md` (`S.No 030`) & `C:\Users\Atul Verma\.gemini\memory.md` (synchronized state & project registry)
-- **Technical Description:** Synchronized all 9 (`8+1`) canonical rules from global `C:\Users\Atul Verma\.gemini\config\rules\` into Smart Shutdown `.agents/rules/` with 100% MD5 binary parity and single UTF-8 BOM (`DBLBOM=False`), removing legacy `dept_index.md` and `departments_archive/`. Refactored `scripts/check-rules-health.js` (`214` L, all 13 functions `<= 25` lines, nesting `<= 2`, CC `<= 7`) to validate all 9 active rules, rejecting double BOM, non-English prose, `> 24 KB`, unbalanced fences, and legacy structures.
+  - `core/paths.py`, `core/instance_lock.py`, `core/data_migration.py`, `core/config.py`, `core/__init__.py`
+  - `smart_shutdown.py`, `scripts/06_cancel_or_exit_monitor.py`, `launchers/06_Cancel_or_Exit_Monitor.bat`
+  - `tests/test_history_store.py`, `tests/test_data_migration_and_paths.py`
+  - `installer/build_optimized.bat`, `installer/RELEASE_v1.0.0.md`, `pyproject.toml`
+  - `.gitignore`, `README.md`, `memory.md` (`S.No 031`), `changes_log/*`
+- **Technical Description:** Completed Phases 1–4 of the Smart Shutdown Project Structure Reorganization (`TASK-PROJECT-STRUCTURE-REORG-001`): isolated uncompiled runtime DB/settings/lock into `data/` (keeping `logs/` at root), migrated live SQLite WAL (`112` rows) & JSON settings, moved `build_optimized.bat` into `installer/` (removing `slim_dist.ps1` and `output/`), added PEP 621 `pyproject.toml`, ignored `data/`, `.fc_*.ico`, `build/`, and `*.egg-info/` in `.gitignore`, synchronized `README.md` & `memory.md` (`S.No 031`, `BOM=False`, `LF`), updated 5-tier `changes_log/` (`CHG-20261128-004`), restored live daemon (`PID 10608`), and pruned `temp_prompt/project_structure_reorg/` + temp backups.
 - **Verification & Certification:**
-  - `npm run rules:check`: **9/9 PASSED** (Exit Code 0)
-  - `node --check scripts/check-rules-health.js`: Exit **0**
-  - Gitleaks Secret Scan: **0 leaks**
-  - UTF-8 BOM & Line Endings: 100% Single BOM (`BOM=True`, `DBLBOM=False`), LF line endings, `memory.md` strictly `< 20 KB`.
+  - `.venv` `pytest` **88/88 PASSED** (+ 8 subtests) & `unittest` **88/88 PASSED** (Exit Code 0)
+  - `npm run rules:check`: **9/9 PASSED** (Exit Code 0); `gitleaks`: **0** leaks; `py_compile` & `--help`: Exit 0
+  - Encoding & Size: `.gitignore`, `README.md`, `memory.md` (`BOM=False`, `LF`, `memory.md < 24 KB`); all `changes_log/**/*.md` single UTF-8 BOM + `LF`
+  - `git status --short --untracked-files=all`: zero `.fc_*.ico` or `data/` untracked clutter (Certified Grade A+).

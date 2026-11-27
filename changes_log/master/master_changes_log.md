@@ -1,4 +1,13 @@
-﻿## [CHG-20261128-004] - 2026-11-28 02:32:00
+﻿## [CHG-20261128-005] - 2026-11-28 03:03:40
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-005_03-03-40.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-005_03-03-40.md)
+- **Target Scope:** `.agents/rules/slash_commander.md`, `.agents/rules/*`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Executed runtime cache cleanup, `slash_commander.md` rules parity sync, and governance memory compaction (`TASK-RUNTIME-CACHE-CLEANUP-001` / `AUTH-MGR-20261128-CLEANUP-001` / `-REL-003`): removed 7 project `__pycache__` dirs (and re-cleaned 5 regenerated dirs after `03:00:28` `Smart_Shutdown.bat` launch) with all 8 explicit project `__pycache__` paths + `.pytest_cache` verified `False`; verified `.gitignore`, `core/paths.py`, and `core/config.py:setup_logger()` (`mkdir(parents=True, exist_ok=True)`); preserved `data/` (`smart_shutdown_history.db`, `116` `history_events` rows, settings, lock), `logs/smart_shutdown.log`, live daemon per user choice (`PID 10608` -> `PID 9080` after user launched `Smart_Shutdown.bat`), `tests/`, `temp_prompt/README.md`, `installer/`, `.fc_2ee7a753.ico`, and `desktop.ini`; mirrored `.agents/rules/slash_commander.md` and synced `10/10` rules via `check-rules-health.js --fix`, compacted `memory.md` (`< 20,480` B, `S.No 032`), and updated global `memory.md` + 5-tier `changes_log/`.
+- **Verification:** `npm run rules:check` **10/10 PASSED** (`exit 0`), 8/8 `__pycache__` + `.pytest_cache` `False`, live daemon `PID 9080` running undisturbed, `pytest`/`unittest` **88/88 PASSED**, `gitleaks` **0** leaks, `changes_log/**/*.md` UTF-8 BOM + `LF`, `memory.md` `BOM=False` + `LF` (`< 20,480` B).
+
+---
+
+## [CHG-20261128-004] - 2026-11-28 02:32:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261128-004_02-32-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-004_02-32-00.md)
 - **Target Scope:** `core/paths.py`, `core/instance_lock.py`, `core/data_migration.py`, `core/config.py`, `core/__init__.py`, `smart_shutdown.py`, `scripts/06_cancel_or_exit_monitor.py`, `launchers/06_Cancel_or_Exit_Monitor.bat`, `tests/test_history_store.py`, `tests/test_data_migration_and_paths.py`, `installer/build_optimized.bat`, `installer/RELEASE_v1.0.0.md`, `pyproject.toml`, `.gitignore`, `README.md`, `memory.md`, `changes_log/*`

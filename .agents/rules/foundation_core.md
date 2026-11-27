@@ -5,6 +5,7 @@
 > - **System Architecture:** [`architecture_recommendation.md`](architecture_recommendation.md)
 > - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md)
 > - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
+> - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
@@ -69,7 +70,7 @@ Whenever dispatching work via `invoke_subagent`, the prompt MUST include the man
 An independent Level 4 QA Subagent must certify test suite passage (exit code 0) and security posture before declaring task completion. CEO presents final synthesis only after Grade A+ certification.
 
 ### 1.8 The 4 Anti-Skip Ironclad Pillars (Zero-Assumption & Zero-Skip Framework)
-1. **Anti-Skip Pillar A: Mandatory Grill-Me Specialist Gate (Zero-Assumption Protocol):** Never assume requirements when trade-offs exist; route concise structured choices via `ask_question`. Skipping Grill-Me is strictly forbidden.
+1. **Anti-Skip Pillar A: Mandatory Grill-Me Gate (Zero-Assumption Protocol):** Governed exclusively by [`slash_commander.md`](slash_commander.md) (Rule 24). Skipping Level 3B is strictly forbidden.
 2. **Anti-Skip Pillar B: Mandatory Skill Manager Audit Gate (Zero-Blind-Coding Protocol):** Audit capabilities against existing local/marketplace/external skills (`skill-scout`, `find-skills`) before coding. Skipping Skill Manager is strictly forbidden.
 3. **Anti-Skip Pillar C: Mandatory Phased Architecture Gate (Zero-Unphased-Monolith Protocol):** Complex multi-module tasks mandate phased prompt architecture in `temp_prompt/<task_name>/` per Rule 22. Skipping Prompt Generation Specialist is strictly forbidden.
 4. **Anti-Skip Pillar D: Mandatory Independent QA Verification Gate (Zero-Unverified-Completion Protocol):** Never declare task completion without passing project test suites with exit code 0 and raw terminal proof via an independent Level 4 QA Subagent. Skipping QA verification is strictly forbidden.
@@ -164,5 +165,12 @@ Universal Rule 28 establishes non-negotiable quantitative boundaries and scalabl
 
 - **Quantitative Boundaries:** File target `< 500 lines` (`< 16 KB`), warning `500–700 lines` (`16–24 KB`), mandatory hard split `> 700 lines` OR `> 24 KB`. Function length `≤ 50 lines`, nesting depth `≤ 4`, complexity `≤ 10`, parameters `≤ 4`.
 - **Architectural Standards:** Enforce Clean Architecture (Presentation, Application, Domain, Infrastructure) and Feature-Sliced modularity (`api/`, `components/`, `hooks/`, `services/`, `types/`, `utils/`, `index.ts`) designed for `+1,000` future lines without architectural degradation.
-- **Proactive Autonomous Action:** Agents proactively modularize code without permission pauses, notifying: "Haan, hum is file ko modular architecture me split kar rahe hain aur ye method/directory pattern use kar rahe hain...". Inquiries via `ask_question` occur ONLY on genuine architectural ambiguity.
+- **Proactive Autonomous Action:** Agents proactively modularize code without permission pauses, notifying: "Haan, hum is file ko modular architecture me split kar rahe hain aur ye method/directory pattern use kar rahe hain...". Exception escalations follow [`slash_commander.md`](slash_commander.md) and [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md).
 - **Authoritative Specification:** Complete system architecture, Level 3D specialist role, report schema, and compliance checklist are codified in [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md).
+
+---
+
+## ⚡ 10. Slash Command Governance (Rule 24)
+
+Universal Rule 24 and all 10 Antigravity slash commands are governed exclusively by [`slash_commander.md`](slash_commander.md).
+Refer to [`slash_commander.md`](slash_commander.md) for the central routing registry, `/grill-me` lifecycle, `ask_question` governance, and command extension slots.
