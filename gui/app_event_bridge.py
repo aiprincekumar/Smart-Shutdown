@@ -191,7 +191,7 @@ def apply_mode_change(app: Any, new_mode: TargetMode) -> None:
     }
     app._last_telemetry_snapshot.update(mode_ctx); app._last_telemetry_snapshot.pop("user_inactivity_sec", None)
     app.dashboard_view.update_health({**mode_ctx, "is_demo": new_mode in (TargetMode.DEMO_30S, TargetMode.DEMO_10S)})
-    app.telemetry_view.update_telemetry(mode_ctx)
+    app.telemetry_view.update_telemetry(mode_ctx, push_sparklines=False)
     app.update_countdown_display(rem, app.total_countdown_seconds, is_paused=False, idle_sec=idle_s, idle_threshold=eff_t); app._update_state_display(st, hud_state="DISARMED", context=mode_ctx)
     m_str = mode_to_settings_str(new_mode); app.config.execution_mode = m_str; app.settings_view.sync_mode_buttons(m_str)
     app.terminal.append_log("⚠️ DEMO (30s) ACTIVATED!" if new_mode == TargetMode.DEMO_30S else f"Mode switched: {new_mode.value}.", "crit" if new_mode == TargetMode.DEMO_30S else "info")
@@ -214,7 +214,7 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
         app._last_telemetry_snapshot.update({"inactivity_threshold_sec": eff_t, "idle_threshold": eff_t, "cpu_threshold": new_cfg.cpu_threshold_pct, "net_threshold": new_cfg.network_threshold_kb, "audio_inhibit_enabled": audio_enabled})
         merged = app._merged_context({"remaining": rem})
         app.dashboard_view.update_health(merged)
-        if hasattr(app, "telemetry_view"): app.telemetry_view.update_telemetry(merged)
+        if hasattr(app, "telemetry_view"): app.telemetry_view.update_telemetry(merged, push_sparklines=False)
         app.update_countdown_display(rem, max(1, app.total_countdown_seconds))
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
     app.terminal.append_log(f"Saved settings: Inact={new_cfg.user_inactivity_sec}s, Timer={new_cfg.master_shutdown_timer_min}m", "success")

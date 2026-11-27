@@ -46,7 +46,7 @@ def handle_mode_change_event(app: Any, data: Dict[str, Any]) -> None:
             app.mini_hud.set_triple_status(mode=resolve_hud_mode_label(mode_enum, dry_run=app.dry_run))
         app.dashboard_view.update_health(data)
         if hasattr(app, "telemetry_view"):
-            app.telemetry_view.update_telemetry(data)
+            app.telemetry_view.update_telemetry(data, push_sparklines=False)
     except Exception as exc:
         app.logger.error(f"[GUI] Error handling mode change event: {exc}")
 
@@ -80,7 +80,7 @@ def handle_state_change_event(app: Any, data: Dict[str, Any]) -> None:
     health_payload = build_state_change_health_payload(data, reason)
     app.dashboard_view.update_health(health_payload)
     if hasattr(app, "telemetry_view"):
-        app.telemetry_view.update_telemetry(health_payload)
+        app.telemetry_view.update_telemetry(health_payload, push_sparklines=False)
     if any(k in data for k in app._TIMER_KEYS):
         app._apply_timer_payload(data)
     classified = classify_history_event(st, reason, data)
@@ -117,7 +117,7 @@ def update_state_display(
     if hasattr(app, "telemetry_view"):
         tv_ctx = {k: ctx[k] for k in app._TV_SYNC_KEYS if k in ctx}
         tv_ctx["state"] = state_name
-        app.telemetry_view.update_telemetry(tv_ctx)
+        app.telemetry_view.update_telemetry(tv_ctx, push_sparklines=False)
 
 
 __all__ = [

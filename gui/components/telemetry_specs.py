@@ -49,15 +49,15 @@ class FormattedTelemetryCard:
 TELEMETRY_CARD_SPECS: Tuple[TelemetryCardSpec, ...] = (
     TelemetryCardSpec("cpu", "⚡ CPU Activity", "SAFE", STATUS_EMERALD, "Current: 0.0% | Peak: 0.0% | Limit: 15.0%", "", "spark_cpu"),
     TelemetryCardSpec("net", "🌐 Network Transfer", "IDLE", STATUS_SLATE, "↓ 0.0 KB/s  ↑ 0.0 KB/s", "", "spark_net"),
-    TelemetryCardSpec("ai", "🤖 Antigravity Task", "READY", STATUS_EMERALD, "[ ✨ Ready ] All Done", "AI Engine: Monitored Subagent Tasks", "pill"),
-    TelemetryCardSpec("audio", "🔊 Audio Stream", "SILENT", STATUS_EMERALD, "[ 🔇 Silent ]", "WASAPI Audio Endpoint Monitor", "pill"),
-    TelemetryCardSpec("tree", "🌳 Process Tree", "IDLE", STATUS_EMERALD, "Idle", "Descendant Process Tree Monitor", "pill"),
-    TelemetryCardSpec("inactivity", "⏱️ User Inactivity", "IDLE", STATUS_SLATE, "0.0s / 60s", "Physical Input Hook & Threshold", "bar"),
-    TelemetryCardSpec("ram", "🧠 RAM Usage", "N/A", STATUS_SLATE, "0.0/0.0 GB (0%)", "Physical System Memory", "bar"),
-    TelemetryCardSpec("disk", "💾 Disk Usage", "N/A", STATUS_SLATE, "0/0 GB (0%)", "Primary OS Drive Capacity", "bar"),
-    TelemetryCardSpec("gpu", "🎮 GPU & Temp", "N/A", STATUS_SLATE, "Unavailable", "GPU Utilization & Core Temp", "bar"),
-    TelemetryCardSpec("battery", "🔋 Battery / Power", "AC", STATUS_SLATE, "AC (No Battery)", "Power Source & Charge Level", "bar"),
-    TelemetryCardSpec("uptime", "🕒 System Uptime", "INIT", STATUS_SLATE, "0m 00s", "Elapsed OS Boot Session", "pill"),
+    TelemetryCardSpec("ai", "🤖 Antigravity Task", "READY", STATUS_EMERALD, "[ ✨ Ready ] All Done", "AI Engine: Monitored Subagent Tasks", "spark_state"),
+    TelemetryCardSpec("audio", "🔊 Audio Stream", "SILENT", STATUS_EMERALD, "[ 🔇 Silent ]", "WASAPI Audio Endpoint Monitor", "spark_state"),
+    TelemetryCardSpec("tree", "🌳 Process Tree", "IDLE", STATUS_EMERALD, "Idle", "Descendant Process Tree Monitor", "spark_state"),
+    TelemetryCardSpec("inactivity", "⏱️ User Inactivity", "IDLE", STATUS_SLATE, "0.0s / 60s", "Physical Input Hook & Threshold", "spark_pct"),
+    TelemetryCardSpec("ram", "🧠 RAM Usage", "N/A", STATUS_SLATE, "0.0/0.0 GB (0%)", "Physical System Memory", "spark_pct"),
+    TelemetryCardSpec("disk", "💾 Disk Usage", "N/A", STATUS_SLATE, "0/0 GB (0%)", "Primary OS Drive Capacity", "spark_pct"),
+    TelemetryCardSpec("gpu", "🎮 GPU & Temp", "N/A", STATUS_SLATE, "Unavailable", "GPU Utilization & Core Temp", "spark_pct"),
+    TelemetryCardSpec("battery", "🔋 Battery / Power", "AC", STATUS_SLATE, "AC (No Battery)", "Power Source & Charge Level", "spark_pct"),
+    TelemetryCardSpec("uptime", "🕒 System Uptime", "INIT", STATUS_SLATE, "0m 00s", "Elapsed OS Boot Session", "spark_state"),
 )
 
 _INACTIVITY_PILL_COLORS: Dict[str, str] = {

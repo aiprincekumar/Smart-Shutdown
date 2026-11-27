@@ -2,6 +2,15 @@
 
 > **Archive Index:** Entries from `2026-11-01` to `2026-11-24` (`CHG-20261101-001` .. `CHG-20261124-006`) archived in [`master_changes_log_archive_2026-11.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/master/master_changes_log_archive_2026-11.md).
 
+## [CHG-20261126-016] - 2026-11-26 19:45:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261126-016_19-45-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-016_19-45-00.md)
+- **Target Scope:** `gui/components/sparklines.py`, `gui/components/telemetry_sparklines.py`, `gui/components/telemetry_specs.py`, `gui/components/telemetry_view.py`, `gui/app_event_handlers.py`, `gui/app_event_bridge.py`, `gui/unified_app.py`, `tests/test_telemetry_view_11_cards.py`, `tests/test_telemetry_11_sparklines.py`
+- **Summary:** Upgraded all 11 live telemetry cards in Tab 2 (`TelemetryView`) to live `CanvasSparkline` waveforms with strict anti-double-push gating (`TASK-TELEMETRY-11-SPARKLINES-001` / `AUTH-MGR-20261126-TELEMETRY-11SPK-P1..P4REL`): added `CanvasSparkline.set_colors()` (`sparklines.py`, `137` L) and pure zero-Tk `gui/components/telemetry_sparklines.py` (`155` L) defining `SPARKLINE_SPECS`, `SPARKLINE_FILL_MAP`, `resolve_sparkline_colors()`, and trigger-guarded `extract_sparkline_sample()`; aligned `telemetry_specs.py` (`204` L); refactored `telemetry_view.py` (`225` L) so all 11 cards embed `CanvasSparkline` (`spark_<key>`) with preserved legacy aliases (`card_l1..l4`, `card_input`, `lbl_ai_sub`/`lbl_input_sub`); gated `push_sparklines=False` across all non-telemetry sync paths (`app_event_handlers.py` `131` L, `app_event_bridge.py` `290` L, `unified_app.py` `285` L); updated `tests/test_telemetry_view_11_cards.py` (`309` L) and added `tests/test_telemetry_11_sparklines.py` (`317` L); pruned `temp_prompt/telemetry_11_sparklines/`, synced `memory.md` (`S.No 028`) & global `memory.md`, and committed locally offline on `master`.
+- **Verification:** `pytest tests -v` **45/45 PASSED**, `unittest` **45/45 PASSED**, `rules:check` **22/22**, `gitleaks` **0** leaks, 100% Rule 28 & UTF-8 BOM compliant.
+
+---
+
 ## [CHG-20261126-015] - 2026-11-26 19:32:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261126-015_19-32-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-015_19-32-00.md)

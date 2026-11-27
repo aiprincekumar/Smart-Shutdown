@@ -79,6 +79,15 @@ class CanvasSparkline(tk.Canvas):
         self.buffer2.append(max(0.0, float(val2)))
         self._redraw()
 
+    def set_colors(self, line_color: str, fill_color: Optional[str] = None, redraw: bool = False) -> None:
+        """Update primary stroke and fill colors, optionally redrawing without pushing data."""
+        if self.line_color == line_color and self.fill_color == fill_color:
+            return
+        self.line_color = line_color
+        self.fill_color = fill_color
+        if redraw:
+            self._redraw()
+
     def clear(self) -> None:
         """Reset buffers and clear canvas."""
         self.buffer = deque([0.0] * self.maxlen, maxlen=self.maxlen)

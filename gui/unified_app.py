@@ -106,7 +106,7 @@ class UnifiedSentinelApp(tk.Tk):
         st0, rem0 = self._coord_state_name(), self._rem()
         idle_s, idle_t, snap0 = self._sync_idle_snap(st0)
         self.dashboard_view.update_health(snap0)
-        self.telemetry_view.update_telemetry(snap0)
+        self.telemetry_view.update_telemetry(snap0, push_sparklines=False)
         self._update_state_display(st0, context=snap0)
         self.update_countdown_display(rem0, max(1, self.total_countdown_seconds), idle_sec=idle_s, idle_threshold=idle_t)
 
@@ -168,7 +168,7 @@ class UnifiedSentinelApp(tk.Tk):
     def _handle_state_change_event(self, data: Dict[str, Any]) -> None: handle_state_change_event(self, data)
     def _handle_telemetry_data_event(self, data: Dict[str, Any]) -> None: handle_telemetry_data_event(self, data)
     def _handle_log_event(self, data: Dict[str, Any]) -> None: self.logs_view.append_log(data.get("message", str(data)), data.get("level", "info"))
-    def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data)
+    def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data, push_sparklines=False)
 
     def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None:
         sync_ai_snapshot(self._last_telemetry_snapshot, data)
@@ -211,7 +211,7 @@ class UnifiedSentinelApp(tk.Tk):
         rem = self._rem(); self.total_countdown_seconds = rem
         idle_s, idle_t, snap = self._sync_idle_snap(LifecycleState.IDLE_MONITORING.value, is_paused=False, remaining=rem, reason="user_cancelled", is_tree_busy=False, worker_count=0, memory_mb=0)
         self._last_telemetry_snapshot.pop("user_inactivity_sec", None)
-        self.dashboard_view.update_health(snap); self.telemetry_view.update_telemetry(snap); self._update_state_display(snap["state"], hud_state="DISARMED", context=snap); self.update_countdown_display(rem, rem, is_paused=False, idle_sec=idle_s, idle_threshold=idle_t)
+        self.dashboard_view.update_health(snap); self.telemetry_view.update_telemetry(snap, push_sparklines=False); self._update_state_display(snap["state"], hud_state="DISARMED", context=snap); self.update_countdown_display(rem, rem, is_paused=False, idle_sec=idle_s, idle_threshold=idle_t)
         self.terminal.append_log("Countdown aborted and reset.", "warn")
 
     def _on_force_shutdown_clicked(self) -> None:

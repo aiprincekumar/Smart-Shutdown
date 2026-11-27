@@ -2,7 +2,7 @@
 """
 gui.components.telemetry_view: Tab 2 Real-Time Telemetry Deck Component.
 Hosts 11 live telemetry cards inside a SlimScrollableFrame with responsive 2-column
-Studio / 1-column Compact layouts and embedded CPU/Network CanvasSparklines.
+Studio / 1-column Compact layouts and 11 live CanvasSparkline waveforms.
 Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 280 lines).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
@@ -10,10 +10,13 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 import tkinter as tk
 from typing import Any, Dict, Tuple
 
-from gui.components.health_system_cards import pick_metric, to_float
 from gui.components.slim_scrollbar import SlimScrollableFrame
 from gui.components.sparklines import CanvasSparkline
-from gui.components.status_formatter import render_mini_progress, render_status_pill
+from gui.components.telemetry_sparklines import (
+    SPARKLINE_SPECS,
+    extract_sparkline_sample,
+    resolve_sparkline_colors,
+)
 from gui.components.telemetry_specs import (
     FormattedTelemetryCard,
     TELEMETRY_CARD_FORMATTERS,
@@ -23,7 +26,6 @@ from gui.components.telemetry_specs import (
     merge_telemetry_snapshot,
 )
 from gui.theme import (
-    ACCENT_CYAN,
     BG_BASE,
     BG_SUBSURFACE,
     BG_SURFACE,
@@ -32,16 +34,10 @@ from gui.theme import (
     FONT_BODY,
     FONT_HEADER,
     FONT_SUBHEADER,
-    STATUS_EMERALD,
     TEXT_MUTED,
     TEXT_PRIMARY,
     TEXT_SECONDARY,
 )
-
-_CPU_RAW_KEYS: Tuple[str, ...] = ("cpu_percent", "cpu_pct")
-_NET_RX_KEYS: Tuple[str, ...] = ("net_rx_kbps", "download_kb", "net_download_kb")
-_NET_TX_KEYS: Tuple[str, ...] = ("net_tx_kbps", "upload_kb", "net_upload_kb")
-_NET_RAW_KEYS: Tuple[str, ...] = _NET_RX_KEYS + _NET_TX_KEYS
 
 
 class TelemetryView(tk.Frame):
@@ -54,6 +50,7 @@ class TelemetryView(tk.Frame):
         self._last_telemetry: Dict[str, Any] = {}
         self.telemetry_cards: Dict[str, Tuple[tk.Frame, tk.Label, tk.Label]] = {}
         self.telemetry_bars: Dict[str, tk.Canvas] = {}
+        self.telemetry_sparklines: Dict[str, CanvasSparkline] = {}
         self.telemetry_subs: Dict[str, tk.Label] = {}
 
         self._build_header()
@@ -117,36 +114,21 @@ class TelemetryView(tk.Frame):
         return card, lbl_metric, pill
 
     def _build_card_body(self, card: tk.Frame, spec: TelemetryCardSpec) -> None:
-        """Attach sparkline waveform or footer sub-label and 44x10 indicator canvas."""
-        if spec.kind == "spark_cpu":
-            self.spark_cpu = CanvasSparkline(
-                card, width=180, height=36, bg=BG_SUBSURFACE,
-                line_color=STATUS_EMERALD, fill_color="#0d2e26",
-            )
-            self.spark_cpu.pack(fill="x", expand=True, pady=(4, 2))
-            return
-        if spec.kind == "spark_net":
-            self.spark_net = CanvasSparkline(
-                card, width=180, height=36, bg=BG_SUBSURFACE,
-                line_color=ACCENT_CYAN, fill_color="#082a36",
-                line_color2="#6366F1", fill_color2="#1e1b4b",
-            )
-            self.spark_net.pack(fill="x", expand=True, pady=(4, 2))
-            return
-        foot = tk.Frame(card, bg=BG_SURFACE)
-        foot.pack(fill="x", pady=(3, 0))
-        sub_lbl = tk.Label(foot, text=spec.sub_text, font=FONT_BODY, fg=TEXT_MUTED, bg=BG_SURFACE, anchor="w")
-        sub_lbl.pack(side="left")
-        bar = tk.Canvas(foot, width=44, height=10, bg=BG_SURFACE, highlightthickness=0, bd=0)
-        bar.pack(side="right", padx=(6, 0))
-        if spec.kind == "pill":
-            render_status_pill(bar, False, spec.initial_pill_color)
-        else:
-            render_mini_progress(bar, 0.0, spec.initial_pill_color)
-        self.telemetry_subs[spec.key] = sub_lbl
-        self.telemetry_bars[spec.key] = bar
-        setattr(self, f"lbl_{spec.key}_sub", sub_lbl)
-        setattr(self, f"bar_{spec.key}", bar)
+        """Attach live CanvasSparkline waveform and optional descriptive sub-label."""
+        sp_spec = SPARKLINE_SPECS[spec.key]
+        spark = CanvasSparkline(
+            card, width=180, height=30, bg=BG_SUBSURFACE,
+            line_color=sp_spec.line_color, fill_color=sp_spec.fill_color,
+            line_color2=sp_spec.line_color2, fill_color2=sp_spec.fill_color2,
+        )
+        spark.pack(fill="x", expand=True, pady=(4, 2))
+        self.telemetry_sparklines[spec.key] = spark
+        setattr(self, f"spark_{spec.key}", spark)
+        if spec.sub_text:
+            sub_lbl = tk.Label(card, text=spec.sub_text, font=FONT_BODY, fg=TEXT_MUTED, bg=BG_SURFACE, anchor="w")
+            sub_lbl.pack(fill="x", pady=(1, 0))
+            self.telemetry_subs[spec.key] = sub_lbl
+            setattr(self, f"lbl_{spec.key}_sub", sub_lbl)
 
     def _link_legacy_aliases(self) -> None:
         """Preserve legacy attribute aliases for existing callers and unit tests."""
@@ -154,6 +136,7 @@ class TelemetryView(tk.Frame):
         self.lbl_input_metrics = self.lbl_inactivity_metrics
         self.pill_input = self.pill_inactivity
         self.lbl_input_sub = self.lbl_inactivity_sub
+        self.spark_input = self.spark_inactivity
         self.card_l1, self.lbl_l1_val, self.pill_l1 = self.card_input, self.lbl_input_metrics, self.pill_input
         self.card_l2, self.lbl_l2_val, self.pill_l2 = self.card_ai, self.lbl_ai_metrics, self.pill_ai
         self.card_l3, self.lbl_l3_val, self.pill_l3 = self.card_cpu, self.lbl_cpu_metrics, self.pill_cpu
@@ -199,42 +182,44 @@ class TelemetryView(tk.Frame):
         if self.winfo_exists() and self.telemetry_viewport.winfo_exists():
             self.telemetry_viewport._sync_scroll_state()
 
-    def _apply_card_format(self, key: str, fmt: FormattedTelemetryCard, kind: str) -> None:
-        """Apply formatted metric readout, badge pill, sub-label, and mini canvas indicator."""
+    def _apply_card_format(
+        self, key: str, fmt: FormattedTelemetryCard, will_not_push: bool = True,
+    ) -> None:
+        """Apply formatted metric readout, badge pill, sub-label, and sparkline color."""
         _, lbl_metric, pill = self.telemetry_cards[key]
         lbl_metric.config(text=fmt.metric_text)
         pill.config(text=f" {fmt.pill_text} ", bg=fmt.pill_color)
         if fmt.sub_text and key in self.telemetry_subs:
             self.telemetry_subs[key].config(text=fmt.sub_text)
-        bar = self.telemetry_bars.get(key)
-        if bar is None:
-            return
-        if kind == "pill":
-            render_status_pill(bar, bool(fmt.indicator_val), fmt.pill_color)
-        elif kind == "bar":
-            render_mini_progress(bar, float(fmt.indicator_val), fmt.pill_color)
+        if key != "net":
+            line_col, fill_col = resolve_sparkline_colors(fmt.pill_color, SPARKLINE_SPECS[key])
+            self.telemetry_sparklines[key].set_colors(line_col, fill_col, redraw=will_not_push)
 
     def _push_sparklines(self, merged: Dict[str, Any], raw: Dict[str, Any]) -> None:
-        """Push waveform samples strictly when raw CPU or RX/TX keys appear in payload."""
-        if any(k in raw for k in _CPU_RAW_KEYS):
-            cpu_val = max(0.0, to_float(pick_metric(merged, "cpu_percent", "cpu_pct"), 0.0))
-            self.spark_cpu.push_value(cpu_val, max_val=100.0)
-        if any(k in raw for k in _NET_RAW_KEYS):
-            rx_raw = next((merged.get(k) for k in _NET_RX_KEYS if merged.get(k) is not None), None)
-            tx_raw = next((merged.get(k) for k in _NET_TX_KEYS if merged.get(k) is not None), None)
-            rx_kb = max(0.0, to_float(rx_raw, 0.0))
-            tx_kb = max(0.0, to_float(tx_raw, 0.0))
-            self.spark_net.push_dual_values(rx_kb, tx_kb, max_val=max(100.0, rx_kb, tx_kb))
+        """Push normalized samples to every sparkline whose trigger keys appear in raw."""
+        for spec in TELEMETRY_CARD_SPECS:
+            sample = extract_sparkline_sample(spec.key, merged, raw)
+            if sample is None:
+                continue
+            vals, max_val = sample
+            spark = self.telemetry_sparklines[spec.key]
+            if len(vals) == 2:
+                spark.push_dual_values(vals[0], vals[1], max_val=max_val)
+            else:
+                spark.push_value(vals[0], max_val=max_val)
 
-    def update_telemetry(self, data: Dict[str, Any]) -> None:
-        """Merge incoming telemetry and update all 11 cards, indicators, and sparklines."""
+    def update_telemetry(self, data: Dict[str, Any], push_sparklines: bool = True) -> None:
+        """Merge incoming telemetry and update all 11 cards and live sparklines."""
         if not data:
             return
         merged = merge_telemetry_snapshot(self._last_telemetry, data)
+        cpu_trig = any(k in data for k in SPARKLINE_SPECS["cpu"].triggers)
         cpu_fmt, self.cpu_peak = format_telemetry_cpu(merged, self.cpu_peak)
-        self._apply_card_format("cpu", cpu_fmt, "spark_cpu")
+        self._apply_card_format("cpu", cpu_fmt, will_not_push=not (push_sparklines and cpu_trig))
         for spec in TELEMETRY_CARD_SPECS:
             formatter = TELEMETRY_CARD_FORMATTERS.get(spec.key)
             if formatter is not None:
-                self._apply_card_format(spec.key, formatter(merged), spec.kind)
-        self._push_sparklines(merged, data)
+                has_trig = any(k in data for k in SPARKLINE_SPECS[spec.key].triggers)
+                self._apply_card_format(spec.key, formatter(merged), will_not_push=not (push_sparklines and has_trig))
+        if push_sparklines:
+            self._push_sparklines(merged, data)

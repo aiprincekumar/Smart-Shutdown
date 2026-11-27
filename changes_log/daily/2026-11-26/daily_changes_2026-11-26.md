@@ -6,6 +6,16 @@
 
 ---
 
+## [CHG-20261126-016] - 2026-11-26 19:45:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Initiative:** `TASK-TELEMETRY-11-SPARKLINES-001` (`AUTH-MGR-20261126-TELEMETRY-11SPK-P1..P4REL`)
+- **Entry File:** [`change_CHG-20261126-016_19-45-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-016_19-45-00.md)
+- **Target Scope:** `gui/components/sparklines.py`, `gui/components/telemetry_sparklines.py`, `gui/components/telemetry_specs.py`, `gui/components/telemetry_view.py`, `gui/app_event_handlers.py`, `gui/app_event_bridge.py`, `gui/unified_app.py`, `tests/test_telemetry_view_11_cards.py`, `tests/test_telemetry_11_sparklines.py`
+- **Summary:** Upgraded all 11 live telemetry cards in Tab 2 (`TelemetryView`) to live `CanvasSparkline` waveforms with strict anti-double-push gating: Phase 1 added `CanvasSparkline.set_colors()` (`gui/components/sparklines.py`, `137` L) & pure zero-Tk `gui/components/telemetry_sparklines.py` (`155` L; `SPARKLINE_SPECS`, `SPARKLINE_FILL_MAP`, `resolve_sparkline_colors`, trigger-guarded `extract_sparkline_sample`) and aligned `gui/components/telemetry_specs.py` (`204` L); Phase 2 refactored `gui/components/telemetry_view.py` (`225` L) to render live `CanvasSparkline` (`spark_<key>`) on all 11 cards (preserving `lbl_ai_sub`/`lbl_input_sub`, `card_l1..l4`, `card_input`, `spark_cpu`, `spark_net`) and gated `push_sparklines=False` on all non-telemetry sync paths across `gui/app_event_handlers.py` (`131` L), `gui/app_event_bridge.py` (`290` L), & `gui/unified_app.py` (`285` L); Phase 3 updated `tests/test_telemetry_view_11_cards.py` (`309` L) & added `tests/test_telemetry_11_sparklines.py` (`317` L); Phase 4 certified Grade A+, pruned `temp_prompt/telemetry_11_sparklines/` (`temp_prompt/README.md` preserved), synced `memory.md` (`S.No 028`) & global `memory.md`, committed locally offline on `master`, and preserved live daemon (`smart_shutdown.lock` PID `4800`), `logs/`, `smart_shutdown_settings.json`, and untracked `installer/RELEASE_v1.0.0.md`.
+- **Verification:** `pytest tests -v` **45/45 PASSED**, `unittest` **45/45 PASSED**, `npm run rules:check` **22/22 PASS**, `gitleaks` **0** leaks, 100% Rule 28 & UTF-8 BOM compliant.
+
+---
+
 ## [CHG-20261126-015] - 2026-11-26 19:32:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Initiative:** `TASK-TELEMETRY-TAB-11-METRICS-001` (`AUTH-MGR-20261126-TELEMETRY-11M-P4QA`, `AUTH-MGR-20261126-TELEMETRY-11M-P4REL`)

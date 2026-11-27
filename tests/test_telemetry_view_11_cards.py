@@ -145,6 +145,7 @@ class TestTelemetrySpecsAndRule28(unittest.TestCase):
 
     def test_rule28_bom_ast_and_zero_tkinter(self) -> None:
         budgets = (
+            ("gui/components/sparklines.py", 200, 12288), ("gui/components/telemetry_sparklines.py", 160, 8192),
             ("gui/components/telemetry_specs.py", 220, 12288), ("gui/components/telemetry_view.py", 280, 14336),
             ("gui/unified_app.py", 350, 24576), ("gui/app_event_handlers.py", 150, 8192),
         )
@@ -153,7 +154,7 @@ class TestTelemetrySpecsAndRule28(unittest.TestCase):
             self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), rel); self.assertLess(len(raw), max_b, rel)
             src = raw.decode("utf-8-sig"); self.assertLess(len(src.splitlines()), max_l, rel)
             tree = ast.parse(src); _check_ast(self, rel, tree)
-            if rel.endswith("telemetry_specs.py"):
+            if rel.endswith(("telemetry_specs.py", "telemetry_sparklines.py")):
                 _check_no_tk(self, rel, tree)
 
     def test_specs_cpu_net_ai_and_merge(self) -> None:
