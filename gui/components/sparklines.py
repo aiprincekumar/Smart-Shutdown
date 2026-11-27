@@ -88,6 +88,15 @@ class CanvasSparkline(tk.Canvas):
         if redraw:
             self._redraw()
 
+    def set_trace2_colors(self, line_color2: str, fill_color2: Optional[str] = None, redraw: bool = False) -> None:
+        """Update secondary stroke and fill colors, optionally redrawing without pushing data."""
+        if self.line_color2 == line_color2 and self.fill_color2 == fill_color2:
+            return
+        self.line_color2 = line_color2
+        self.fill_color2 = fill_color2
+        if redraw:
+            self._redraw()
+
     def clear(self) -> None:
         """Reset buffers and clear canvas."""
         self.buffer = deque([0.0] * self.maxlen, maxlen=self.maxlen)
@@ -114,24 +123,21 @@ class CanvasSparkline(tk.Canvas):
             points.extend([x, y])
         return points
 
+    def _draw_fill(self, pts: List[float], fill_color: Optional[str], h: int) -> None:
+        """Draw translucent polygon area fill beneath a sparkline coordinate list."""
+        if len(pts) >= 4 and fill_color:
+            self.create_polygon([pts[0], h, *pts, pts[-2], h], fill=fill_color, outline="", smooth=True)
+
     def _redraw(self) -> None:
-        """Redraw sparkline traces and polygon area fills."""
+        """Redraw area fills before stroke lines so Trace 1 fill never occludes Trace 2."""
         self.delete("all")
         h = max(self.canvas_height, self.winfo_height())
-
-        # Render dual trace if active
-        if self.is_dual:
-            pts2 = self._calculate_points(self.buffer2, self.last_max_val)
-            if len(pts2) >= 4:
-                if self.fill_color2:
-                    poly2 = [pts2[0], h, *pts2, pts2[-2], h]
-                    self.create_polygon(poly2, fill=self.fill_color2, outline="", smooth=True)
-                self.create_line(pts2, fill=self.line_color2, width=2, smooth=True)
-
-        # Render primary trace
+        pts2 = self._calculate_points(self.buffer2, self.last_max_val) if self.is_dual else []
         pts = self._calculate_points(self.buffer, self.last_max_val)
+        if self.is_dual:
+            self._draw_fill(pts2, self.fill_color2, h)
+        self._draw_fill(pts, self.fill_color, h)
+        if self.is_dual and len(pts2) >= 4:
+            self.create_line(pts2, fill=self.line_color2, width=2, smooth=True)
         if len(pts) >= 4:
-            if self.fill_color:
-                poly = [pts[0], h, *pts, pts[-2], h]
-                self.create_polygon(poly, fill=self.fill_color, outline="", smooth=True)
             self.create_line(pts, fill=self.line_color, width=2, smooth=True)

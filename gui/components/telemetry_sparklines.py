@@ -11,7 +11,13 @@ from functools import partial
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from gui.components.health_system_cards import pick_metric, to_float, to_nonneg_int, to_opt_float
-from gui.theme import ACCENT_CYAN, ACCENT_PURPLE, STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD, STATUS_SLATE
+from gui.components.telemetry_thermal_specs import (
+    extract_dual_thermal_sample, pct_clamp, pick_any_metric, resolve_thermal_trace_colors,
+)
+from gui.theme import (
+    ACCENT_CYAN, ACCENT_PURPLE, STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD,
+    STATUS_ORANGE, STATUS_SLATE,
+)
 
 
 @dataclass(frozen=True)
@@ -30,10 +36,16 @@ class SparklineSpec:
 SPARKLINE_FILL_MAP: Dict[str, str] = {
     STATUS_EMERALD: "#0d2e26", ACCENT_CYAN: "#082a36", ACCENT_PURPLE: "#1e1633",
     STATUS_AMBER: "#2e220d", STATUS_CRIMSON: "#2e1216", STATUS_SLATE: "#1a202c",
+    STATUS_ORANGE: "#2e190d",
 }
 
+def _thermal_spec(key: str, triggers: Tuple[str, ...], color: str, fill: str) -> SparklineSpec:
+    """Construct a dual-trace thermal SparklineSpec with default orange Trace 2."""
+    return SparklineSpec(key, triggers, color, fill, True, STATUS_ORANGE, "#2e190d")
+
+
 SPARKLINE_SPECS: Dict[str, SparklineSpec] = {
-    "cpu": SparklineSpec("cpu", ("cpu_percent", "cpu_pct"), STATUS_EMERALD, "#0d2e26"),
+    "cpu": _thermal_spec("cpu", ("cpu_percent", "cpu_pct", "cpu_temp_c"), STATUS_EMERALD, "#0d2e26"),
     "net": SparklineSpec(
         "net", ("net_rx_kbps", "download_kb", "net_download_kb", "net_tx_kbps", "upload_kb", "net_upload_kb"),
         ACCENT_CYAN, "#082a36", is_dual=True, line_color2="#6366F1", fill_color2="#1e1b4b",
@@ -43,9 +55,10 @@ SPARKLINE_SPECS: Dict[str, SparklineSpec] = {
     "tree": SparklineSpec("tree", ("is_tree_busy", "worker_count", "active_pids", "memory_mb"), STATUS_EMERALD, "#0d2e26"),
     "inactivity": SparklineSpec("inactivity", ("idle_sec", "user_inactivity_sec"), STATUS_AMBER, "#2e220d"),
     "ram": SparklineSpec("ram", ("ram_percent",), ACCENT_PURPLE, "#1e1633"),
-    "disk": SparklineSpec("disk", ("disk_percent",), ACCENT_CYAN, "#082a36"),
-    "gpu": SparklineSpec("gpu", ("gpu_percent", "gpu_temp_c"), STATUS_AMBER, "#2e220d"),
-    "battery": SparklineSpec("battery", ("battery_percent", "battery_plugged"), STATUS_EMERALD, "#0d2e26"),
+    "disk": _thermal_spec("disk", ("disk_percent", "disk_temp_c"), ACCENT_CYAN, "#082a36"),
+    "gpu": _thermal_spec("gpu", ("gpu_percent", "gpu_temp_c"), STATUS_AMBER, "#2e220d"),
+    "battery": _thermal_spec("battery", ("battery_percent", "battery_plugged", "battery_temp_c"), STATUS_EMERALD, "#0d2e26"),
+    "mobo": _thermal_spec("mobo", ("mobo_temp_c",), STATUS_EMERALD, "#0d2e26"),
     "uptime": SparklineSpec("uptime", ("uptime_sec",), STATUS_EMERALD, "#0d2e26"),
 }
 
@@ -56,29 +69,10 @@ def resolve_sparkline_colors(pill_color: str, spec: SparklineSpec) -> Tuple[str,
     return (pill_color, fill) if fill is not None else (spec.line_color, spec.fill_color)
 
 
-def _pct_clamp(val: Optional[float]) -> float:
-    """Clamp optional percentage to [0.0, 100.0], defaulting None to 0.0."""
-    return 0.0 if val is None else min(100.0, max(0.0, val))
-
-
-def _first_metric(data: Dict[str, Any], *keys: str) -> Any:
-    """Return the first non-None metric value across ordered alias keys."""
-    for key in keys:
-        val = data.get(key)
-        if val is not None:
-            return val
-    return None
-
-
-def _sample_cpu(merged: Dict[str, Any]) -> Tuple[Tuple[float, ...], float]:
-    """Return raw CPU utilization sample scaled against 100%."""
-    return (max(0.0, to_float(pick_metric(merged, "cpu_percent", "cpu_pct"), 0.0)),), 100.0
-
-
 def _sample_net(merged: Dict[str, Any]) -> Tuple[Tuple[float, ...], float]:
     """Return dual (RX, TX) KB/s sample and dynamic ceiling >= 100.0."""
-    rx_kb = max(0.0, to_float(_first_metric(merged, "net_rx_kbps", "download_kb", "net_download_kb"), 0.0))
-    tx_kb = max(0.0, to_float(_first_metric(merged, "net_tx_kbps", "upload_kb", "net_upload_kb"), 0.0))
+    rx_kb = max(0.0, to_float(pick_any_metric(merged, ("net_rx_kbps", "download_kb", "net_download_kb")), 0.0))
+    tx_kb = max(0.0, to_float(pick_any_metric(merged, ("net_tx_kbps", "upload_kb", "net_upload_kb")), 0.0))
     return (rx_kb, tx_kb), max(100.0, rx_kb, tx_kb)
 
 
@@ -112,18 +106,12 @@ def _sample_inactivity(merged: Dict[str, Any]) -> Tuple[Tuple[float, ...], float
     """Return clamped percentage of inactivity elapsed toward threshold."""
     idle_sec = max(0.0, to_float(pick_metric(merged, "idle_sec", "user_inactivity_sec"), 0.0))
     thresh = max(1.0, to_float(pick_metric(merged, "idle_threshold", "inactivity_threshold_sec"), 60.0))
-    return (_pct_clamp((idle_sec / thresh) * 100.0),), 100.0
+    return (pct_clamp((idle_sec / thresh) * 100.0),), 100.0
 
 
 def _sample_pct_field(merged: Dict[str, Any], field: str) -> Tuple[Tuple[float, ...], float]:
     """Return clamped [0.0, 100.0] percentage sample for a named metric key."""
-    return (_pct_clamp(to_opt_float(merged.get(field))),), 100.0
-
-
-def _sample_gpu(merged: Dict[str, Any]) -> Tuple[Tuple[float, ...], float]:
-    """Return clamped GPU load percentage, falling back to GPU temperature."""
-    gpu_pct = to_opt_float(merged.get("gpu_percent"))
-    return (_pct_clamp(gpu_pct if gpu_pct is not None else to_opt_float(merged.get("gpu_temp_c"))),), 100.0
+    return (pct_clamp(to_opt_float(merged.get(field))),), 100.0
 
 
 def _sample_uptime(merged: Dict[str, Any]) -> Tuple[Tuple[float, ...], float]:
@@ -132,11 +120,11 @@ def _sample_uptime(merged: Dict[str, Any]) -> Tuple[Tuple[float, ...], float]:
 
 
 _SAMPLE_EXTRACTORS: Dict[str, Callable[[Dict[str, Any]], Tuple[Tuple[float, ...], float]]] = {
-    "cpu": _sample_cpu, "net": _sample_net, "ai": _sample_ai, "audio": _sample_audio,
-    "tree": _sample_tree, "inactivity": _sample_inactivity,
+    "cpu": partial(extract_dual_thermal_sample, "cpu"), "net": _sample_net,
+    "ai": _sample_ai, "audio": _sample_audio, "tree": _sample_tree, "inactivity": _sample_inactivity,
     "ram": partial(_sample_pct_field, field="ram_percent"),
-    "disk": partial(_sample_pct_field, field="disk_percent"),
-    "gpu": _sample_gpu, "battery": partial(_sample_pct_field, field="battery_percent"),
+    "disk": partial(extract_dual_thermal_sample, "disk"), "gpu": partial(extract_dual_thermal_sample, "gpu"),
+    "battery": partial(extract_dual_thermal_sample, "battery"), "mobo": partial(extract_dual_thermal_sample, "mobo"),
     "uptime": _sample_uptime,
 }
 
@@ -152,4 +140,7 @@ def extract_sparkline_sample(
     return None if extractor is None else extractor(merged)
 
 
-__all__ = ["SparklineSpec", "SPARKLINE_SPECS", "SPARKLINE_FILL_MAP", "resolve_sparkline_colors", "extract_sparkline_sample"]
+__all__ = [
+    "SparklineSpec", "SPARKLINE_SPECS", "SPARKLINE_FILL_MAP",
+    "resolve_sparkline_colors", "resolve_thermal_trace_colors", "extract_sparkline_sample",
+]

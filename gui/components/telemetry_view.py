@@ -1,8 +1,8 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.telemetry_view: Tab 2 Real-Time Telemetry Deck Component.
-Hosts 11 live telemetry cards inside a SlimScrollableFrame with responsive 2-column
-Studio / 1-column Compact layouts and 11 live CanvasSparkline waveforms.
+Hosts 12 live telemetry cards inside a SlimScrollableFrame with responsive 6x2
+Studio / 1-column Compact layouts, dual thermal status pills, and 12 CanvasSparklines.
 Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 280 lines).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
@@ -25,6 +25,11 @@ from gui.components.telemetry_specs import (
     format_telemetry_cpu,
     merge_telemetry_snapshot,
 )
+from gui.components.telemetry_thermal_specs import (
+    THERMAL_CARD_KEYS,
+    THERMAL_TEMP_FIELDS,
+    resolve_thermal_trace_colors,
+)
 from gui.theme import (
     BG_BASE,
     BG_SUBSURFACE,
@@ -41,7 +46,7 @@ from gui.theme import (
 
 
 class TelemetryView(tk.Frame):
-    """Tab 2 Telemetry View hosting 11 real-time hardware, AI, and system cards."""
+    """Tab 2 Telemetry View hosting 12 real-time hardware, thermal, AI, and system cards."""
 
     def __init__(self, parent: tk.Widget, **kwargs: Any) -> None:
         super().__init__(parent, bg=BG_BASE, **kwargs)
@@ -49,6 +54,7 @@ class TelemetryView(tk.Frame):
         self.cpu_peak = 0.0
         self._last_telemetry: Dict[str, Any] = {}
         self.telemetry_cards: Dict[str, Tuple[tk.Frame, tk.Label, tk.Label]] = {}
+        self.telemetry_temp_pills: Dict[str, tk.Label] = {}
         self.telemetry_bars: Dict[str, tk.Canvas] = {}
         self.telemetry_sparklines: Dict[str, CanvasSparkline] = {}
         self.telemetry_subs: Dict[str, tk.Label] = {}
@@ -64,7 +70,7 @@ class TelemetryView(tk.Frame):
         self.header_frame.pack(fill="x", padx=4, pady=(2, 4))
         self.lbl_header = tk.Label(
             self.header_frame,
-            text="📊 Real-Time Telemetry Deck (11 Metrics)",
+            text="📊 Real-Time Telemetry Deck (12 Metrics)",
             font=FONT_HEADER,
             fg=TEXT_PRIMARY,
             bg=BG_BASE,
@@ -81,7 +87,7 @@ class TelemetryView(tk.Frame):
         self.cards_container = self.telemetry_viewport.inner_frame
 
     def _build_cards(self) -> None:
-        """Construct all 11 telemetry cards from TELEMETRY_CARD_SPECS and link aliases."""
+        """Construct all 12 telemetry cards from TELEMETRY_CARD_SPECS and link aliases."""
         for spec in TELEMETRY_CARD_SPECS:
             card, lbl_metric, pill = self._create_card_shell(spec)
             self._build_card_body(card, spec)
@@ -93,7 +99,7 @@ class TelemetryView(tk.Frame):
         self._link_legacy_aliases()
 
     def _create_card_shell(self, spec: TelemetryCardSpec) -> Tuple[tk.Frame, tk.Label, tk.Label]:
-        """Create one Fluent Dark card shell with header title, status pill, and metric label."""
+        """Create one Fluent Dark card shell with header title, dual/single pills, and metric label."""
         card = tk.Frame(
             self.cards_container, bg=BG_SURFACE, highlightbackground=BORDER_MUTED,
             highlightthickness=1, padx=10, pady=7,
@@ -106,6 +112,14 @@ class TelemetryView(tk.Frame):
             fg=TEXT_PRIMARY, bg=spec.initial_pill_color, padx=6, pady=1,
         )
         pill.pack(side="right")
+        if spec.key in THERMAL_CARD_KEYS:
+            temp_pill = tk.Label(
+                hdr, text=" 🌡 --°C ", font=FONT_BADGE,
+                fg=TEXT_PRIMARY, bg=spec.initial_pill_color, padx=5, pady=1,
+            )
+            temp_pill.pack(side="right", padx=(0, 4))
+            self.telemetry_temp_pills[spec.key] = temp_pill
+            setattr(self, f"temp_pill_{spec.key}", temp_pill)
         lbl_metric = tk.Label(
             card, text=spec.initial_metric, font=FONT_BODY,
             fg=TEXT_SECONDARY, bg=BG_SURFACE, anchor="w",
@@ -143,7 +157,7 @@ class TelemetryView(tk.Frame):
         self.card_l4, self.lbl_l4_val, self.pill_l4 = self.card_net, self.lbl_net_metrics, self.pill_net
 
     def set_studio_view(self, is_studio: bool = True) -> None:
-        """Switch between 11-card vertical stack (compact) and 2-col grid with full-width Uptime (studio)."""
+        """Switch between 12-card vertical stack (compact) and symmetric 6x2 grid (studio)."""
         self.is_studio_view = bool(is_studio)
         for spec in TELEMETRY_CARD_SPECS:
             card = self.telemetry_cards[spec.key][0]
@@ -165,12 +179,11 @@ class TelemetryView(tk.Frame):
         for row in range(6):
             self.cards_container.grid_rowconfigure(row, weight=0)
         last_idx = len(TELEMETRY_CARD_SPECS) - 1
+        has_odd_tail = (len(TELEMETRY_CARD_SPECS) % 2 == 1)
         for idx, spec in enumerate(TELEMETRY_CARD_SPECS):
             card = self.telemetry_cards[spec.key][0]
-            if idx == last_idx:
-                card.grid(row=5, column=0, columnspan=2, padx=4, pady=4, sticky="nsew")
-            else:
-                card.grid(row=idx // 2, column=idx % 2, padx=4, pady=4, sticky="nsew")
+            span = 2 if (has_odd_tail and idx == last_idx) else 1
+            card.grid(row=idx // 2, column=idx % 2, columnspan=span, padx=4, pady=4, sticky="nsew")
         self.refresh_scroll_region()
 
     def set_compact_view(self) -> None:
@@ -185,15 +198,25 @@ class TelemetryView(tk.Frame):
     def _apply_card_format(
         self, key: str, fmt: FormattedTelemetryCard, will_not_push: bool = True,
     ) -> None:
-        """Apply formatted metric readout, badge pill, sub-label, and sparkline color."""
+        """Apply formatted metric readout, dual pills, sub-label, and sparkline colors."""
         _, lbl_metric, pill = self.telemetry_cards[key]
         lbl_metric.config(text=fmt.metric_text)
         pill.config(text=f" {fmt.pill_text} ", bg=fmt.pill_color)
+        if fmt.temp_pill_text is not None and key in self.telemetry_temp_pills:
+            self.telemetry_temp_pills[key].config(text=f" {fmt.temp_pill_text} ", bg=fmt.temp_pill_color)
         if fmt.sub_text and key in self.telemetry_subs:
             self.telemetry_subs[key].config(text=fmt.sub_text)
-        if key != "net":
-            line_col, fill_col = resolve_sparkline_colors(fmt.pill_color, SPARKLINE_SPECS[key])
-            self.telemetry_sparklines[key].set_colors(line_col, fill_col, redraw=will_not_push)
+        if key == "net":
+            return
+        line_col, fill_col = resolve_sparkline_colors(fmt.pill_color, SPARKLINE_SPECS[key])
+        spark = self.telemetry_sparklines[key]
+        if key not in THERMAL_CARD_KEYS:
+            spark.set_colors(line_col, fill_col, redraw=will_not_push)
+            return
+        t_col, t_fill = resolve_thermal_trace_colors(self._last_telemetry.get(THERMAL_TEMP_FIELDS[key]))
+        t2_changed = (spark.line_color2 != t_col or spark.fill_color2 != t_fill)
+        spark.set_colors(line_col, fill_col, redraw=will_not_push and not t2_changed)
+        spark.set_trace2_colors(t_col, t_fill, redraw=will_not_push)
 
     def _push_sparklines(self, merged: Dict[str, Any], raw: Dict[str, Any]) -> None:
         """Push normalized samples to every sparkline whose trigger keys appear in raw."""
@@ -209,7 +232,7 @@ class TelemetryView(tk.Frame):
                 spark.push_value(vals[0], max_val=max_val)
 
     def update_telemetry(self, data: Dict[str, Any], push_sparklines: bool = True) -> None:
-        """Merge incoming telemetry and update all 11 cards and live sparklines."""
+        """Merge incoming telemetry and update all 12 cards and live sparklines."""
         if not data:
             return
         merged = merge_telemetry_snapshot(self._last_telemetry, data)

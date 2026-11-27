@@ -26,20 +26,22 @@ from gui.unified_app import UnifiedSentinelApp
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 _CTRL = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith)
-_KEYS = ("cpu", "net", "ai", "audio", "tree", "inactivity", "ram", "disk", "gpu", "battery", "uptime")
+_KEYS = ("cpu", "net", "ai", "audio", "tree", "inactivity", "ram", "disk", "gpu", "battery", "mobo", "uptime")
+_DUAL_KEYS = ("net", "cpu", "disk", "gpu", "battery", "mobo")
 _EXPECTED_KINDS = {
     "cpu": "spark_cpu", "net": "spark_net", "ai": "spark_state", "audio": "spark_state",
-    "tree": "spark_state", "inactivity": "spark_pct", "ram": "spark_pct",
-    "disk": "spark_pct", "gpu": "spark_pct", "battery": "spark_pct", "uptime": "spark_state",
+    "tree": "spark_state", "inactivity": "spark_pct", "ram": "spark_pct", "disk": "spark_pct",
+    "gpu": "spark_pct", "battery": "spark_pct", "mobo": "spark_pct", "uptime": "spark_state",
 }
 _FULL = {
     "state": "AI_EVALUATION", "target_mode": "SIMULATION", "cpu_percent": 18.5, "cpu_threshold": 15.0,
-    "net_rx_kbps": 8.0, "net_tx_kbps": 4.0, "net_total_kb": 12.0, "net_threshold": 50.0,
+    "cpu_temp_c": 62.0, "net_rx_kbps": 8.0, "net_tx_kbps": 4.0, "net_total_kb": 12.0, "net_threshold": 50.0,
     "subagent_count": 2, "active_sessions_count": 1, "ai_state": "WORKING",
     "audio_inhibit_enabled": True, "audio_active": True, "is_tree_busy": True, "worker_count": 2, "memory_mb": 512,
     "idle_sec": 30, "inactivity_threshold_sec": 60, "ram_percent": 82.0, "ram_used_gb": 13.1, "ram_total_gb": 16.0,
-    "disk_percent": 94.0, "disk_used_gb": 470.0, "disk_total_gb": 500.0, "gpu_percent": 65.0, "gpu_temp_c": 70.0,
-    "battery_percent": 75.0, "battery_plugged": True, "uptime_sec": 3720,
+    "disk_percent": 94.0, "disk_used_gb": 470.0, "disk_total_gb": 500.0, "disk_temp_c": 41.0,
+    "gpu_percent": 65.0, "gpu_temp_c": 70.0, "battery_percent": 75.0, "battery_plugged": True,
+    "battery_temp_c": 34.0, "mobo_temp_c": 44.6, "uptime_sec": 3720,
 }
 
 
@@ -76,7 +78,11 @@ def _check_no_tk(case: unittest.TestCase, rel: str, tree: ast.AST) -> None:
 def _enter_patches(stack: ExitStack) -> None:
     """Apply strict hermetic patches preventing OS, tray, log, or settings mutations."""
     net = SimpleNamespace(bytes_recv=0, bytes_sent=0)
-    sys_m = {"ram_percent": 40.0, "ram_used_gb": 6.4, "ram_total_gb": 16.0, "disk_percent": 50.0, "disk_used_gb": 250.0, "disk_total_gb": 500.0, "gpu_percent": None, "gpu_temp_c": None, "battery_percent": None, "battery_plugged": None, "uptime_sec": 300}
+    sys_m = {
+        "ram_percent": 40.0, "ram_used_gb": 6.4, "ram_total_gb": 16.0, "disk_percent": 50.0, "disk_used_gb": 250.0,
+        "disk_total_gb": 500.0, "gpu_percent": None, "gpu_temp_c": None, "cpu_temp_c": None, "disk_temp_c": None,
+        "battery_temp_c": None, "mobo_temp_c": None, "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
+    }
     tree = {"active_pids": [], "worker_count": 0, "memory_mb": 0, "is_tree_busy": False}
     for tgt, val in (
         ("gui.app_event_bridge.save_settings_config", True), ("gui.app_event_bridge.sync_windows_startup", None),
@@ -98,29 +104,32 @@ def _make_app(w: int = 780, h: int = 520, audio: bool = True) -> UnifiedSentinel
 
 
 def _buf_snap(tv: TelemetryView) -> Dict[str, Tuple[float, ...]]:
-    """Capture immutable buffer snapshots for all 11 sparklines plus net buffer2."""
+    """Capture immutable buffer snapshots for all 12 sparklines plus dual buffer2."""
     snap = {k: tuple(tv.telemetry_sparklines[k].buffer) for k in _KEYS}
-    snap["net2"] = tuple(tv.spark_net.buffer2)
+    for dk in _DUAL_KEYS:
+        snap[f"{dk}2"] = tuple(tv.telemetry_sparklines[dk].buffer2)
     return snap
 
 
 def _assert_studio_geometry(case: unittest.TestCase, tv: TelemetryView) -> None:
-    """Assert 11 Studio cards have positive size, zero overflow, and zero overlap."""
+    """Assert 12 Studio cards have positive size, zero overflow, and zero overlap."""
     cw, cont_w = tv.telemetry_canvas.winfo_width(), tv.cards_container.winfo_width()
     case.assertGreater(cw, 0)
     cards = [tv.telemetry_cards[k][0] for k in _KEYS]
     for c in cards:
         case.assertGreater(c.winfo_width(), 0); case.assertGreater(c.winfo_height(), 0)
         case.assertLessEqual(c.winfo_reqwidth(), cw); case.assertLessEqual(c.winfo_x() + c.winfo_width(), cont_w)
-    for r in range(5):
-        l_c, r_c, nxt = cards[2 * r], cards[2 * r + 1], cards[2 * r + 2]
+    for r in range(6):
+        l_c, r_c = cards[2 * r], cards[2 * r + 1]
         case.assertLessEqual(l_c.winfo_x() + l_c.winfo_width(), r_c.winfo_x())
-        case.assertLessEqual(max(l_c.winfo_y() + l_c.winfo_height(), r_c.winfo_y() + r_c.winfo_height()), nxt.winfo_y())
-    case.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 2)
+        if r < 5:
+            nxt = cards[2 * r + 2]
+            case.assertLessEqual(max(l_c.winfo_y() + l_c.winfo_height(), r_c.winfo_y() + r_c.winfo_height()), nxt.winfo_y())
+    case.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 1)
 
 
 def _assert_compact_geometry(case: unittest.TestCase, tv: TelemetryView) -> None:
-    """Assert 11 Compact cards stack cleanly with zero overflow and zero overlap."""
+    """Assert 12 Compact cards stack cleanly with zero overflow and zero overlap."""
     cw = tv.telemetry_canvas.winfo_width()
     prev_bottom = 0
     for k in _KEYS:
@@ -132,7 +141,7 @@ def _assert_compact_geometry(case: unittest.TestCase, tv: TelemetryView) -> None
 
 
 class TestTelemetrySparklineSpecsAndRule28(unittest.TestCase):
-    """Rule 28 AST/BOM checks, 11-sparkline spec parity, sample extraction, and color resolution."""
+    """Rule 28 AST/BOM checks, 12-sparkline spec parity, sample extraction, and color resolution."""
 
     def test_rule28_bom_ast_and_zero_tkinter(self) -> None:
         budgets = (
@@ -149,37 +158,37 @@ class TestTelemetrySparklineSpecsAndRule28(unittest.TestCase):
                 _check_no_tk(self, rel, tree)
 
     def test_11_sparkline_specs_kinds_and_colors(self) -> None:
-        self.assertEqual(len(SPARKLINE_SPECS), 11)
+        self.assertEqual(len(SPARKLINE_SPECS), 12)
         self.assertEqual(tuple(SPARKLINE_SPECS.keys()), _KEYS)
         self.assertEqual(tuple(s.key for s in TELEMETRY_CARD_SPECS), _KEYS)
         self.assertEqual({s.key: s.kind for s in TELEMETRY_CARD_SPECS}, _EXPECTED_KINDS)
-        self.assertTrue(SPARKLINE_SPECS["net"].is_dual)
         for k in _KEYS:
-            if k != "net":
-                self.assertFalse(SPARKLINE_SPECS[k].is_dual, k)
+            self.assertEqual(SPARKLINE_SPECS[k].is_dual, k in _DUAL_KEYS, k)
         for col, fill in SPARKLINE_FILL_MAP.items():
             self.assertEqual(resolve_sparkline_colors(col, SPARKLINE_SPECS["ram"]), (col, fill))
         self.assertEqual(resolve_sparkline_colors("#123456", SPARKLINE_SPECS["ram"]), (ACCENT_PURPLE, "#1e1633"))
 
     def test_extract_sparkline_sample_all_11_cards(self) -> None:
-        eq = self.assertEqual
-        eq(extract_sparkline_sample("cpu", {"cpu_pct": 22.5}, {"cpu_pct": 22.5}), ((22.5,), 100.0))
-        eq(extract_sparkline_sample("net", {"net_rx_kbps": 8.0, "net_tx_kbps": 4.0}, {"net_rx_kbps": 8.0}), ((8.0, 4.0), 100.0))
-        eq(extract_sparkline_sample("net", {"download_kb": 180.0, "upload_kb": 40.0}, {"upload_kb": 40.0}), ((180.0, 40.0), 180.0))
-        self.assertIsNone(extract_sparkline_sample("net", {"net_total_kb": 99.0}, {"net_total_kb": 99.0}))
-        eq(extract_sparkline_sample("audio", {"audio_inhibit_enabled": True, "audio_active": False}, {"audio_active": False}), ((0.0,), 100.0))
-        eq(extract_sparkline_sample("audio", {"audio_inhibit_enabled": False, "audio_active": True}, {"audio_inhibit_enabled": False}), ((0.0,), 100.0))
-        eq(extract_sparkline_sample("audio", {"audio_inhibit_enabled": True, "audio_active": True}, {"audio_active": True}), ((100.0,), 100.0))
-        eq(extract_sparkline_sample("inactivity", {"idle_sec": 30.0, "idle_threshold": 60.0}, {"idle_sec": 30.0}), ((50.0,), 100.0))
-        eq(extract_sparkline_sample("ram", {"ram_percent": 62.0}, {"ram_percent": 62.0}), ((62.0,), 100.0))
-        eq(extract_sparkline_sample("disk", {"disk_percent": 94.0}, {"disk_percent": 94.0}), ((94.0,), 100.0))
-        eq(extract_sparkline_sample("gpu", {"gpu_percent": 65.0, "gpu_temp_c": 70.0}, {"gpu_percent": 65.0}), ((65.0,), 100.0))
-        eq(extract_sparkline_sample("gpu", {"gpu_percent": None, "gpu_temp_c": 72.0}, {"gpu_temp_c": 72.0}), ((72.0,), 100.0))
-        eq(extract_sparkline_sample("gpu", {"gpu_percent": None, "gpu_temp_c": None}, {"gpu_percent": None}), ((0.0,), 100.0))
-        eq(extract_sparkline_sample("battery", {"battery_percent": None}, {"battery_percent": None}), ((0.0,), 100.0))
-        eq(extract_sparkline_sample("battery", {"battery_percent": 75.0}, {"battery_percent": 75.0}), ((75.0,), 100.0))
-        eq(extract_sparkline_sample("uptime", {"uptime_sec": 0}, {"uptime_sec": 0}), ((0.0,), 100.0))
-        eq(extract_sparkline_sample("uptime", {"uptime_sec": 3720}, {"uptime_sec": 3720}), ((100.0,), 100.0))
+        eq, ex = self.assertEqual, extract_sparkline_sample
+        eq(ex("cpu", {"cpu_pct": 22.5, "cpu_temp_c": 58.0}, {"cpu_pct": 22.5}), ((22.5, 58.0), 100.0))
+        eq(ex("net", {"net_rx_kbps": 8.0, "net_tx_kbps": 4.0}, {"net_rx_kbps": 8.0}), ((8.0, 4.0), 100.0))
+        eq(ex("net", {"download_kb": 180.0, "upload_kb": 40.0}, {"upload_kb": 40.0}), ((180.0, 40.0), 180.0))
+        self.assertIsNone(ex("net", {"net_total_kb": 99.0}, {"net_total_kb": 99.0}))
+        eq(ex("audio", {"audio_inhibit_enabled": True, "audio_active": False}, {"audio_active": False}), ((0.0,), 100.0))
+        eq(ex("audio", {"audio_inhibit_enabled": False, "audio_active": True}, {"audio_inhibit_enabled": False}), ((0.0,), 100.0))
+        eq(ex("audio", {"audio_inhibit_enabled": True, "audio_active": True}, {"audio_active": True}), ((100.0,), 100.0))
+        eq(ex("inactivity", {"idle_sec": 30.0, "idle_threshold": 60.0}, {"idle_sec": 30.0}), ((50.0,), 100.0))
+        eq(ex("ram", {"ram_percent": 62.0}, {"ram_percent": 62.0}), ((62.0,), 100.0))
+        eq(ex("disk", {"disk_percent": 94.0, "disk_temp_c": 41.0}, {"disk_percent": 94.0}), ((94.0, 41.0), 100.0))
+        eq(ex("gpu", {"gpu_percent": 65.0, "gpu_temp_c": 70.0}, {"gpu_percent": 65.0}), ((65.0, 70.0), 100.0))
+        eq(ex("gpu", {"gpu_percent": None, "gpu_temp_c": 72.0}, {"gpu_temp_c": 72.0}), ((0.0, 72.0), 100.0))
+        eq(ex("gpu", {"gpu_percent": None, "gpu_temp_c": None}, {"gpu_percent": None}), ((0.0, 0.0), 100.0))
+        eq(ex("battery", {"battery_percent": None}, {"battery_percent": None}), ((0.0, 0.0), 100.0))
+        eq(ex("battery", {"battery_percent": 75.0, "battery_temp_c": 34.0}, {"battery_percent": 75.0}), ((75.0, 34.0), 100.0))
+        eq(ex("mobo", {"mobo_temp_c": 45.0}, {"mobo_temp_c": 45.0}), ((0.0, 45.0), 100.0))
+        eq(ex("mobo", {"mobo_temp_c": None}, {"mobo_temp_c": None}), ((0.0, 0.0), 100.0))
+        eq(ex("uptime", {"uptime_sec": 0}, {"uptime_sec": 0}), ((0.0,), 100.0))
+        eq(ex("uptime", {"uptime_sec": 3720}, {"uptime_sec": 3720}), ((100.0,), 100.0))
 
     def test_extract_sparkline_ai_tree_and_edge_cases(self) -> None:
         eq = self.assertEqual
@@ -204,7 +213,7 @@ class TestAll11CanvasSparklinesAndLayout(unittest.TestCase):
         root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0); root.geometry("780x520+-2500+-2500")
         try:
             tv = TelemetryView(root); root.update_idletasks(); root.update()
-            self.assertEqual(len(tv.telemetry_sparklines), 11)
+            self.assertEqual(len(tv.telemetry_sparklines), 12)
             for k in _KEYS:
                 sp = getattr(tv, f"spark_{k}")
                 self.assertIsInstance(sp, CanvasSparkline, k)
@@ -269,16 +278,19 @@ class TestAntiDoublePushBridgeCadence(unittest.TestCase):
             zeros = (0.0,) * 30
             for k in _KEYS:
                 self.assertEqual(tuple(tv.telemetry_sparklines[k].buffer), zeros, k)
-            self.assertEqual((tuple(tv.spark_net.buffer2), tv.spark_net.is_dual), (zeros, False))
+            for dk in _DUAL_KEYS:
+                self.assertEqual((tuple(tv.telemetry_sparklines[dk].buffer2), tv.telemetry_sparklines[dk].is_dual), (zeros, False), dk)
 
             app._handle_telemetry_data_event(_FULL)
             exp1 = {
                 "cpu": 18.5, "net": 8.0, "ai": 100.0, "audio": 100.0, "tree": 100.0,
-                "inactivity": 50.0, "ram": 82.0, "disk": 94.0, "gpu": 65.0, "battery": 75.0, "uptime": 100.0,
+                "inactivity": 50.0, "ram": 82.0, "disk": 94.0, "gpu": 65.0, "battery": 75.0, "mobo": 0.0, "uptime": 100.0,
             }
             for k, val in exp1.items():
                 self.assertEqual(tuple(tv.telemetry_sparklines[k].buffer), (0.0,) * 29 + (val,), k)
-            self.assertEqual(tuple(tv.spark_net.buffer2), (0.0,) * 29 + (4.0,))
+            exp2 = {"net": 4.0, "cpu": 62.0, "disk": 41.0, "gpu": 70.0, "battery": 34.0, "mobo": 44.6}
+            for dk, val2 in exp2.items():
+                self.assertEqual(tuple(tv.telemetry_sparklines[dk].buffer2), (0.0,) * 29 + (val2,), dk)
 
             second = {**_FULL, "cpu_percent": 22.0, "ai_state": "WAITING_USER_PROMPT", "ram_percent": 85.0}
             app._handle_telemetry_data_event(second)

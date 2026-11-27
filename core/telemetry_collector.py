@@ -13,6 +13,7 @@ from core.config import SettingsConfig
 import core.audio as core_audio
 import core.process_tree as process_tree
 from core.system_metrics import GpuProbe, collect_system_metrics
+from core.thermal_sensors import ThermalProbe
 
 _SYSTEM_METRIC_DEFAULTS = (
     ("ram_percent", 0.0),
@@ -23,6 +24,10 @@ _SYSTEM_METRIC_DEFAULTS = (
     ("disk_total_gb", 0.0),
     ("gpu_percent", None),
     ("gpu_temp_c", None),
+    ("cpu_temp_c", None),
+    ("disk_temp_c", None),
+    ("battery_temp_c", None),
+    ("mobo_temp_c", None),
     ("battery_percent", None),
     ("battery_plugged", None),
     ("uptime_sec", 0),
@@ -46,6 +51,7 @@ class TelemetryCollector:
         self._last_tx_kbps: float = 0.0
         self._last_total_kb: float = 0.0
         self._gpu_probe: GpuProbe = GpuProbe()
+        self._thermal_probe: ThermalProbe = ThermalProbe()
 
     def _sample_cpu(self) -> float:
         """Read non-blocking system-wide CPU utilization percentage."""
@@ -127,7 +133,7 @@ class TelemetryCollector:
             "memory_mb": int(tree.get("memory_mb", 0)),
             "is_tree_busy": bool(tree.get("is_tree_busy", False)),
         }
-        snapshot.update(collect_system_metrics(self._gpu_probe))
+        snapshot.update(collect_system_metrics(self._gpu_probe, self._thermal_probe))
         return snapshot
 
 

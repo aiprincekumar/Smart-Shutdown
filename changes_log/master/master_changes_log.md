@@ -2,6 +2,15 @@
 
 > **Archive Index:** Entries from `2026-11-01` to `2026-11-24` (`CHG-20261101-001` .. `CHG-20261124-006`) archived in [`master_changes_log_archive_2026-11.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/master/master_changes_log_archive_2026-11.md).
 
+## [CHG-20261128-001] - 2026-11-28 01:35:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-001_01-35-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-001_01-35-00.md)
+- **Target Scope:** `core/thermal_sensors.py`, `core/system_metrics.py`, `core/telemetry_collector.py`, `requirements.txt`, `gui/components/telemetry_thermal_specs.py`, `gui/components/telemetry_specs.py`, `gui/components/telemetry_sparklines.py`, `gui/components/sparklines.py`, `gui/components/telemetry_view.py`, `gui/unified_app.py` (`_TV_SYNC_KEYS`), `tests/test_telemetry_view_11_cards.py`, `tests/test_telemetry_11_sparklines.py`, `tests/test_multi_thermal_dual_sparklines.py`
+- **Summary:** Added 5-component thermal sensor telemetry, dual status/temperature pills, and dual-trace `CanvasSparkline` waveforms across a symmetric 6x2 (12-card) Tab 2 (`TelemetryView`) (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001` / `AUTH-MGR-20261128-THERMAL-DUAL-001-C1..C5`): added `core/thermal_sensors.py` (`174` L; 3-tier `PyLibreHardwareMonitor` -> `WMI` -> `psutil` TTL `ThermalProbe`) wired via `core/system_metrics.py` (`158` L) & `core/telemetry_collector.py` (`172` L); added zero-Tk `gui/components/telemetry_thermal_specs.py` (`135` L), 12th `mobo` card in `telemetry_specs.py` (`207` L), dual-trace `telemetry_sparklines.py` (`146` L) & `set_trace2_colors()` (`sparklines.py` `143` L), 6x2 `telemetry_view.py` (`248` L) with `telemetry_temp_pills`, and `_TV_SYNC_KEYS` in `unified_app.py`; added `test_multi_thermal_dual_sparklines.py` (`329` L) & updated telemetry suites; pruned `temp_prompt/multi_thermal_dual_sparklines/`, synced `memory.md` (`S.No 029`) & global `memory.md`, and committed locally offline via isolated `GIT_INDEX_FILE` preserving concurrent `TASK-LIFETIME-HISTORY-001` & live daemon.
+- **Verification:** Scoped `pytest` & `unittest` **43/43 PASSED** (`76/78` full `pytest` due solely to concurrent unfinished `TASK-LIFETIME-HISTORY-001` files), `rules:check` **22/22**, `gitleaks` **0** leaks, `smart_shutdown.py --help` Exit **0**, 100% Rule 28 & UTF-8 BOM compliant.
+
+---
+
 ## [CHG-20261126-016] - 2026-11-26 19:45:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261126-016_19-45-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-26/change_CHG-20261126-016_19-45-00.md)

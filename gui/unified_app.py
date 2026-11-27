@@ -43,6 +43,7 @@ class UnifiedSentinelApp(tk.Tk):
         "cpu_threshold", "net_threshold",
         "ram_percent", "ram_used_gb", "ram_total_gb", "disk_percent", "disk_used_gb", "disk_total_gb",
         "gpu_percent", "gpu_temp_c", "battery_percent", "battery_plugged", "uptime_sec",
+        "cpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c",
     )
 
     def __init__(self, coordinator: Optional[SentinelCoordinator] = None, config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: bool = False, logger: Optional[logging.Logger] = None):

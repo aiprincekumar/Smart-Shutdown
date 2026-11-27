@@ -13,3 +13,5 @@ comtypes>=1.2.0
 pystray>=0.19.0
 
 # pywin32>=306  # Optional Win32 DPMS fallback (primary Win32 APIs use stdlib ctypes)
+# PyLibreHardwareMonitor>=0.2.0  # Optional multi-component thermal sensors (CPU/GPU/Disk/Mobo)
+# wmi>=1.5.1  # Optional WMI thermal sensor bridge fallback (requires pywin32)
