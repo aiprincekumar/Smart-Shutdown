@@ -6,7 +6,7 @@
 > - **Foundation Operating Rules:** [`foundation_core.md`](foundation_core.md)
 > - **Master Rules Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md)
-> - **Lead Department:** [`departments_archive/02_solution_architecture_dept.md`](departments_archive/02_solution_architecture_dept.md)
+> - **Lead Department:** [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 

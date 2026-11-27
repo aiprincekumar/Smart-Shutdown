@@ -1,4 +1,4 @@
-﻿﻿﻿# Phase-wise Prompt Generation Architecture
+﻿# Phase-wise Prompt Generation Architecture
 
 > **Authoritative Specification & Governance:**
 > - **Specialist Role:** Level 3C Phase-wise Prompt Generation Specialist (`prompt_generation_specialist`)
@@ -6,7 +6,7 @@
 > - **Foundation Operating Rules:** [`foundation_core.md`](foundation_core.md)
 > - **Master Rules Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
-> - **Lead Department:** [`departments_archive/01_product_requirements_dept.md`](departments_archive/01_product_requirements_dept.md)
+> - **Lead Department:** [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 
 ---

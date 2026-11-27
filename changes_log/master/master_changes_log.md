@@ -1,3 +1,12 @@
+﻿## [CHG-20261128-003] - 2026-11-28 02:25:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-003_02-25-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-003_02-25-00.md)
+- **Target Scope:** `.agents/rules/*` (9 canonical rules), `scripts/check-rules-health.js`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Synchronized all 9 (`8+1`) canonical rules from global `C:\Users\Atul Verma\.gemini\config\rules\` into `Smart Shutdown\.agents\rules\` with 100% MD5 binary parity and single UTF-8 BOM (`DBLBOM=False`), removing legacy `dept_index.md` and `departments_archive/` (`TASK-SMART-SHUTDOWN-RULES-SYNC-001` / `AUTH-MGR-20261128-SMART-SHUTDOWN-RULES-SYNC-001`). Refactored `scripts/check-rules-health.js` (`214` L, 13 functions `<= 25` L, nesting `<= 2`, CC `<= 7`) to validate all 9 active rules, rejecting double BOM, non-English prose, `> 24 KB`, unbalanced fences, and legacy structures; synchronized workspace `memory.md` (`S.No 030`), global `memory.md`, and 5-tier `changes_log/`.
+- **Verification:** `npm run rules:check` **9/9 PASSED** (Exit Code `0`), `node --check scripts/check-rules-health.js` Exit **0**, `gitleaks` **0** leaks, 100% single UTF-8 BOM & LF compliant.
+
+---
+
 ## [CHG-20261128-002] - 2026-11-28 01:46:23
 - **Author:** Atul Verma (iprincekumar / iprincekumar010100@gmail.com)
 - **Entry File:** [change_CHG-20261128-002_01-46-23.md](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-002_01-46-23.md)
@@ -223,3 +232,11 @@ ules:check **22/22 PASSED**, gitleaks **0** leaks, 100% Rule 28 & UTF-8 BOM comp
 
 ## [CHG-20261124-006 .. CHG-20261101-001] - Archived
 > Historical entries (`2026-11-01` to `2026-11-24`) are archived in [`master_changes_log_archive_2026-11.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/master/master_changes_log_archive_2026-11.md).
+## [CHG-20261128-003] - 2026-11-28 02:25:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [change_CHG-20261128-003_02-25-00.md](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-003_02-25-00.md)
+- **Target Scope:** .agents/rules/, scripts/check-rules-health.js, changes_log/, memory.md, C:\Users\Atul Verma\.gemini\memory.md
+- **Summary:** Smart Shutdown Rules Synchronization & Governance Hardening (TASK-SMART-SHUTDOWN-RULES-SYNC-001 / AUTH-MGR-20261128-SMART-SHUTDOWN-RULES-SYNC-001): synchronized all 9 canonical rules from global config/rules/ into Smart Shutdown .agents/rules/ with 100% MD5 binary parity and single UTF-8 BOM, removing legacy dept_index.md and departments_archive/; refactored scripts/check-rules-health.js (214 L) to validate all 9 files; updated 5-tier changes_log/, memory.md (< 20 KB), global memory.md, and certified 9/9 rules:check (exit 0).
+- **Verification:** npm run rules:check 9/9 PASSED, node --check scripts/check-rules-health.js Exit 0, gitleaks 0 leaks.
+
+---

@@ -1,26 +1,23 @@
-﻿# Detailed Change Entry: CHG-20261126-008
+﻿# Detailed Change Entry: CHG-20261126-011
 
-> **Change ID:** `CHG-20261126-008`  
-> **Timestamp:** `2026-11-26 03:24:00`  
+> **Change ID:** `CHG-20261126-011`  
+> **Timestamp:** `2026-11-26 08:03:37`  
 > **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)  
-> **Target Scope:** `public-github-polish-readme-eol-and-governance`  
-> **Initiative:** `TASK-PUBLIC-GITHUB-POLISH-001`  
-> **Authorization Token:** `AUTH-MGR-20261126-POLISH-FINALIZE-001`  
-> **Governing Standards:** Universal Rule 1 (Supreme CEO), Rule 5 & 8 (UTF-8 BOM), Rule 6 (5-Tier Changes Log), Rule 12 (DevOps & Release), Rule 15 (Git Gatekeeper), Rule 16 (Developer Profile), Rule 20 (Diagnostic Matrix), Rule 21 & 23 (Project Memory Dossier), Rule 27 (Rules Health Sentinel)
+> **Target Scope:** `gui/components/pill_button.py`, `gui/components/dashboard_view.py`  
+> **Initiative:** `TASK-DASHBOARD-PILL-TACTILE-38-001`  
+> **Authorization Token:** `AUTH-MGR-20261126-PILL-TACTILE-QA-002`  
+> **Governing Standards:** Universal Rule 1 (Supreme CEO), Rule 5 & 8 (UTF-8 BOM), Rule 6 (5-Tier Changes Log), Rule 12 (DevOps & Release), Rule 15 (Git Gatekeeper), Rule 16 (Developer Profile), Rule 20 (Diagnostic Matrix), Rule 21 & 23 (Project Memory Dossier), Rule 27 (Rules Health Sentinel), Rule 28 (Modularity)
 
 ---
 
 ## 📋 1. Purpose & Architectural Rationale
 
-Finalize public GitHub readiness for **Smart Shutdown** (`c:\Users\Atul Verma\Desktop\Smart Shutdown`) across documentation, packaging metadata, EOL/BOM normalization, index renormalization, and 5-tier governance while preserving live daemon `PID 10280`, `smart_shutdown.lock`, `logs/smart_shutdown.log`, and local `smart_shutdown_settings.json` (`1,412` B on disk, zero remote push):
-1. **Upgraded `README.md` (`BOM=False`, `LF`, `< 500` lines, `< 16 KB`):**
-   - Verified live symbols, modes, launchers, and UI tabs directly across `gui/unified_app.py`, `gui/components/*`, `core/*`, `smart_shutdown.py`, `Smart_Shutdown.bat`, and `launchers/00..09_*.bat`.
-   - Authored public GitHub `README.md` with Shields.io badges, working ToC, comprehensive features, Mermaid `flowchart TD` lifecycle diagram, Quick Start, all `launchers/*.bat` + CLI flags tables, 5-tab + Mini HUD + System Tray guide, atomic configuration & safety documentation, and MIT license attribution with zero references to removed `tests/`, `temp_prompt/`, `archive/`, `ui_mockup_prompt.md`, or `[0..7]` menu.
-2. **Packaging, Line-Ending Normalization & Untracked Local Config:**
-   - Integrated `.gitattributes`, `requirements.txt` (`BOM=False`, `LF`), `LICENSE` (`BOM=False`, `LF`, MIT `2026 Atul Verma`), `.gitignore`, `.gitleaksignore`, un-BOMmed `launchers/00..09_*.bat` (`BOM=False`, `CRLF`), `LF`-normalized `gui/*.py` and `cliff.toml`, and `git rm --cached smart_shutdown_settings.json` (retaining `1,412` B on disk).
-   - Converted remaining CRLF entries in `changes_log/` (`change_CHG-20261122-002_2026-11-22_03-25-00.md`, `change_CHG-20261126-007_03-07-36.md`) and active `memory.md` / `changes_log/` files to `LF` while preserving `BOM=True` and leaving `.agents/rules/**/*` untouched.
-3. **Governance Sync, Pre-Commit Gates & Local Commit (`master`):**
-   - Updated workspace `memory.md` (`< 16 KB`, `S.No 020`, `BOM=True`, `LF`), logged `CHG-20261126-008` across all 5 tiers of `changes_log/` (`master_changes_log.md < 24 KB`, `recent_10/` rotated `01..10`), ran `git add --renormalize .`, verified `git ls-files --eol`, passed `npm run rules:check` (`22/22`), passed `gitleaks` (`0` leaks on repo & working tree), committed locally with Author `Atul Verma <aiprincekumar010100@gmail.com>`, and synced global `memory.md`.
+Upgrade the Dashboard 2x3 action pill grid from flat `36px` (`corner_radius=10`) buttons to a tactile 3D `38px` (`corner_radius=11`) Fluent Dark surface with perceptible normal/hover/pressed state transitions and sharpened slate contrast while preserving `circular_gauge.py` (`268x268`), `gui/theme.py`, `right_col`, and `core/`:
+1. **Tactile 3D Pill Surface (`gui/components/pill_button.py`):**
+   - Extracted `_PillStyle` dataclass, `_apply_crescent_rim()`, and `_render_pill_surface()` (`281` lines `<= 295`, `12,439` B `< 16 KB`, UTF-8 BOM `True`, `LF`).
+   - Added 1px outer drop shadow (`alpha=150` normal, `170` hover), 3D inner top highlight crescent (`(255,255,255,42/62)`) + bottom dark bevel crescent (`(0,0,0,65/75)`), and pressed depression (1px downward face shift, inner top shadow recess `(0,0,0,105)`, zero outer shadow).
+2. **38px Grid & Sharpened Slate Contrast (`gui/components/dashboard_view.py`):**
+   - Updated `_build_action_grid` to `corner_radius=11, height=38`, sharpened slate contrast (`#1F2A3C` normal, `#2A3950` hover, `#151D2B` pressed, `#3E5272` border, `#5B78A3` hover border, `#344663` pressed border) for `btn_pause`, `btn_snooze`, and `btn_monitor`, and removed unused `BG_BUTTON_SLATE`/`BORDER_BUTTON_SLATE` imports (`0` edits to `right_col` by this task).
 
 ---
 
@@ -28,14 +25,13 @@ Finalize public GitHub readiness for **Smart Shutdown** (`c:\Users\Atul Verma\De
 
 | S.No | File / Scope | Root Cause | Proposed Fix | Post-Fix Impact | Phase # | Test Gate |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `README.md` | Public documentation lacked Shields badges, ToC, Mermaid architecture diagram, complete 5-tab/Mini HUD/Tray reference, and safety guarantees | Author clean `< 16 KB`, `< 500` line `README.md` (`BOM=False`, `LF`) verified against live GUI/Core modules without deleted-path references | Modern public GitHub landing doc accurately reflecting live codebase | Docs | `< 500` lines, `< 16 KB`, `BOM=False`, `LF`, zero stale refs |
-| 2 | `.gitattributes`, `requirements.txt`, `LICENSE`, `launchers/*.bat`, `smart_shutdown_settings.json`, `changes_log/` | Repo lacked `.gitattributes`, `requirements.txt`, `LICENSE`; `launchers/*.bat` carried BOM; local settings was tracked; several `changes_log/` & `memory.md` had CRLFs | Keep `requirements.txt`/`LICENSE`/`.gitattributes`/un-BOMmed `launchers/*.bat`; keep `smart_shutdown_settings.json` staged `D` in index only; normalize EOLs (`LF` for `.md`/`.py`/`.txt`, `CRLF` for `.bat`) via `git add --renormalize .` | Clean cross-platform Git EOL/BOM hygiene & private local runtime config | EOL & Hygiene | `git ls-files --eol`, disk `smart_shutdown_settings.json` `1,412` B intact |
-| 3 | `memory.md`, `changes_log/` (`CHG-20261126-008`), global `memory.md` | Governance ledgers required `TASK-PUBLIC-GITHUB-POLISH-001`, `S.No 020`, `CHG-20261126-008`, and final local commit hash | Update `memory.md` (`< 16 KB`), 5-tier `changes_log/` (`master < 24 KB`, `recent_10` rotated), commit locally, sync global `memory.md` (`<= 665` lines, net `<= 0` B) | 100% Rule 6/21/23/27 & UTF-8 BOM compliance | Gov | `rules:check` 22/22, `gitleaks` 0 leaks, clean `git status` |
+| 1 | `gui/components/pill_button.py` | Flat `tk.Button` pill faces lacked 3D depth, top/bottom inner bevels, outer drop shadow, and pressed depression | Extract `_PillStyle`, `_apply_crescent_rim()`, `_render_pill_surface()` with 3x Lanczos supersampling | Distinct tactile normal/hover/pressed RGBA surfaces at exact `38px` height (`281` lines, `12,439` B) | Impl & QA | Offscreen Tk pixel-diff PASS (`nb != hb != pb`), `py_compile` & Rule 28 PASS |
+| 2 | `gui/components/dashboard_view.py` | `36px` (`corner_radius=10`) slate pills blended too softly into `#12141A` base background | Upgrade `_build_action_grid` to `corner_radius=11, height=38`, sharpened slate colors/borders, clean unused imports | Crisp 38px tactile pills with `tw < bw` (`45..105 < 93..126`) across `780x520` & `720x500`; `268x268` gauge untouched | Impl & QA | Offscreen Tk (`UnifiedSentinelApp` + standalone `DashboardView`) PASS, `rules:check` 22/22, `gitleaks` 0 |
 
 ---
 
 ## 🧪 3. Verification & Test Gate Proof
 
-- **EOL & BOM Verification:** `git ls-files --eol` confirms all 11 `.bat` files `i/crlf w/crlf` and `.py`/`.md`/`.json`/`.js`/`.txt`/`.toml`/`LICENSE`/dotfiles `i/lf w/lf`; `README.md`, `requirements.txt`, `LICENSE`, `.gitattributes`, `.gitignore`, `.gitleaksignore` `BOM=False`/`LF`; `memory.md` (`< 16 KB`) & `changes_log/` `BOM=True`/`LF`.
-- **Rules Health & Security:** `npm run rules:check` (`22/22` Exit `0`), `gitleaks detect --redact --no-banner` (`0` leaks), `gitleaks detect --source . --no-git --redact --no-banner` (`0` leaks).
-- **Local Commit & Runtime Safety:** Committed locally on offline `master` (`git remote -v` empty, zero push), `smart_shutdown_settings.json` (`1,412` B) and live daemon `PID 10280` preserved untouched.
+- **Untouched Invariants & Rule 28 (`python -B`):** `git diff gui/components/circular_gauge.py gui/theme.py` `0` lines; `pill_button.py` `281` lines (`12,439` B, `BOM=True`), `dashboard_view.py` `328` lines (`17,414` B, `BOM=True`, `corner_radius=11, height=38`); `py_compile` & `smart_shutdown.py --help` Exit `0`.
+- **Offscreen Tkinter Geometry & Tactile Surface (`withdraw()` + `alpha=0.0`, `+-20000+-20000`):** Verified `UnifiedApp_780x520`, `UnifiedApp_resize_720x500`, `UnifiedApp_fresh_720x500`, `Standalone_780x520`, `Standalone_resize_720x500`, and `Standalone_fresh_720x500` — `gauge=268x268`, all 6 pills `r=11, h=38, curr_h=38`, `_normal_photo/_hover_photo/_pressed_photo` height `38` with distinct pixel buffers (`nb != hb != pb`), `tw < bw` (`45..105 < 93..126`), `left_col`/`grid_frame` zero clipping, and `set_pause_state(True/False)` + `set_bypass_state(True/False)` preserving `38px`.
+- **Rules Health, Security & Isolated Commit:** `npm run rules:check` **22/22 PASS**, `gitleaks` (git + `--no-git`) **0** leaks; committed locally via isolated `GIT_INDEX_FILE` on `master` (offline, `<= 2` source files per Rule 15) while preserving uncommitted `TASK-DASHBOARD-HEALTH-CARDS-001` working-tree files cleanly.

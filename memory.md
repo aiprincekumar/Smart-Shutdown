@@ -12,34 +12,24 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-LIFETIME-HISTORY-001` (Lifetime History Persistence & History Tab UI/Bridge Integration)
-> **Authorization Token:** `AUTH-MGR-20261127-HISTORY-P4REL`
-> **Current Gate State:** `COMPLETED`
-> **Phase:** Phase 4B Post-QA Release, 5-Tier changes_log, Memory Sync & Rule 15 Commit (COMPLETED)
-> **Test Status:** `pytest` 78/78 + 8 subtests and unittest PASSED | `rules:check` 22/22 | `gitleaks` 0
-> **Status:** COMPLETED (Live daemon PID 2840, smart_shutdown_history.db, and installer/RELEASE_v1.0.0.md preserved)
-> **Status:** COMPLETED (Live daemon PID 2840, smart_shutdown_history.db, and installer/RELEASE_v1.0.0.md preserved)
-
-## 🚦 0. Live Agent State & Stateful Handoff Ledger (Decision Gate State Machine)
-
-> **Document Type:** Live Dynamic Execution State Machine Ledger  
-> **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-LIFETIME-HISTORY-001` (Lifetime History Persistence & History Tab UI/Bridge Integration)  
-> **Authorization Token:** `AUTH-MGR-20261127-HISTORY-P4REL`  
+> **Active Task ID:** `TASK-SMART-SHUTDOWN-RULES-SYNC-001` (Rules Synchronization & Governance Hardening)  
+> **Authorization Token:** `AUTH-MGR-20261128-SMART-SHUTDOWN-RULES-SYNC-001`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Phase 4B Post-QA Release, 5-Tier changes_log, Memory Sync & Rule 15 Commit (`COMPLETED`)  
-> **Test Status:** `pytest` 78/78 + 8 subtests and `unittest` PASSED | `rules:check` 22/22 | `gitleaks` 0  
-> **Status:** `COMPLETED` (Live daemon `PID 2840`, `smart_shutdown_history.db`, and `installer/RELEASE_v1.0.0.md` preserved)  
+> **Phase:** Phase 4 Post-Sync Verification & Governance Audit (`COMPLETED`)  
+> **Test Status:** `rules:check` 9/9 PASSED (`exit 0`) | `gitleaks` 0  
+> **Status:** `COMPLETED` (Live daemon `PID 2840`, `installer/RELEASE_v1.0.0.md`, and `temp_prompt/project_structure_reorg/` preserved)  
 > **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 2840` & `installer/RELEASE_v1.0.0.md` preserved)
 
-### 0.0 Current Active Task: Lifetime History Persistence & History Tab UI/Bridge Integration (`TASK-LIFETIME-HISTORY-001`)
-1. **SQLite WAL Lifetime History Persistence, Automatic Log Backfill & Paginated HistoryView (`AUTH-MGR-20261127-HISTORY-P4REL`, `CHG-20261128-002`):**
-   - **Backend Core:** Added `core/history/` (`__init__.py`, `models.py`, `events.py`, `store.py`, `log_importer.py`) with SQLite WAL journaling, thread-safe connection pool, automated log parsing & backfill from `logs/smart_shutdown.log`.
-   - **UI & Bridge Integration:** Added `gui/components/history_cards.py`, `history_presenter.py`, and refactored `history_view.py` with pagination controls, filter buttons, event stream rendering, and real-time bridge sync in `gui/app_event_bridge.py` & `gui/unified_app.py`.
-   - **Test Suites & Certification:** Added 10 robust test suites (`tests/test_history_store.py`, `test_history_view_ui.py`, `test_history_lifecycle_wiring.py`). Certified Grade A+ by Independent Level 4 QA (`815f86a1`, `78/78` pytest + 8 subtests, `78/78` unittest, `22/22` rules:check, `0` gitleaks).
+### 0.0 Current Active Task: Smart Shutdown Rules Synchronization & Governance Hardening (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`)
+1. **Rules Synchronization & Governance Hardening (`AUTH-MGR-20261128-SMART-SHUTDOWN-RULES-SYNC-001`, `CHG-20261128-003`):**
+   - Synchronized all 9 canonical rules (`8+1`) from global `C:\Users\Atul Verma\.gemini\config\rules\` into `Smart Shutdown\.agents\rules\` with 100% MD5 binary parity and single UTF-8 BOM (`DBLBOM=False`), removing legacy `dept_index.md` and `departments_archive/`.
+   - Refactored `scripts/check-rules-health.js` (`214` L, all 13 functions `<= 25` lines, nesting `<= 2`, CC `<= 7`) to validate all 9 files, rejecting double BOM, non-English prose, `> 24 KB`, unbalanced fences, and legacy structures.
+   - Updated 5-tier `changes_log/`, cleaned and compacted `memory.md`, updated global `memory.md`, and certified `9/9` `rules:check` (`exit 0`).
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Smart Shutdown TelemetryView Multi-Component Thermal Sensors, Dual Pills & Dual-Trace Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001` / `AUTH-MGR-20261128-THERMAL-DUAL-001-C1..C5`, `CHG-20261128-001`):**
+1. **Lifetime History Persistence & History Tab UI/Bridge Integration (`TASK-LIFETIME-HISTORY-001` / `AUTH-MGR-20261127-HISTORY-P4REL`, `CHG-20261128-002`):**
+   - Added SQLite WAL backend (`core/history/`), log backfill, paginated HistoryView (`gui/components/history_view.py`, `history_presenter.py`, `history_cards.py`), `smart_shutdown_history.db`, and 10 test suites (`tests/test_history_*.py`). Certified **78/78** pytest + 8 subtests, `rules:check` **22/22**, `gitleaks` **0**, Grade A+ sign-off (`815f86a1`).
+2. **Smart Shutdown TelemetryView Multi-Component Thermal Sensors, Dual Pills & Dual-Trace Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001` / `AUTH-MGR-20261128-THERMAL-DUAL-001-C1..C5`, `CHG-20261128-001`):**
    - Added `core/thermal_sensors.py` (`174` L; `THERMAL_KEYS`, 3-tier `PyLibreHardwareMonitor` -> `WMI` -> `psutil` TTL-cached `ThermalProbe`), merged into `core/system_metrics.py` & `core/telemetry_collector.py`.
    - Added zero-Tk `gui/components/telemetry_thermal_specs.py`, 12th `mobo` card in `telemetry_specs.py`, dual-trace `telemetry_sparklines.py`, and `telemetry_view.py` 6x2 grid + temp pills.
    - Certified **43/43** scoped tests, `rules:check` **22/22**, `gitleaks` **0**.
@@ -67,7 +57,7 @@
 
 ```
 Smart Shutdown/ (Product: Smart Shutdown)
-├── .agents/rules/                      # Mirrored canonical rules (8 core + 14 departments_archive/)
+├── .agents/rules/                      # Mirrored canonical rules (9 active: 8 core + universal_rules.md)
 ├── core/                               # Modular backend engine & legacy countdown dialog (28 files)
 │   ├── __init__.py                     # Package exports & public API
 │   ├── analyzer.py                     # External Antigravity session analyzer & idle evaluator
@@ -170,6 +160,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 027 | Telemetry Tab 11 Metrics | 4 static cards, no bridge sync | `telemetry_specs.py`, `SlimScrollableFrame` | 11 scrollable cards Studio/Compact | Phases 1-4 | `pytest`/`unittest` 36/36 PASS |
 | 028 | TelemetryView 11 Sparklines | Static bars on 9/11 cards | `telemetry_sparklines.py`, `push_sparklines=False` | 11 color-reactive live waveforms | Phases 1-4 | `pytest`/`unittest` 45/45 PASS |
 | 029 | Multi-Thermal & Dual Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001`) | Lacked CPU/Disk/Battery/Mobo temps, 12th Mobo card, dual pills & Trace 2 sparklines | `core/thermal_sensors.py` (`174` L), `telemetry_thermal_specs.py` (`135` L), `mobo` card (`12` total), `set_trace2_colors()`, `telemetry_temp_pills`, `_TV_SYNC_KEYS`, `test_multi_thermal_dual_sparklines.py` (`329` L) | 5-component TTL thermal telemetry + 6x2 dual-pill/dual-trace Tab 2 preserving concurrent `TASK-LIFETIME-HISTORY-001` | Cards 1-5 | Scoped `pytest`/`unittest` **43/43 PASS** (`76/78` full due to sibling), `rules:check` **22/22**, `gitleaks` **0**, `--help` **0** |
+| 030 | `.agents/rules/` & `check-rules-health.js` (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`) | Stale `departments_archive/`/`dept_index.md`, `22`-rule checker | Mirrored `9` (`8+1`) canonical rules (100% MD5 parity) & refactored `214` L `check-rules-health.js` (CC `<= 7`) | Zero-drift `9/9` active rules governance & 5-tier `changes_log/` sync | Phases 1-4 | `npm run rules:check` **9/9 PASS**, `node --check` 0, `gitleaks` 0 |
 
 ---
 

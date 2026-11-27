@@ -4,7 +4,7 @@
 > - **Master Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
-> - **Department Index & Archive:** [`dept_index.md`](dept_index.md)
+> - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 

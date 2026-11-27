@@ -1,23 +1,21 @@
-﻿# Detailed Change Entry: CHG-20261126-010
+﻿# Detailed Change Entry: CHG-20261126-013
 
-> **Change ID:** `CHG-20261126-010`  
-> **Timestamp:** `2026-11-26 06:58:36`  
+> **Change ID:** `CHG-20261126-013`  
+> **Timestamp:** `2026-11-26 08:19:40`  
 > **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)  
-> **Target Scope:** `gui/components/circular_gauge.py`, `gui/components/dashboard_view.py`, `gui/components/pill_button.py`  
-> **Initiative:** `TASK-DASHBOARD-LEFT-LAYOUT-001`  
-> **Authorization Token:** `AUTH-MGR-20261126-DASHBOARD-LEFT-QA-003`  
+> **Target Scope:** `gui/components/dashboard_view.py`  
+> **Initiative:** `TASK-DASHBOARD-PILL-HEIGHT-40-001`  
+> **Authorization Tokens:** `AUTH-MGR-20261126-PILL-HEIGHT-40-001`, `AUTH-MGR-20261126-PILL-HEIGHT-40-QA-002`, `AUTH-MGR-20261126-PILL-HEIGHT-40-REL-003`  
 > **Governing Standards:** Universal Rule 1 (Supreme CEO), Rule 5 & 8 (UTF-8 BOM), Rule 6 (5-Tier Changes Log), Rule 12 (DevOps & Release), Rule 15 (Git Gatekeeper), Rule 16 (Developer Profile), Rule 20 (Diagnostic Matrix), Rule 21 & 23 (Project Memory Dossier), Rule 27 (Rules Health Sentinel), Rule 28 (Modularity)
 
 ---
 
 ## 📋 1. Purpose & Architectural Rationale
 
-Enlarge the Dashboard left-column countdown gauge proportionally (`240x240` -> `268x268`) while compacting the 2x3 action pill grid cleanly (`36px` fixed height, zero vertical Studio stretching, zero text clipping at `780x520` and `720x500` minsize) without altering `right_col`, `gui/theme.py`, `gui/unified_app.py`, `gui/countdown_overlay.py`, `core/`, `README.md`, while `PID 10280` ran undisturbed through implementation/QA until workspace server restart at `07:40:54`:
-1. **Proportional Dual-Ring Gauge (`gui/components/circular_gauge.py`):**
-   - Added `GaugeGeometry`, `_build_gauge_geometry(size=268)`, and `_compute_cap_ovals()` scaling `outer_bbox=(18,18,250,250)` (`11px` stroke, `18px` halo), `inner_bbox=(32,32,236,236)` (`5px` stroke), `center=(134.0, 134.0)`, `clock_font=('Segoe UI Variable Display', 36, 'bold')`, and `sub_font=('Segoe UI Variable Text', 9, 'bold')` without mutating `gui.theme.FONT_BADGE` (`8pt`).
-2. **Action Pill Grid & Zero-Ratchet Guard (`gui/components/dashboard_view.py`, `gui/components/pill_button.py`):**
-   - Set `grid_frame` `padx=2`, weighted columns `5/6/6` (`btn_w = 90 if c == 0 else 110`), `grid_rowconfigure(..., weight=0)`, `height=36`, `corner_radius=10`, `sticky="ew"`, and `grid_frame.pack(fill="x", expand=False, pady=(4, 0))`.
-   - Added `padx=0, pady=0` on `tk.Button.__init__` and height-drift guard (`target_h = h if abs(h - self._curr_h) > 2 else self._curr_h`) in `PillButton._on_configure`, locking all 6 buttons at exact `36px` height and preventing width clipping (`btn_shutdown` `tw=105 < 115`, `▶ Resume` `tw=57 < 93`) at `720x500`.
+Update the 6 Dashboard 2x3 action pill buttons in `DashboardView._build_action_grid` (`gui/components/dashboard_view.py`, line 154) from `height=38` to `height=40` while preserving `corner_radius=11`, the tactile 3D surface in `gui/components/pill_button.py`, the `268x268` `gui/components/circular_gauge.py`, and `right_col`:
+1. **Action Pill Grid Height Bump (`gui/components/dashboard_view.py`):**
+   - Changed only `corner_radius=11, height=38,` to `corner_radius=11, height=40,` at line 154 inside `DashboardView._build_action_grid`.
+   - Preserved `gui/components/pill_button.py`, `gui/components/circular_gauge.py` (`268x268`), `right_col` (`6` health cards), and all `TASK-DASHBOARD-HEALTH-CARDS-001` (`0a61fe3`) assets untouched.
 
 ---
 
@@ -25,13 +23,12 @@ Enlarge the Dashboard left-column countdown gauge proportionally (`240x240` -> `
 
 | S.No | File / Scope | Root Cause | Proposed Fix | Post-Fix Impact | Phase # | Test Gate |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `gui/components/circular_gauge.py` | Fixed `240x240` ring geometry left vertical excess in left column and hard-coded cap coordinates | Introduce `GaugeGeometry`, `_build_gauge_geometry(268)`, and `_compute_cap_ovals()` (`268x268`, `36pt`/`9pt` local fonts) | Balanced `268x268` hero gauge with proportional rings/caps and `131x108` center readout inside `199px` inner ring | Phases 1-2 | `py_compile`, offscreen Tk geometry PASS, Rule 28 (`232` lines, `BOM=True`, `LF`) |
-| 2 | `gui/components/dashboard_view.py`, `gui/components/pill_button.py` | `grid_frame` `expand=True` stretched `42px` pills vertically; `tk.Button` default padding & `_on_configure` ratcheted `36->40->42px`; uniform columns clipped `105px` `Shutdown Now` at `720x500` | Set `expand=False`, `weight=0`, `5/6/6` columns (`90/110` widths), `padx=2`, `height=36`; set `padx=0, pady=0` and `_on_configure` height-drift guard in `PillButton` | Exact `36px` rendered height across `780x520` & `720x500` with `>= 10px` horizontal text margin | Rem 1-2 & QA | Offscreen Tk (`780x520`, `780x520->720x500`, `fresh_720x500`) PASS, `rules:check` 22/22, `gitleaks` 0 |
+| 1 | `gui/components/dashboard_view.py` | 6 action pill buttons in `_build_action_grid` rendered at `height=38` (`corner_radius=11`) instead of `40px` target height | Update line 154 from `height=38` to `height=40` while keeping `corner_radius=11`, `pill_button.py`, `268x268` gauge, and `right_col` untouched | All 6 pills render at `winfo_height() == 40`, `_curr_h == 40` with tactile 3D RGB diff and zero clipping at `780x520` & `720x500` | Impl, QA & Rel | `py_compile`, `--help`, Offscreen Tk `780x520` & `720x500` PASS, `rules:check` 22/22, `gitleaks` 0 |
 
 ---
 
 ## 🧪 3. Verification & Test Gate Proof
 
-- **Syntax, CLI & Diff Isolation (`python -B`):** Verified ONLY `circular_gauge.py`, `dashboard_view.py`, and `pill_button.py` modified (`0` edits to `right_col`/`theme.py`/`core/`); `py_compile` & `smart_shutdown.py --help` Exit `0`.
-- **Offscreen Tkinter Geometry (`alpha=0.0`, `+-20000+-20000`):** Verified `780x520`, `780x520->720x500`, and `fresh_720x500` — `canvas=268x268`, `center=[134.0, 134.0]`, all 6 pills `36px` (`h=36, reqh=36, _curr_h=36`), all labels (`45..105px`, `'▶ Resume'` `57px`) `< winfo_width()`, zero overlap in `left_col`/`right_col`, and full state transitions (`update_countdown`, pause, bypass, compact/studio).
-- **Rule 28, Rules Health, Security & Runtime Guard:** `232`/`372`/`247` lines (`BOM=True`, `LF`), `npm run rules:check` **22/22 PASS**, `gitleaks` (git + `--no-git`) **0** leaks, zero `__pycache__/`, `PID 10280` undisturbed through implementation/QA until server restart at `07:40:54`, `installer/RELEASE_v1.0.0.md` untracked, committed locally on `master` [`origin/master: ahead 1`] (push blocked `exit 128`: interactive GitHub credential prompt disabled).
+- **Syntax & CLI Smoke:** `python -B -m py_compile gui/components/dashboard_view.py` and `python -B smart_shutdown.py --help` Exit `0`.
+- **Offscreen Tkinter Geometry (`780x520` & `720x500`):** Asserted `winfo_height() == 40`, `_curr_h == 40`, `corner_radius=11`, tactile 3D RGB pixel diff, `268x268` `CircularCountdownGauge`, and zero clipping.
+- **Rules Health, Secret Audit & Git Hygiene:** `npm run rules:check` **22/22 PASS**; `gitleaks` **0** leaks; isolated local commit on `master` (offline per Rule 15); live daemon (`smart_shutdown.lock` PID `15284`), `logs/smart_shutdown.log`, `smart_shutdown_settings.json`, and untracked `installer/RELEASE_v1.0.0.md` preserved.

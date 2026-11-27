@@ -8,8 +8,8 @@
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md) (Constitutional rules & CEO Zero-Code Hard Lock)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md) (SRE backup, changes log & security)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) (14 Enterprise Departments dynamic router)
-> - **Department Index & Archive:** [`dept_index.md`](dept_index.md) (On-demand departmental playbooks directory)
-> - **Universal Canonical Rules Master:** [`universal_rules.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/universal_rules.md) (Archived canonical reference)
+> - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md) (Consolidated Dept 01–14 rules, thresholds & gates)
+> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (Active 8-document rules index pointer)
 > - **Primary Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
 ---
@@ -20,7 +20,7 @@ The Antigravity development ecosystem operates on an autonomous, modular enterpr
 - **Level 1: CEO (Supreme Orchestrator):** Sole user interface; strategic planning and delegation exclusively to Level 2 Manager (Zero-Code Hard Lock).
 - **Level 2: Manager (Parallel Sub-Agent Commander):** Tactical commander; enforces Level 2 Zero-Code Hard Lock, coordinates Specialist Decision Gate (Zero-Skip Level 3), and delegates code execution exclusively to Level 4 Sub Agents.
 - **Level 3: Specialized Advisory Agents:** `Skill Manager`, `Grill-Me Specialist`, `Phase-wise Prompt Generation Specialist` ([`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md); Rule 22), and `Code Modularity & Scalable Architecture Specialist` ([`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md); Rule 28). Mandatory advisory gate across all 4 specialists; cannot be bypassed.
-- **Level 4: Execution Sub Agents:** Exclusive codebase mutation authority; departmental specialists executing tasks across 14 divisions (`01_` through `14_`). Level 1/2 direct edits are strictly prohibited. Mandatory independent QA verification.
+- **Level 4: Execution Sub Agents:** Exclusive codebase mutation authority; departmental specialists executing tasks across 14 divisions ([`departmental_rules.md`](departmental_rules.md)). Level 1/2 direct edits are strictly prohibited. Mandatory independent QA verification.
 - **Background Operational Role: Sub Manager (Monitor):** Passive monitor detecting task hangs, stalled processes, and port lockups.
 - **Enforceable Specialist Decision Gate:** Governed by 10-state machine (`.agents/state/decision_gate_state.json`) and verified via `npm run test:decision-gate`.
 
@@ -43,21 +43,21 @@ Operational boundaries between Global Universal Rules and Project-Level Rules ar
 | **Operations** | **Special Operations & SRE** | Rule 5 backup, changes log, BOM | `flash_lite` | [`special_operations_guide.md`](special_operations_guide.md) |
 | **Architecture** | **System Architecture & Hierarchy** | 4-Level Command Hierarchy | `pro` | [`architecture_recommendation.md`](architecture_recommendation.md) |
 | **Dynamic Matrix** | **14 Departments Dynamic Matrix** | Dynamic skill routing across 14 depts | `flash` | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) |
-| **Dept Index** | **Department Playbooks Index** | On-demand directory of 14 playbooks | `flash_lite` | [`dept_index.md`](dept_index.md) |
-| **Dept 01** | **Product Requirements** | PRD authoring, user stories, specs | `flash` | [`departments_archive/01_product_requirements_dept.md`](departments_archive/01_product_requirements_dept.md) |
-| **Dept 02** | **Solution Architecture** | HLD/LLD boundaries, ADRs, Rule 28 modularity | `pro` | [`departments_archive/02_solution_architecture_dept.md`](departments_archive/02_solution_architecture_dept.md) |
-| **Dept 03** | **Data Architecture & DBA** | Schema design, indexing, migrations | `pro` | [`departments_archive/03_data_architecture_dba_dept.md`](departments_archive/03_data_architecture_dba_dept.md) |
-| **Dept 04** | **UI/UX Design System** | DESIGN.md, tokens, typography, A11y | `flash` | [`departments_archive/04_ui_ux_design_system_dept.md`](departments_archive/04_ui_ux_design_system_dept.md) |
-| **Dept 05** | **Frontend Engineering** | React/Vue/Vite, UI state, rendering | `flash` | [`departments_archive/05_frontend_engineering_dept.md`](departments_archive/05_frontend_engineering_dept.md) |
-| **Dept 06** | **Backend & API Engineering** | REST/GraphQL APIs, auth, queues | `flash` / `pro` | [`departments_archive/06_backend_api_engineering_dept.md`](departments_archive/06_backend_api_engineering_dept.md) |
-| **Dept 07** | **Technical Documentation** | OpenAPI specs, runbooks, dev guides | `flash_lite` | [`departments_archive/07_technical_documentation_dept.md`](departments_archive/07_technical_documentation_dept.md) |
-| **Dept 08** | **Quality Assurance & Testing** | Unit, E2E (Playwright), TDD gates | `flash` | [`departments_archive/08_quality_assurance_testing_dept.md`](departments_archive/08_quality_assurance_testing_dept.md) |
-| **Dept 09** | **Performance & Web Vitals** | Core Web Vitals, heap, bundles | `pro` | [`departments_archive/09_performance_web_vitals_dept.md`](departments_archive/09_performance_web_vitals_dept.md) |
-| **Dept 10** | **AppSec & InfoSec** | OWASP Top 10, secret scanning, SAST | `pro` | [`departments_archive/10_application_security_infosec_dept.md`](departments_archive/10_application_security_infosec_dept.md) |
-| **Dept 11** | **Legal & License Compliance** | Open-source licenses, SPDX, GDPR | `flash_lite` | [`departments_archive/11_legal_license_compliance_dept.md`](departments_archive/11_legal_license_compliance_dept.md) |
-| **Dept 12** | **DevOps, Build & Release** | CI/CD pipelines, build gates, releases | `flash_lite` | [`departments_archive/12_devops_build_release_dept.md`](departments_archive/12_devops_build_release_dept.md) |
-| **Dept 13** | **SRE & Backup Ops** | Dual backup, 10-day FIFO, memory sync | `flash_lite` | [`departments_archive/13_sre_backup_disaster_recovery_dept.md`](departments_archive/13_sre_backup_disaster_recovery_dept.md) |
-| **Dept 14** | **Telemetry & Flags** | OpenTelemetry, logging, feature flags | `flash` | [`departments_archive/14_telemetry_observability_feature_flags_dept.md`](departments_archive/14_telemetry_observability_feature_flags_dept.md) |
+| **Dept Rules** | **Enterprise Departmental Rules** | Distilled mandates, SLAs & gates (Dept 01–14) | `flash` | [`departmental_rules.md`](departmental_rules.md) |
+| **Dept 01** | **Product Requirements** | PRD authoring, user stories, specs | `flash` | [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements) |
+| **Dept 02** | **Solution Architecture** | HLD/LLD boundaries, ADRs, Rule 28 modularity | `pro` | [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture) |
+| **Dept 03** | **Data Architecture & DBA** | Schema design, indexing, migrations | `pro` | [`departmental_rules.md#dept-03-data-architecture-dba`](departmental_rules.md#dept-03-data-architecture-dba) |
+| **Dept 04** | **UI/UX Design System** | DESIGN.md, tokens, typography, A11y | `flash` | [`departmental_rules.md#dept-04-ui-ux-design-system`](departmental_rules.md#dept-04-ui-ux-design-system) |
+| **Dept 05** | **Frontend Engineering** | React/Vue/Vite, UI state, rendering | `flash` | [`departmental_rules.md#dept-05-frontend-engineering`](departmental_rules.md#dept-05-frontend-engineering) |
+| **Dept 06** | **Backend & API Engineering** | REST/GraphQL APIs, auth, queues | `flash` / `pro` | [`departmental_rules.md#dept-06-backend-api-engineering`](departmental_rules.md#dept-06-backend-api-engineering) |
+| **Dept 07** | **Technical Documentation** | OpenAPI specs, runbooks, dev guides | `flash_lite` | [`departmental_rules.md#dept-07-technical-documentation`](departmental_rules.md#dept-07-technical-documentation) |
+| **Dept 08** | **Quality Assurance & Testing** | Unit, E2E (Playwright), TDD gates | `flash` | [`departmental_rules.md#dept-08-quality-assurance-testing`](departmental_rules.md#dept-08-quality-assurance-testing) |
+| **Dept 09** | **Performance & Web Vitals** | Core Web Vitals, heap, bundles | `pro` | [`departmental_rules.md#dept-09-performance-web-vitals`](departmental_rules.md#dept-09-performance-web-vitals) |
+| **Dept 10** | **AppSec & InfoSec** | OWASP Top 10, secret scanning, SAST | `pro` | [`departmental_rules.md#dept-10-appsec-infosec`](departmental_rules.md#dept-10-appsec-infosec) |
+| **Dept 11** | **Legal & License Compliance** | Open-source licenses, SPDX, GDPR | `flash_lite` | [`departmental_rules.md#dept-11-legal-license-compliance`](departmental_rules.md#dept-11-legal-license-compliance) |
+| **Dept 12** | **DevOps, Build & Release** | CI/CD pipelines, build gates, releases | `flash_lite` | [`departmental_rules.md#dept-12-devops-build-release`](departmental_rules.md#dept-12-devops-build-release) |
+| **Dept 13** | **SRE & Backup Ops** | Dual backup, 10-day FIFO, memory sync | `flash_lite` | [`departmental_rules.md#dept-13-sre-backup-ops`](departmental_rules.md#dept-13-sre-backup-ops) |
+| **Dept 14** | **Telemetry & Flags** | OpenTelemetry, logging, feature flags | `flash` | [`departmental_rules.md#dept-14-telemetry-flags`](departmental_rules.md#dept-14-telemetry-flags) |
 
 ---
 
@@ -86,20 +86,20 @@ Antigravity operates a specialized 68-role enterprise division across 14 departm
 
 | Department | Scope Focus | Dedicated Subagent Roles | Playbook Reference |
 | :--- | :--- | :--- | :--- |
-| **Dept 01: Product Requirements** | PRD, user stories, acceptance criteria, i18n specs. | `Product Scope Architect`, `Business Systems Analyst`, `Technical Product Owner`, `UX Research Analyst`, `Localization Product Analyst` | [`dept_index.md`](dept_index.md) |
-| **Dept 02: Solution Architecture** | HLD/LLD boundaries, MADRs, DDD boundaries, Rule 28 modularity. | `System Architect`, `Integration Architect`, `Domain Architecture Specialist`, `Code Standards Architect`, `Code Modularity Architect` | [`dept_index.md`](dept_index.md) |
-| **Dept 03: Data Architecture & DBA** | 3NF/BCNF schemas, migrations, vector indexing. | `Database Administrator`, `Vector Database Specialist`, `Data Migration Specialist`, `Query Performance Tuner` | [`dept_index.md`](dept_index.md) |
-| **Dept 04: UI/UX Design System** | Design tokens, DESIGN.md, 60fps motion, A11y. | `Design System Lead`, `Visual UI Designer`, `Motion Design Specialist`, `Accessibility Specialist`, `Visual QA Specialist`, `Design Token Engineer` | [`dept_index.md`](dept_index.md) |
-| **Dept 05: Frontend Engineering** | React/Vue components, UI state, Three.js canvas. | `Frontend Engineer`, `Frontend State Architect`, `Canvas Motion Specialist`, `Responsive Web Specialist`, `Mobile Native Specialist`, `Micro-Frontend Architect` | [`dept_index.md`](dept_index.md) |
-| **Dept 06: Backend & API Engineering** | REST/GraphQL APIs, OAuth2 RBAC, Redis, WebSockets. | `Backend API Engineer`, `Distributed Systems Engineer`, `Backend Security Engineer`, `Queue Systems Specialist`, `AI Integration Engineer`, `Real-time Systems Specialist` | [`dept_index.md`](dept_index.md) |
-| **Dept 07: Technical Documentation** | OpenAPI 3.1 specs, Swagger UI sync, runbooks. | `Technical Documentation Writer`, `API Specification Specialist`, `Developer Experience Engineer`, `ADR Documentation Specialist` | [`dept_index.md`](dept_index.md) |
-| **Dept 08: Quality Assurance & Testing** | TDD test suites, Playwright E2E, k6 stress testing. | `Automation Test Engineer`, `E2E QA Engineer`, `Load Test Engineer`, `Exploratory QA Specialist`, `DAST Security QA Engineer` | [`dept_index.md`](dept_index.md) |
-| **Dept 09: Performance & Web Vitals** | Web Vitals (LCP/INP/CLS), DevTools heap, bundles. | `Web Vitals Engineer`, `Memory Leak Specialist`, `Bundle Optimization Engineer`, `Latency Optimization Engineer` | [`dept_index.md`](dept_index.md) |
-| **Dept 10: AppSec & InfoSec** | SAST scans, OWASP Top 10, gitleaks detection. | `AppSec Engineer`, `Penetration Tester`, `Secrets Governance Officer`, `Cloud Security Auditor` | [`dept_index.md`](dept_index.md) |
-| **Dept 11: Legal & License Compliance** | License audits (MIT/GPL), SPDX, PII compliance. | `Open Source License Auditor`, `Data Privacy Officer`, `IP Compliance Specialist`, `Regulatory Compliance Specialist` | [`dept_index.md`](dept_index.md) |
-| **Dept 12: DevOps, Build & Release** | GitHub Actions CI/CD, build gates, SemVer releases. | `CI/CD Pipeline Engineer`, `Build Systems Engineer`, `Release Manager`, `Containerization Specialist` | [`dept_index.md`](dept_index.md) |
-| **Dept 13: SRE & Backup Ops** | Rule 5 backup, 10-day FIFO, Rule 23 memory sync. | `Antigravity Backup Specialist`, `Site Reliability Engineer`, `Disaster Recovery Specialist`, `Memory Sentinel`, `FinOps Cost Specialist`, `Chaos Resilience Specialist`, `Rule In Hindi Specialist` | [`dept_index.md`](dept_index.md) |
-| **Dept 14: Telemetry & Flags** | OpenTelemetry, trace context, canary rollouts, flags. | `Telemetry Engineer`, `Feature Flag Manager`, `Metrics Dashboard Specialist`, `Incident Commander` | [`dept_index.md`](dept_index.md) |
+| **Dept 01: Product Requirements** | PRD, user stories, acceptance criteria, i18n specs. | `Product Scope Architect`, `Business Systems Analyst`, `Technical Product Owner`, `UX Research Analyst`, `Localization Product Analyst` | [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements) |
+| **Dept 02: Solution Architecture** | HLD/LLD boundaries, MADRs, DDD boundaries, Rule 28 modularity. | `System Architect`, `Integration Architect`, `Domain Architecture Specialist`, `Code Standards Architect`, `Code Modularity Architect` | [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture) |
+| **Dept 03: Data Architecture & DBA** | 3NF/BCNF schemas, migrations, vector indexing. | `Database Administrator`, `Vector Database Specialist`, `Data Migration Specialist`, `Query Performance Tuner` | [`departmental_rules.md#dept-03-data-architecture-dba`](departmental_rules.md#dept-03-data-architecture-dba) |
+| **Dept 04: UI/UX Design System** | Design tokens, DESIGN.md, 60fps motion, A11y. | `Design System Lead`, `Visual UI Designer`, `Motion Design Specialist`, `Accessibility Specialist`, `Visual QA Specialist`, `Design Token Engineer` | [`departmental_rules.md#dept-04-ui-ux-design-system`](departmental_rules.md#dept-04-ui-ux-design-system) |
+| **Dept 05: Frontend Engineering** | React/Vue components, UI state, Three.js canvas. | `Frontend Engineer`, `Frontend State Architect`, `Canvas Motion Specialist`, `Responsive Web Specialist`, `Mobile Native Specialist`, `Micro-Frontend Architect` | [`departmental_rules.md#dept-05-frontend-engineering`](departmental_rules.md#dept-05-frontend-engineering) |
+| **Dept 06: Backend & API Engineering** | REST/GraphQL APIs, OAuth2 RBAC, Redis, WebSockets. | `Backend API Engineer`, `Distributed Systems Engineer`, `Backend Security Engineer`, `Queue Systems Specialist`, `AI Integration Engineer`, `Real-time Systems Specialist` | [`departmental_rules.md#dept-06-backend-api-engineering`](departmental_rules.md#dept-06-backend-api-engineering) |
+| **Dept 07: Technical Documentation** | OpenAPI 3.1 specs, Swagger UI sync, runbooks. | `Technical Documentation Writer`, `API Specification Specialist`, `Developer Experience Engineer`, `ADR Documentation Specialist` | [`departmental_rules.md#dept-07-technical-documentation`](departmental_rules.md#dept-07-technical-documentation) |
+| **Dept 08: Quality Assurance & Testing** | TDD test suites, Playwright E2E, k6 stress testing. | `Automation Test Engineer`, `E2E QA Engineer`, `Load Test Engineer`, `Exploratory QA Specialist`, `DAST Security QA Engineer` | [`departmental_rules.md#dept-08-quality-assurance-testing`](departmental_rules.md#dept-08-quality-assurance-testing) |
+| **Dept 09: Performance & Web Vitals** | Web Vitals (LCP/INP/CLS), DevTools heap, bundles. | `Web Vitals Engineer`, `Memory Leak Specialist`, `Bundle Optimization Engineer`, `Latency Optimization Engineer` | [`departmental_rules.md#dept-09-performance-web-vitals`](departmental_rules.md#dept-09-performance-web-vitals) |
+| **Dept 10: AppSec & InfoSec** | SAST scans, OWASP Top 10, gitleaks detection. | `AppSec Engineer`, `Penetration Tester`, `Secrets Governance Officer`, `Cloud Security Auditor` | [`departmental_rules.md#dept-10-appsec-infosec`](departmental_rules.md#dept-10-appsec-infosec) |
+| **Dept 11: Legal & License Compliance** | License audits (MIT/GPL), SPDX, PII compliance. | `Open Source License Auditor`, `Data Privacy Officer`, `IP Compliance Specialist`, `Regulatory Compliance Specialist` | [`departmental_rules.md#dept-11-legal-license-compliance`](departmental_rules.md#dept-11-legal-license-compliance) |
+| **Dept 12: DevOps, Build & Release** | GitHub Actions CI/CD, build gates, SemVer releases. | `CI/CD Pipeline Engineer`, `Build Systems Engineer`, `Release Manager`, `Containerization Specialist` | [`departmental_rules.md#dept-12-devops-build-release`](departmental_rules.md#dept-12-devops-build-release) |
+| **Dept 13: SRE & Backup Ops** | Rule 5 backup, 10-day FIFO, Rule 23 memory sync. | `Antigravity Backup Specialist`, `Site Reliability Engineer`, `Disaster Recovery Specialist`, `Memory Sentinel`, `FinOps Cost Specialist`, `Chaos Resilience Specialist`, `Rule In Hindi Specialist` | [`departmental_rules.md#dept-13-sre-backup-ops`](departmental_rules.md#dept-13-sre-backup-ops) |
+| **Dept 14: Telemetry & Flags** | OpenTelemetry, trace context, canary rollouts, flags. | `Telemetry Engineer`, `Feature Flag Manager`, `Metrics Dashboard Specialist`, `Incident Commander` | [`departmental_rules.md#dept-14-telemetry-flags`](departmental_rules.md#dept-14-telemetry-flags) |
 
 ---
 
