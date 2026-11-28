@@ -2,7 +2,7 @@
 
 > **Desktop Domain Skill Directory & Gap Routing Blueprint:**
 > - **Parent SSOT:** [`skill_commander.md`](skill_commander.md) | **Sibling Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
-> - **5-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md)
+> - **6-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md)
 > - **Routing & Depts:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
 > - **Architecture & Core:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md)
 > - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)

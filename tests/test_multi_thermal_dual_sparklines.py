@@ -30,7 +30,8 @@ _CTRL = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncW
 _HOT = {
     "state": "AI_EVALUATION", "cpu_percent": 99.0, "cpu_threshold": 15.0, "cpu_temp_c": 91.0,
     "disk_percent": 96.0, "disk_used_gb": 480.0, "disk_total_gb": 500.0, "disk_temp_c": 86.0,
-    "gpu_percent": 95.0, "gpu_temp_c": 89.0, "battery_percent": 12.0, "battery_plugged": False,
+    "gpu_percent": 95.0, "gpu_temp_c": 89.0, "igpu_percent": 42.0, "igpu_temp_c": 61.0,
+    "battery_percent": 12.0, "battery_plugged": False,
     "battery_temp_c": 68.0, "mobo_temp_c": 87.0, "ram_percent": 93.0, "ram_used_gb": 14.9, "ram_total_gb": 16.0,
     "net_rx_kbps": 90.0, "net_tx_kbps": 30.0, "net_total_kb": 120.0, "net_threshold": 50.0,
     "worker_count": 4, "memory_mb": 1024, "is_tree_busy": True, "audio_inhibit_enabled": True, "audio_active": True,
@@ -55,7 +56,7 @@ def _enter_app_patches(stack: ExitStack) -> None:
     sys_m = {
         "ram_percent": 40.0, "ram_used_gb": 6.4, "ram_total_gb": 16.0,
         "disk_percent": 50.0, "disk_used_gb": 250.0, "disk_total_gb": 500.0,
-        "gpu_percent": None, "gpu_temp_c": None, "cpu_temp_c": None,
+        "gpu_percent": None, "gpu_temp_c": None, "igpu_percent": None, "igpu_temp_c": None, "cpu_temp_c": None,
         "disk_temp_c": None, "battery_temp_c": None, "mobo_temp_c": None,
         "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
     }
@@ -77,6 +78,25 @@ def _make_app(w: int = 780, h: int = 520) -> UnifiedSentinelApp:
     app.withdraw(); app.attributes("-alpha", 0.0); app.geometry(f"{w}x{h}+-2500+-2500")
     app.update_idletasks(); app.update()
     return app
+
+
+def _assert_zero_tk_and_self_ast(case: unittest.TestCase) -> None:
+    """Verify zero tkinter in thermal backend/specs and Rule 28 AST/BOM budgets on this suite."""
+    for rel in ("core/thermal_sensors.py", "gui/components/telemetry_thermal_specs.py"):
+        tree = ast.parse((ROOT_DIR / rel).read_text(encoding="utf-8-sig"))
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                case.assertFalse(any("tkinter" in a.name for a in n.names), rel)
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                case.assertNotIn("tkinter", n.module, rel)
+    self_raw = (ROOT_DIR / "tests/test_multi_thermal_dual_sparklines.py").read_bytes()
+    case.assertTrue(self_raw.startswith(b"\xef\xbb\xbf")); case.assertLess(len(self_raw), 24576)
+    self_src = self_raw.decode("utf-8-sig"); case.assertLess(len(self_src.splitlines()), 400)
+    for n in ast.walk(ast.parse(self_src)):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            case.assertLessEqual((n.end_lineno or n.lineno) - n.lineno + 1, 50, n.name)
+            case.assertLessEqual(_ast_depth(n), 4, n.name)
+            case.assertLessEqual(len(n.args.args) + len(n.args.posonlyargs), 4, n.name)
 
 
 def _assert_header_fit(case: unittest.TestCase, tv: TelemetryView, cw: int) -> None:
@@ -129,8 +149,8 @@ class TestThermalSensorsCascade(unittest.TestCase):
         probe2 = ThermalProbe()
         probe2._wmi_unavailable = True
         with patch.dict(sys.modules, {"PyLibreHardwareMonitor": SimpleNamespace(Computer=lambda **_kw: _BadLoad())}), patch(
-            "core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True
-        ):
+            "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
+        ), patch("core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True):
             self.assertEqual(probe2.probe(), {k: None for k in THERMAL_KEYS})
 
     def test_wmi_ohm_acpi_psutil_cascade_and_error_caching(self) -> None:
@@ -166,8 +186,8 @@ class TestThermalSensorsCascade(unittest.TestCase):
 
         err_probe = ThermalProbe()
         with patch("builtins.__import__", side_effect=_deny), patch(
-            "core.thermal_sensors.psutil.sensors_temperatures", side_effect=PermissionError("denied"), create=True
-        ):
+            "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
+        ), patch("core.thermal_sensors.psutil.sensors_temperatures", side_effect=PermissionError("denied"), create=True):
             self.assertEqual(err_probe.probe(), {k: None for k in THERMAL_KEYS})
         self.assertTrue(err_probe._lhm_unavailable and err_probe._wmi_unavailable)
 
@@ -177,6 +197,8 @@ class TestThermalSensorsCascade(unittest.TestCase):
         probe._lhm_unavailable = True
         probe._wmi_unavailable = True
         with patch("core.thermal_sensors.time.monotonic", side_effect=lambda: clock[0]), patch(
+            "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
+        ), patch(
             "core.thermal_sensors.psutil.sensors_temperatures",
             side_effect=[{"coretemp": [SimpleNamespace(current=52.0)]}, {"coretemp": [SimpleNamespace(current=71.0)]}],
             create=True,
@@ -192,8 +214,8 @@ class TestThermalSensorsCascade(unittest.TestCase):
         neg._lhm_unavailable = True
         neg._wmi_unavailable = True
         with patch("core.thermal_sensors.time.monotonic", side_effect=lambda: clock[0]), patch(
-            "core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True
-        ) as neg_mock:
+            "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
+        ), patch("core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True) as neg_mock:
             self.assertIsNone(neg.probe()["cpu_temp_c"])
             clock[0] = 130.0
             neg.probe()
@@ -237,21 +259,7 @@ class TestDualThermalSpecsAndFormatting(unittest.TestCase):
             self.assertEqual(resolve_temp_status(val), exp, repr(val))
         for val, exp in ((None, (_S, "#1a202c")), (math.inf, (_S, "#1a202c")), (64.9, (_O, "#2e190d")), (84.9, (_O, "#2e190d")), (85.0, (_C, "#2e1216"))):
             self.assertEqual(resolve_thermal_trace_colors(val), exp, repr(val))
-        for rel in ("core/thermal_sensors.py", "gui/components/telemetry_thermal_specs.py"):
-            tree = ast.parse((ROOT_DIR / rel).read_text(encoding="utf-8-sig"))
-            for n in ast.walk(tree):
-                if isinstance(n, ast.Import):
-                    self.assertFalse(any("tkinter" in a.name for a in n.names), rel)
-                elif isinstance(n, ast.ImportFrom) and n.module:
-                    self.assertNotIn("tkinter", n.module, rel)
-        self_raw = (ROOT_DIR / "tests/test_multi_thermal_dual_sparklines.py").read_bytes()
-        self.assertTrue(self_raw.startswith(b"\xef\xbb\xbf")); self.assertLess(len(self_raw), 24576)
-        self_src = self_raw.decode("utf-8-sig"); self.assertLess(len(self_src.splitlines()), 400)
-        for n in ast.walk(ast.parse(self_src)):
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                self.assertLessEqual((n.end_lineno or n.lineno) - n.lineno + 1, 50, n.name)
-                self.assertLessEqual(_ast_depth(n), 4, n.name)
-                self.assertLessEqual(len(n.args.args) + len(n.args.posonlyargs), 4, n.name)
+        _assert_zero_tk_and_self_ast(self)
 
     def test_mobo_gpu_decoupling_and_dual_sample_clamping(self) -> None:
         self.assertEqual(format_mobo_card({"mobo_temp_c": None}), ("Board Temp: Unavailable", "N/A", _S, "🌡 --°C", _S, 0.0))
@@ -306,8 +314,9 @@ class TestDualCanvasSparklinesAndDualPillsUI(unittest.TestCase):
             self.assertEqual((tv.temp_pill_gpu.cget("text").strip(), tv.spark_gpu.line_color2), ("🌡 --°C", _S))
             for k in THERMAL_CARD_KEYS:
                 self.assertEqual((tuple(tv.telemetry_sparklines[k].buffer), tuple(tv.telemetry_sparklines[k].buffer2)), buf_snap[k], k)
-            for key in ("cpu_temp_c", "gpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c"):
+            for key in ("cpu_temp_c", "gpu_temp_c", "igpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c"):
                 self.assertIn(key, app._TV_SYNC_KEYS)
+            self.assertEqual(tv.temp_pill_igpu.cget("text").strip(), "🌡 61°C")
             app._last_telemetry_snapshot.update({"cpu_temp_c": 88.0, "mobo_temp_c": 72.0})
             app._handle_tick_event({"state": "AI_EVALUATION", "remaining": 200, "idle_sec": 30})
             self.assertEqual((tv.temp_pill_cpu.cget("text").strip(), tv.temp_pill_mobo.cget("text").strip()), ("🌡 88°C", "🌡 72°C"))

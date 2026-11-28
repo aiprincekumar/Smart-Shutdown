@@ -8,6 +8,7 @@
 > - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Skill Commander:** [`skill_commander.md`](skill_commander.md)
 > - **Git Commander:** [`git_commander.md`](git_commander.md)
+> - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md)
 > - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
 > - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
@@ -176,3 +177,9 @@ Refer to [`slash_commander.md`](slash_commander.md) for the central routing regi
 
 Universal Rules 3 & 4, Level 3A Skill Manager (`skill_manager`), exclusive `skill-scout`/`find-skills` discovery, mandatory `context7-mcp` usage, SAST checks, and Level 4 injection contracts are governed exclusively by [`skill_commander.md`](skill_commander.md).
 Route full-lifecycle SaaS stacks via [`saas_skills_blueprint.md`](saas_skills_blueprint.md) and desktop stacks via [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md).
+
+---
+
+## 🔌 12. MCP Server, Schema & Plugin Account Governance
+
+MCP server discovery (`<appDataDir>\mcp\<serverName>\<toolName>.json`), `call_mcp_tool` schema-first validation, `list_plugin_accounts` / `AGY_ACCOUNT` routing, `search_marketplace` discovery, and read-only `mcp_config.json` secret discipline are governed exclusively by [`mcp_commander.md`](mcp_commander.md).

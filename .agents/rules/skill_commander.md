@@ -1,9 +1,9 @@
 ﻿# Skill Commander Architecture & Level 3A Governance
 
 > **Universal Skill Governance SSOT (Level 3A, Rules 3 & 4, Anti-Skip Pillar B):**
-> - **Core & Hierarchy:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`slash_commander.md`](slash_commander.md)
+> - **6-Commander Peers:** [`slash_commander.md`](slash_commander.md) (`3B`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`)
+> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Blueprints & Depts:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
-> - **Nav & Specialists:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
 ---
@@ -39,13 +39,13 @@ flowchart TD
 ## 🔒 2. Exclusive Discovery Lock & 3-Tier Discovery Cascade
 
 ### 2.1 Exclusive Discovery Lock (Hard Mandate)
-Skill discovery and sourcing **MUST ONLY and EXCLUSIVELY** use the two pre-existing embedded discovery skills:
-1. **`skill-scout`** (`C:\Users\Atul Verma\.gemini\config\plugins\ecc-skills\skills\skill-scout\SKILL.md`): Audits local/marketplace sources (`search_marketplace`), executes GitHub fallback (`gh search repos`, `gh search code "name: <kw>" --filename SKILL.md`, `<= 3` targeted web queries), caps results at 10, and enforces **Step 4 vetting** (`SKILL.md` frontmatter/body audit, maintenance check, `Use existing` / `Fork or extend` / `Create fresh` options, zero in-place marketplace edits).
-2. **`find-skills`** (`C:\Users\Atul Verma\.gemini\config\skills\find-skills\SKILL.md`): Queries `npx skills find [query] [--owner <owner>]`, checks `skills.sh` leaderboard first, vets quality (**`1K+` installs**, caution `< 100`, official orgs like `vercel-labs`/`anthropics`/`microsoft`, **`>= 100` GitHub stars**), and installs vetted packages via `npx skills add <owner/repo@skill> -g -y` (`npx skills update`, `npx skills init`).
+Skill discovery and sourcing **MUST ONLY** use the two embedded discovery skills:
+1. **`skill-scout`** (`C:\Users\Atul Verma\.gemini\config\plugins\ecc-skills\skills\skill-scout\SKILL.md`): Audits local/marketplace (`search_marketplace`), runs GitHub fallback (`gh search repos`, `gh search code "name: <kw>" --filename SKILL.md`, `<= 3` web queries, cap 10), and enforces **Step 4 vetting** (frontmatter/body audit, maintenance, `Use existing` / `Fork or extend` / `Create fresh`, zero in-place marketplace edits).
+2. **`find-skills`** (`C:\Users\Atul Verma\.gemini\config\skills\find-skills\SKILL.md`): Queries `npx skills find [query] [--owner <owner>]`, checks `skills.sh` leaderboard, vets quality (**`1K+` installs**, caution `< 100`, official orgs `vercel-labs`/`anthropics`/`microsoft`, **`>= 100` stars**), and installs via `npx skills add <owner/repo@skill> -g -y`.
 
 **Explicit Prohibitions:**
-- **Ban Unauthorized Search:** Prohibit improvised discovery scripts, ad-hoc Python/PowerShell web scrapers, unvetted `curl`/`irm` installers, and arbitrary scraping outside `skill-scout` and `find-skills`.
-- **Ban Blind Disk Scans (Rules 0 & 21):** Prohibit `dir /s`, `Get-ChildItem -Recurse`, `find`, `grep -r`, and recursive `glob`. Map `skill-scout` Step 2 to [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) anchoring, targeted skill dir checks (`config/skills/`, `config/plugins/*/skills/`), and `search_marketplace`.
+- **Ban Unauthorized Search:** No improvised discovery scripts, web scrapers, or unvetted `curl`/`irm` installers outside `skill-scout` and `find-skills`.
+- **Ban Blind Disk Scans (Rules 0 & 21):** Prohibit `dir /s`, `Get-ChildItem -Recurse`, `find`, `grep -r`, and recursive `glob`. Map `skill-scout` Step 2 to [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md), `config/skills/`, `config/plugins/*/skills/`, and `search_marketplace`.
 
 ### 2.2 3-Tier Discovery Cascade
 
@@ -74,58 +74,59 @@ flowchart TD
 ## 🧩 3. Mandatory Foundational Skills & `context7-mcp` Directive
 
 ### 3.1 Non-Negotiable `context7-mcp` Mandate
-**`context7-mcp`** (`C:\Users\Atul Verma\.gemini\config\plugins\context7\skills\context7-mcp\SKILL.md`) is a **mandatory foundational skill** for **ALL** tasks involving libraries, frameworks, SDKs, API references, setup, or config. Zero stale training assumptions; follow Context7's pipeline strictly:
-1. **`resolve-library-id`:** Supply `libraryName` + `query`; pick official match, high benchmark score, and exact version (e.g., React 19).
-2. **`query-docs`:** Fetch live docs with **one focused concept per call** (split unrelated topics).
-3. **`query-code`:** Inspect source (`grep`/`definition`/`read`, max 6 calls) for exact signatures, defaults, options, or errors; cite file and line.
+**`context7-mcp`** (`C:\Users\Atul Verma\.gemini\config\plugins\context7\skills\context7-mcp\SKILL.md`) is **mandatory** for **ALL** library, framework, SDK, API, setup, or config tasks (zero stale assumptions):
+1. **`resolve-library-id`:** Pass `libraryName` + `query`; pick official match, high score, and exact version.
+2. **`query-docs`:** Fetch live docs with **one focused concept per call**.
+3. **`query-code`:** Inspect source (`grep`/`definition`/`read`, max 6 calls) for signatures, defaults, or errors; cite file/line.
+4. **MCP Transport Boundary:** `context7_context7` schema reads (`<appDataDir>\mcp\`), `call_mcp_tool` rules, plugin accounts, and read-only `mcp_config.json` auth governance belong to [`mcp_commander.md`](mcp_commander.md).
 
 ### 3.2 Verified Core Agent Harness & Foundational Skills
 Root `C:\Users\Atul Verma\.gemini\`: `config\skills\<name>\SKILL.md` (`config/skills`) or `config\plugins\<plugin>\skills\<name>\SKILL.md` (`plugins/<plugin>`):
 
 | Plane | Skill Name | Verified Scope | Core Harness Responsibility |
 | :--- | :--- | :--- | :--- |
-| **Discovery** | `using-agent-skills` | `config/skills` | Phase-driven skill routing meta-skill & core behaviors |
-| **Discovery** | `skill-scout` | `plugins/ecc-skills` | Exclusive local, marketplace & GitHub search + Step 4 vetting |
-| **Discovery** | `find-skills` | `config/skills` | Exclusive `npx skills` & `skills.sh` search/install |
-| **Docs/SDK** | `context7-mcp` | `plugins/context7` | **Mandatory** live library, framework & SDK docs/source lookup |
+| **Discovery** | `using-agent-skills` | `config/skills` | Phase-driven skill router & core behaviors |
+| **Discovery** | `skill-scout` | `plugins/ecc-skills` | Local/marketplace/GitHub search + Step 4 vetting |
+| **Discovery** | `find-skills` | `config/skills` | `npx skills` & `skills.sh` search/install |
+| **Docs/SDK** | `context7-mcp` | `plugins/context7` | **Mandatory** live library/SDK docs & source lookup |
 | **Docs/SDK** | `documentation-lookup` | `plugins/ecc-skills` | Framework/API reference lookup via Context7 MCP |
-| **Docs/SDK** | `source-driven-development` | `config/skills` | Ground implementation in live official docs & source |
-| **Governance** | `memory-sync-sentinel` | `config/skills` | Rule 23 real-time `memory.md` Sec 0 sync & handoffs |
-| **Governance** | `phase-prompt-architect` | `config/skills` | Rule 22 / Level 3C `temp_prompt/` planning & pruning |
-| **Governance** | `skill-stocktake` | `plugins/ecc-skills` | Quick/Full quality & duplicate audit (`Keep`/`Merge`/`Retire`) |
-| **Governance** | `skill-comply` | `plugins/ecc-skills` | Automated 3-tier strictness behavioral compliance tests |
-| **Governance** | `rules-distill` | `plugins/ecc-skills` | Extract cross-skill principles (`2+` skills) post-approval |
-| **Audit** | `repo-scan` | `plugins/ecc-skills` | Pinned bootstrap pointer for cross-stack asset audits |
-| **Orchestrate** | `team-agent-orchestration` | `plugins/ecc-skills` | Multi-agent roles, handoffs & parallel delegation |
-| **Orchestrate** | `parallel-execution-optimizer` | `plugins/ecc-skills` | Parallel subagent scheduling & critical-path tuning |
-| **Orchestrate** | `continuous-agent-loop` | `plugins/ecc-skills` | Eval-gated autonomous loops & failure recovery |
-| **QA/Sec** | `test-driven-development` | `config/skills` | Red-Green-Refactor TDD test-first discipline |
-| **QA/Sec** | `verification-loop` | `plugins/ecc-skills` | Anti-Skip Pillar D verification gates & `exit 0` proofs |
-| **QA/Sec** | `security-review` | `plugins/ecc-skills` | Auth, input, secrets, SQLi, upload & API checklist |
-| **QA/Sec** | `security-and-hardening` | `config/skills` | OWASP mitigation, validation & least-privilege hardening |
+| **Docs/SDK** | `source-driven-development` | `config/skills` | Ground code in live official docs & source |
+| **Governance** | `memory-sync-sentinel` | `config/skills` | Rule 23 real-time `memory.md` Sec 0 sync |
+| **Governance** | `phase-prompt-architect` | `config/skills` | Rule 22 / Level 3C `temp_prompt/` planning |
+| **Governance** | `skill-stocktake` | `plugins/ecc-skills` | Quality & duplicate audit (`Keep`/`Merge`/`Retire`) |
+| **Governance** | `skill-comply` | `plugins/ecc-skills` | Automated 3-tier behavioral compliance tests |
+| **Governance** | `rules-distill` | `plugins/ecc-skills` | Distill cross-skill principles (`2+` skills) |
+| **Audit** | `repo-scan` | `plugins/ecc-skills` | Pinned cross-stack asset audit bootstrap |
+| **Orchestrate** | `team-agent-orchestration` | `plugins/ecc-skills` | Multi-agent roles, handoffs & parallel dispatch |
+| **Orchestrate** | `parallel-execution-optimizer` | `plugins/ecc-skills` | Parallel scheduling & critical-path tuning |
+| **Orchestrate** | `continuous-agent-loop` | `plugins/ecc-skills` | Eval-gated autonomous loops & recovery |
+| **QA/Sec** | `test-driven-development` | `config/skills` | Red-Green-Refactor TDD discipline |
+| **QA/Sec** | `verification-loop` | `plugins/ecc-skills` | Anti-Skip Pillar D gates & `exit 0` proofs |
+| **QA/Sec** | `security-review` | `plugins/ecc-skills` | Auth, input, secrets, SQLi & API checklist |
+| **QA/Sec** | `security-and-hardening` | `config/skills` | OWASP mitigation & least-privilege hardening |
 
 ---
 
 ## 🗄️ 4. Central 3-Tier Registry, Rule 4 Guard & Security Gate
 
 ### 4.1 3-Tier Registry Precedence & Compact Schema
-1. **Project-Local (`<workspace>/.gemini/skills/`):** Highest priority; workspace skills and local overrides.
-2. **User Global (`C:\Users\Atul Verma\.gemini\config\skills\` & `C:\Users\Atul Verma\.gemini\config\plugins\*\skills\`):** Medium priority; shared user skills and plugin packs (`ecc-skills`, `agent-skills`, `context7`).
-3. **Built-in System (`C:\Users\Atul Verma\.gemini\antigravity\builtin\skills\`):** Base fallback runtime capabilities (`agy-customizations`, `run-workflow`, `swarm_pane`, `swarm_monitor`).
+1. **Project-Local (`<workspace>/.gemini/skills/`):** Highest priority; workspace overrides.
+2. **User Global (`config/skills/` & `config/plugins/*/skills/` under `C:\Users\Atul Verma\.gemini\`):** Shared user skills and plugins (`ecc-skills`, `agent-skills`, `context7`).
+3. **Built-in (`C:\Users\Atul Verma\.gemini\antigravity\builtin\skills\`):** Base runtime fallbacks (`agy-customizations`, `run-workflow`, `swarm_pane`, `swarm_monitor`).
 
 ```json
-{"registryVersion":"1.1.0","skills":{"context7-mcp":{"name":"context7-mcp","version":"1.0.0","scope":"global-plugin","path":"config/plugins/context7/skills/context7-mcp/SKILL.md","verified":true},"skill-scout":{"name":"skill-scout","version":"1.2.0","scope":"global-plugin","path":"config/plugins/ecc-skills/skills/skill-scout/SKILL.md","verified":true},"find-skills":{"name":"find-skills","version":"1.0.0","scope":"global","path":"config/skills/find-skills/SKILL.md","verified":true}}}
+{"registryVersion":"1.1.0","skills":{"context7-mcp":{"scope":"global-plugin","path":"config/plugins/context7/skills/context7-mcp/SKILL.md","verified":true},"skill-scout":{"scope":"global-plugin","path":"config/plugins/ecc-skills/skills/skill-scout/SKILL.md","verified":true},"find-skills":{"scope":"global","path":"config/skills/find-skills/SKILL.md","verified":true}}}
 ```
 
 ### 4.2 Rule 4 Zero-Duplicate Creation Guard
-Before creating any new skill (`npx skills init` or writing `SKILL.md`), Level 3A **MUST** check **both** `config/skills/` **and** `config/plugins/*/skills/` (plus `.gemini/skills/` and `builtin/skills/`) via `skill-scout` Step 2 and `skill-stocktake`:
-- **Equivalent Exists:** Reject creation, log match in `duplicateCheck`, and allocate existing skill.
-- **Partial Match Exists:** Extend/fork safely into `<workspace>/.gemini/skills/` (never edit installed plugin originals in place) or obtain Manager/User approval pre-creation.
+Before creating any skill (`npx skills init` / `SKILL.md`), Level 3A **MUST** check `config/skills/`, `config/plugins/*/skills/`, `.gemini/skills/`, and `builtin/skills/` via `skill-scout` Step 2 and `skill-stocktake`:
+- **Equivalent Exists:** Reject creation, log in `duplicateCheck`, and reuse existing skill.
+- **Partial Match Exists:** Fork into `<workspace>/.gemini/skills/` (never edit plugin originals) or seek Manager/User approval.
 
 ### 4.3 SAST Security Gate, SemVer & Rollback Governance
-- **SAST & Security Gate:** Audit `SKILL.md` and bundled files (`scripts/`, `resources/`, `references/`) pre-adoption: (1) reject unexpected shell execution (`curl | bash`, `iex`, encoded PowerShell) or unpinned downloads; (2) enforce zero hardcoded secrets/tokens (`gitleaks` per [`git_commander.md`](git_commander.md)) or unauthorized telemetry; (3) enforce least-privilege workspace bounds (Rule 0) and `security-review` / `security-and-hardening`; fail closed on anomalies.
-- **SemVer & Lifecycle:** Track `MAJOR.MINOR.PATCH` in `SKILL.md`; breaking changes mandate a `MAJOR` bump + Manager review. Run `skill-stocktake` and `skill-comply` periodically.
-- **Rollback Protocol:** On regression, Manager unloads the faulty skill, restores the verified snapshot from Antigravity Backup (`Manual_Backup/` or `Daily_Backup/`, Rule 5), logs a 7-column Diagnostic Matrix row to `project_feature_memory.md` (Rule 20) + `changes_log/` (Rule 6), and alerts CEO.
+- **SAST Gate:** Audit `SKILL.md` and `scripts/`/`resources/`/`references/`: reject unexpected shell (`curl | bash`, `iex`, encoded PowerShell) or unpinned downloads; enforce zero secrets (`gitleaks` via [`git_commander.md`](git_commander.md)); enforce least privilege (Rule 0) + `security-review`; fail closed.
+- **SemVer & Lifecycle:** Track `MAJOR.MINOR.PATCH` in `SKILL.md` (`MAJOR` needs Manager review); run `skill-stocktake`/`skill-comply`.
+- **Rollback:** Unload faulty skill, restore Rule 5 backup (`Manual_Backup/`/`Daily_Backup/`), log Rule 20 7-col row + Rule 6 `changes_log/`, and alert CEO.
 
 ---
 
@@ -149,17 +150,7 @@ After `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`), Level 2 Manager injects alloca
 ### 5.3 Level 3A `Skill Allocation Report` JSON Contract
 
 ```json
-{
-  "taskId": "TASK-EXAMPLE-001",
-  "specialist": "LEVEL_3A_SKILL_MANAGER",
-  "status": "SKILL_MANAGER_COMPLETED",
-  "duplicateCheck": {"checkedDirs": ["config/skills/", "config/plugins/*/skills/", ".gemini/skills/"], "duplicatesFound": false, "reusedExisting": ["context7-mcp", "security-review"]},
-  "mandatoryFoundationalSkills": ["context7-mcp", "using-agent-skills", "verification-loop"],
-  "allocatedSkills": [
-    {"name": "context7-mcp", "scope": "global-plugin", "path": "C:\\Users\\Atul Verma\\.gemini\\config\\plugins\\context7\\skills\\context7-mcp\\SKILL.md", "modelTier": "flash", "sastVerified": true}
-  ],
-  "discoveryAudit": {"toolsUsed": ["skill-scout", "find-skills"], "unauthorizedScansUsed": false, "externalInstalls": []}
-}
+{"taskId":"TASK-EXAMPLE-001","specialist":"LEVEL_3A_SKILL_MANAGER","status":"SKILL_MANAGER_COMPLETED","duplicateCheck":{"checkedDirs":["config/skills/","config/plugins/*/skills/",".gemini/skills/"],"duplicatesFound":false,"reusedExisting":["context7-mcp","security-review"]},"mandatoryFoundationalSkills":["context7-mcp","using-agent-skills","verification-loop"],"allocatedSkills":[{"name":"context7-mcp","scope":"global-plugin","path":"C:\\Users\\Atul Verma\\.gemini\\config\\plugins\\context7\\skills\\context7-mcp\\SKILL.md","modelTier":"flash","sastVerified":true}],"discoveryAudit":{"toolsUsed":["skill-scout","find-skills"],"unauthorizedScansUsed":false,"externalInstalls":[]}}
 ```
 
 ### 5.4 Domain Blueprint Router

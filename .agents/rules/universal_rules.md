@@ -1,7 +1,7 @@
 ﻿# Universal Engineering & Development Rules Index
 
-> **Canonical 13-Document Active Rules Architecture:**
-> This top-level pointer directs agents to the 13 modular active rule documents (14 top-level files + 8 global-only archive blueprints = 22 total) governing the entire Antigravity ecosystem:
+> **Canonical 14-Document Active Rules Architecture:**
+> This top-level pointer directs agents to the 14 modular active rule documents (15 top-level files + 8 global-only archive blueprints = 23 total) governing the entire Antigravity ecosystem:
 >
 > - **Master Navigator:** [`master_rules_navigator.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/master_rules_navigator.md) (Enterprise navigation & 68-role roster)
 > - **Foundation Core Rules:** [`foundation_core.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/foundation_core.md) (Supreme CEO, Zero-Scan, 4-Level Hierarchy, Rules 27 & 28)
@@ -14,6 +14,7 @@
 > - **Slash Commander Architecture:** [`slash_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/slash_commander.md) (SSOT for all 10 slash commands, /grill-me lifecycle & Rule 24)
 > - **Skill Commander Architecture:** [`skill_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/skill_commander.md) (Tier-1 SSOT for Level 3A Skill Manager, Rules 3 & 4, Pillar B & `context7-mcp`)
 > - **Git Commander Architecture:** [`git_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/git_commander.md) (Tier-1 SSOT for Rules 15 & 16, Autonomous Push Engine, pre-push `gitleaks`, Branching & `git-cliff`)
+> - **MCP Commander Architecture:** [`mcp_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/mcp_commander.md) (Tier-1 SSOT for MCP servers, schema discovery, plugin accounts & read-only `mcp_config.json`)
 > - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/saas_skills_blueprint.md) (9-phase Idea-to-Production SaaS skill directory & gap routing)
 > - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/desktop_skills_blueprint.md) (8-phase Windows/macOS/cross-platform desktop skill directory & guardrails)
 > - **Archived Domain Skill Blueprints (8, Global-Only):** [`planning_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/planning_skills_blueprint.md) | [`research_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/research_skills_blueprint.md) | [`marketing_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/marketing_skills_blueprint.md) | [`advertising_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/advertising_skills_blueprint.md) | [`security_compliance_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/security_compliance_blueprint.md) | [`devops_infra_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/devops_infra_blueprint.md) | [`qa_testing_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/qa_testing_blueprint.md) | [`data_ai_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/data_ai_blueprint.md)

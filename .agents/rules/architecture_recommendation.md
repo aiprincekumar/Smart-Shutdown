@@ -8,6 +8,7 @@
 > - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Skill Commander:** [`skill_commander.md`](skill_commander.md)
 > - **Git Commander:** [`git_commander.md`](git_commander.md)
+> - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md)
 > - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
 > - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
@@ -184,4 +185,4 @@ All generated prompts and phase decks must uphold:
 2. **Parallel Decision Gate:** Simultaneous 4-specialist dispatch, barrier wait, and L4 lockout until certified.
 3. **Exclusive L4 Execution & QA:** Code edits by L4 only; independent L4 QA signoff (`exit 0`).
 4. **Rule 15 & 16 Git Engine:** Governed by Tier-1 SSOT [`git_commander.md`](git_commander.md) (autonomous local commits, `git ls-remote` upstream pre-check, online push thresholds, `gitleaks` & 3-pt proof).
-5. **Architectural Separation:** `memory.md` (State), [`prompt_commander.md`](prompt_commander.md) (Prompts), [`code_commander.md`](code_commander.md) (Modularity), [`slash_commander.md`](slash_commander.md) (Slash Cmds), [`skill_commander.md`](skill_commander.md) (Skills/Blueprints), [`git_commander.md`](git_commander.md) (VCS/Git), `architecture_recommendation.md` (Topology).
+5. **Architectural Separation (6-Commander Suite):** `memory.md` (State), [`prompt_commander.md`](prompt_commander.md) (Prompts), [`code_commander.md`](code_commander.md) (Modularity), [`slash_commander.md`](slash_commander.md) (Slash Cmds), [`skill_commander.md`](skill_commander.md) (Skills/Blueprints), [`git_commander.md`](git_commander.md) (VCS/Git), [`mcp_commander.md`](mcp_commander.md) (MCP/Plugins/Accounts), `architecture_recommendation.md` (Topology).

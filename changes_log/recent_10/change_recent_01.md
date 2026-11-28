@@ -1,14 +1,15 @@
-﻿# Change Entry: CHG-20261128-007
-- **Change ID:** CHG-20261128-007
-- **Timestamp:** 2026-11-28 23:00:00
+﻿# Change Entry: CHG-20261128-008
+- **Change ID:** CHG-20261128-008
+- **Timestamp:** 2026-11-29 00:15:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-THERMAL-LIVE-READINGS-001
-- **Authorization Token:** AUTH-MGR-20261128-THERMAL-LIVE-P3QA-FINAL / AUTH-MGR-20261128-THERMAL-LIVE-P4REL
+- **Task ID:** TASK-THERMAL-UV-PDH-FALLBACK-001
+- **Authorization Token:** AUTH-MGR-20261128-THERMAL-UV-PDH-REL
 - **Target Files:**
-  - `requirements.txt` (`18` L), `core/windows_thermal_fallback.py` (`147` L), `core/thermal_tier_readers.py` (`110` L), `core/thermal_sensors.py` (`116` L)
-  - `tests/test_windows_thermal_fallback.py` (`345` L), `scripts/check-rules-health.js` (`225` L), `.agents/rules/*` (`14/14` canonical parity)
-  - `memory.md` (`S.No 034`, `< 20,480` B), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Implemented `TASK-THERMAL-LIVE-READINGS-001`: enabled `PyLibreHardwareMonitor>=0.2.0` & `wmi>=1.5.1` in `requirements.txt`, extracted `core/windows_thermal_fallback.py` & `core/thermal_tier_readers.py`, compacted `core/thermal_sensors.py`, added non-admin Windows PDH thermal zone fallback, COM `wmi_com_scope()`, `can_init_pylhm_computer()`, and `sanitize_pylhm_atexit()` ZLibNative crash guard, authored `tests/test_windows_thermal_fallback.py`, synced `scripts/check-rules-health.js` & `.agents/rules/` (`14/14` parity), and updated `memory.md` (`S.No 034`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`.
+  - `core/thermal_sensors.py` (`129` L), `core/windows_thermal_fallback.py` (`149` L)
+  - `tests/test_windows_thermal_fallback.py` (`375` L), `tests/test_multi_thermal_dual_sparklines.py` (`338` L)
+  - `.agents/rules/*` (`15/15` canonical parity incl. `mcp_commander.md`)
+  - `memory.md` (`S.No 035`, `< 20,480` B), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Executed `TASK-THERMAL-UV-PDH-FALLBACK-001`: decoupled `_query_pdh()` from `wmi` import in `core/thermal_sensors.py` (`129` L, `_merge_thermal_src()`), added `gc.collect()` before `CoUninitialize()` in `wmi_com_scope()` (`core/windows_thermal_fallback.py` `149` L), updated `tests/test_windows_thermal_fallback.py` (`375` L) & `tests/test_multi_thermal_dual_sparklines.py` (`338` L), synced `.agents/rules/*` (`15/15` incl. `mcp_commander.md`) via `check-rules-health.js --fix`, restarted stale daemon `PID 3988` -> live `PID 9064` (`smart_shutdown.py --gui`), updated `memory.md` (`S.No 035`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`, and executed isolated `GIT_INDEX_FILE` local micro-commit.
 - **Verification & Certification:**
-  - `.venv` `pytest`: telemetry **27/27 PASSED**, fallback/system **16/16 PASSED** (`exit code 0`) | live `29.9°C` / `'🌡 30°C'`
-  - `npm run rules:check`: **14/14 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks | Live Daemon: `PID 14060` active
+  - QA (`3e94b9ff`) functional, dual-interpreter E2E (`uv` + `.venv`), `gitleaks`, & Rule 28 AST checks PASS
+  - `npm run rules:check`: **15/15 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks | Live Daemon: `PID 9064` active

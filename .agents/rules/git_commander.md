@@ -1,7 +1,7 @@
 ﻿# Git Commander Architecture & VCS Governance (Rules 15 & 16)
 
 > **Universal Version Control & Release SSOT (Rules 15 & 16):**
-> - **5-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash Commander** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code Commander** [`code_commander.md`](code_commander.md) (`3D`)
+> - **6-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash Commander** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code Commander** [`code_commander.md`](code_commander.md) (`3D`) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) (`MCP`)
 > - **Core & Operations:** [`foundation_core.md`](foundation_core.md) | [`special_operations_guide.md`](special_operations_guide.md) | [`architecture_recommendation.md`](architecture_recommendation.md)
 > - **Navigation & Depts:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
@@ -19,6 +19,7 @@
 - **Mandatory Two-Step Global-to-Project Sync Contract (Rules 18 & 27):**
   1. **Step 1 (Canonical Upstream First):** Author, validate, commit locally, and push universal rule modifications to `antigravity-universal-rules` (`origin/main`) under Rule 15 governance before propagating downstream.
   2. **Step 2 (Project Mirror & Parity Check):** Mirror active project-facing rules into downstream `<project>/.agents/rules/` (excluding global-only `archive/skill_archive/` blueprints), verify **100% bit-for-bit MD5 parity**, and pass `npm run rules:check` (`task rules:check` or `node scripts/check-rules-health.js --fix`).
+- **GitHub MCP vs Git CLI Boundary:** Remote GitHub API ops (`github` / `github_github` MCP issues, PRs, reviews, code search) route via [`mcp_commander.md`](mcp_commander.md); local Git CLI, `gitleaks`, and Rules 15–16 remain here.
 
 ---
 

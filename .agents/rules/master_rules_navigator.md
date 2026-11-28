@@ -1,42 +1,42 @@
 ﻿# Enterprise Architecture & Master Rules Navigator
 
 > **Universal System Navigation Anchor:**
-> - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Global ecosystem state & machine topology)
-> - **Architecture Recommendation:** [`architecture_recommendation.md`](architecture_recommendation.md) (4-Level Command Hierarchy & Skill Architecture)
-> - **Prompt Commander:** [`prompt_commander.md`](prompt_commander.md) (Level 3C Prompt Commander Specialist & Rule 22)
-> - **Code Commander:** [`code_commander.md`](code_commander.md) (Level 3D Code Commander Specialist & Rule 28)
-> - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
-> - **Skill Commander:** [`skill_commander.md`](skill_commander.md) (Level 3A discovery, Rules 3 & 4, `context7-mcp`)
-> - **Git Commander:** [`git_commander.md`](git_commander.md) (Rules 15 & 16 VCS, Push Engine, `gitleaks` & `git-cliff` SSOT)
-> - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) (9-phase SaaS lifecycle skills)
-> - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) (8-phase desktop lifecycle skills)
-> - **Foundation Core:** [`foundation_core.md`](foundation_core.md) (Constitutional rules & CEO Zero-Code Hard Lock)
-> - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md) (SRE backup, changes log & security)
-> - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) (14 Enterprise Departments dynamic router)
-> - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md) (Consolidated Dept 01–14 rules, thresholds & gates)
-> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (Active 13-document rules index pointer)
-> - **Primary Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
+> - **Active Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Ecosystem state & topology)
+> - **Architecture:** [`architecture_recommendation.md`](architecture_recommendation.md) (4-Level Hierarchy)
+> - **Prompt Commander:** [`prompt_commander.md`](prompt_commander.md) (Level 3C, Rule 22)
+> - **Code Commander:** [`code_commander.md`](code_commander.md) (Level 3D, Rule 28)
+> - **Slash Commander:** [`slash_commander.md`](slash_commander.md) (10 cmds, Rule 24)
+> - **Skill Commander:** [`skill_commander.md`](skill_commander.md) (Level 3A, Rules 3–4, `context7-mcp`)
+> - **Git Commander:** [`git_commander.md`](git_commander.md) (Rules 15–16, `gitleaks`, `git-cliff`)
+> - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md) (MCP servers, schemas, plugin accounts)
+> - **SaaS Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) (9-phase SaaS skills)
+> - **Desktop Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) (8-phase desktop skills)
+> - **Foundation Core:** [`foundation_core.md`](foundation_core.md) (CEO Zero-Code Lock & governance)
+> - **Special Ops:** [`special_operations_guide.md`](special_operations_guide.md) (SRE backup, logs, BOM)
+> - **Dynamic Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) (14-dept skill router)
+> - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md) (Dept 01–14 thresholds & gates)
+> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (Active 14-document index, 23 files)
+> - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
 ---
 
 ## 🧭 1. Enterprise Departmental Architecture Overview
 
-The Antigravity development ecosystem operates on an autonomous, modular enterprise architecture governed by the **4-Level Command Hierarchy** codified in [`architecture_recommendation.md`](architecture_recommendation.md):
-- **Level 1: CEO (Supreme Orchestrator):** Sole user interface; strategic planning and delegation exclusively to Level 2 Manager (Zero-Code Hard Lock).
-- **Level 2: Manager (Parallel Sub-Agent Commander):** Tactical commander; enforces Level 2 Zero-Code Hard Lock, coordinates Specialist Decision Gate (Zero-Skip Level 3), and delegates code execution exclusively to Level 4 Sub Agents.
-- **Level 3: Specialized Advisory Agents:** `Skill Manager` ([`skill_commander.md`](skill_commander.md); Rules 3 & 4), `Slash Commander Specialist` ([`slash_commander.md`](slash_commander.md); Rule 24), `Prompt Commander Specialist` ([`prompt_commander.md`](prompt_commander.md); Rule 22), and `Code Commander Specialist` ([`code_commander.md`](code_commander.md); Rule 28). Mandatory advisory gate across all 4 specialists; cannot be bypassed.
-- **Level 4: Execution Sub Agents:** Exclusive codebase mutation authority; departmental specialists executing tasks across 14 divisions ([`departmental_rules.md`](departmental_rules.md)). Level 1/2 direct edits are strictly prohibited. Mandatory independent QA verification.
-- **Background Operational Role: Sub Manager (Monitor):** Passive monitor detecting task hangs, stalled processes, and port lockups.
-- **Enforceable Specialist Decision Gate:** Governed by 10-state machine (`.agents/state/decision_gate_state.json`) and verified via `npm run test:decision-gate`.
+Antigravity runs on the **4-Level Command Hierarchy** ([`architecture_recommendation.md`](architecture_recommendation.md)) and **6-Commander Tier-1 SSOT Suite**:
+- **Level 1 (CEO):** Sole user interface; strategy & delegation to Level 2 Manager (Zero-Code Hard Lock).
+- **Level 2 (Manager):** Tactical commander; enforces Zero-Code Hard Lock, Specialist Decision Gate (Zero-Skip Level 3), and delegates execution exclusively to Level 4 Sub Agents.
+- **Level 3 (Specialists):** `Skill Manager` ([`skill_commander.md`](skill_commander.md); Rules 3–4), `Slash Commander Specialist` ([`slash_commander.md`](slash_commander.md); Rule 24), `Prompt Commander Specialist` ([`prompt_commander.md`](prompt_commander.md); Rule 22), and `Code Commander Specialist` ([`code_commander.md`](code_commander.md); Rule 28), paired with `Git` ([`git_commander.md`](git_commander.md)) & `MCP` ([`mcp_commander.md`](mcp_commander.md)) SSOTs. Mandatory gate; cannot be bypassed.
+- **Level 4 (Execution Sub Agents):** Sole code mutation authority across 14 depts ([`departmental_rules.md`](departmental_rules.md)); requires independent QA signoff. Level 1/2 edits prohibited.
+- **Sub Manager (Monitor):** Passive monitor detecting hangs, stalled tasks, and port lockups.
+- **Decision Gate:** 10-state machine (`.agents/state/decision_gate_state.json`), verified via `npm run test:decision-gate`.
 
 ---
 
 ## ⚖️ 2. Rule Precedence Hierarchy & Operating Boundary
 
-Operational boundaries between Global Universal Rules and Project-Level Rules are governed by the Two-Tier Precedence Matrix in [`foundation_core.md`](foundation_core.md):
-- **Tier 1: Constitutional Governance (Universal Rules ALWAYS WIN):** CEO model & subagent delegation (Rule 1), Level 3 Specialist Gate (Zero-Skip Level 3), Level 4 Subagents (Zero-Code for Level 1/2), Independent QA Gate, Zero-Scan memory anchoring (Rule 0/21), Developer profile Atul Verma & Autonomous Git Engine ([`git_commander.md`](git_commander.md); Rules 15 & 16), zero secrets & SAST (Rule 10/12), 10-day FIFO backup & Rule In Hindi (Rule 5), 5-Tier Changes Log (Rule 6), `npm run rules:check` (Rule 27), and Rule 24 ([`slash_commander.md`](slash_commander.md)).
-- **Tier 2: Technical Overrides (Project-Level Rules WIN):** Tech stack (React/Vue), design tokens (`DESIGN.md`), and business schema.
-- **Conflict Resolution:** Universal Rules prevail in governance and security. Project rules govern implementation choices within Tier 1 safety limits.
+Governed by the Two-Tier Precedence Matrix in [`foundation_core.md`](foundation_core.md):
+- **Tier 1 (Universal Rules ALWAYS WIN):** CEO/Manager Zero-Code delegation (Rule 1), Zero-Skip Level 3 Gate, Level 4 execution + QA Gate, Zero-Scan [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) anchoring (Rule 0/21), Atul Verma & Git Engine ([`git_commander.md`](git_commander.md); Rules 15–16), MCP/plugin SSOT ([`mcp_commander.md`](mcp_commander.md)), zero secrets/SAST (Rule 10/12), 10-day FIFO backup & Rule In Hindi (Rule 5), 5-Tier Changes Log (Rule 6), `npm run rules:check` (Rule 27), and Rule 24 ([`slash_commander.md`](slash_commander.md)).
+- **Tier 2 (Project-Level Rules WIN):** Tech stack (React/Vue), `DESIGN.md` tokens, and business schema within Tier 1 limits.
 
 ---
 
@@ -54,6 +54,7 @@ Operational boundaries between Global Universal Rules and Project-Level Rules ar
 | **Prompt Cmdr** | **Prompt Commander SSOT** | Level 3C `temp_prompt/` & Strategy A/B/C (Rule 22) | `pro` | [`prompt_commander.md`](prompt_commander.md) |
 | **Code Cmdr** | **Code Commander SSOT** | Level 3D Rule 28 thresholds & feature slices | `pro` | [`code_commander.md`](code_commander.md) |
 | **Git Cmdr** | **Git Commander SSOT** | Rules 15 & 16, push engine, `gitleaks` & `git-cliff` | `flash_lite` | [`git_commander.md`](git_commander.md) |
+| **MCP Cmdr** | **MCP Commander SSOT** | MCP servers, schema lookup, plugin accounts & config guard | `flash` | [`mcp_commander.md`](mcp_commander.md) |
 | **SaaS Skills** | **SaaS Skills Blueprint** | 9-phase SaaS lifecycle skills & gap routing | `flash` | [`saas_skills_blueprint.md`](saas_skills_blueprint.md) |
 | **Desktop Skills** | **Desktop Skills Blueprint** | 8-phase desktop skills, UIA E2E & native guards | `flash` | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) |
 | **Dept 01** | **Product Requirements** | PRD authoring, user stories, specs | `flash` | [Dept 01](departmental_rules.md#dept-01-product-requirements) |
@@ -117,14 +118,14 @@ Antigravity operates a specialized 68-role enterprise division across 14 departm
 
 ## 🛡️ 7. Universal Compliance Checklist for All Agents
 
-Every subagent must verify and certify the following 7 requirements before completing any task:
-- [ ] **Memory Anchoring:** Continuous synchronization with [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Rule 23).
-- [ ] **Zero-Scan Compliance:** Zero blind recursive workspace scans (`dir /s`, `find`) (Rule 0 / 21).
+Verify all 7 items before task completion:
+- [ ] **Memory Anchoring:** Continuous sync with [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Rule 23).
+- [ ] **Zero-Scan Compliance:** Zero-scan rule: zero blind recursive scans (`dir /s`, `find`) (Rule 0 / 21).
 - [ ] **Dynamic Skill Adherence:** Full compliance with assigned departmental skill bindings.
-- [ ] **Quality Gate Certification:** Build (`npm run build`) and test suites (`npm test`) passed with zero errors (Rule 12/08).
-- [ ] **Security Audit:** Zero hardcoded credentials, API keys, or injection vulnerabilities (Rule 10).
-- [ ] **Changes Log Audit Entry:** Standardized audit record logged in `changes_log/` across all 5 tiers (Rule 6).
-- [ ] **Rules Health & Integrity Sentinel:** Mandatory `npm run rules:check` execution verifying zero truncation, valid links, language purity, and binary sync before completion (Rule 27).
+- [ ] **Quality Gate Certification:** `npm run build` and `npm test` pass with zero errors (Rule 12/08).
+- [ ] **Security Audit:** Zero hardcoded credentials, API keys, or injection bugs (Rule 10).
+- [ ] **Changes Log Audit Entry:** Standardized 5-tier audit entry in `changes_log/` (Rule 6).
+- [ ] **Rules Health Sentinel:** Run `npm run rules:check` for truncation, links, purity, and MD5 parity (Rule 27).
 
 ---
 

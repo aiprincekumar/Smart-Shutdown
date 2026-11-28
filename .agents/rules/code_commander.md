@@ -2,7 +2,7 @@
 
 > **Authoritative Specification & Governance (Universal Rule 28, Level 3D SSOT):**
 > - **Specialist Role:** Level 3D Code Commander Specialist (`code_modularity_specialist`)
-> - **5-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md)
+> - **6-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md)
 > - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)

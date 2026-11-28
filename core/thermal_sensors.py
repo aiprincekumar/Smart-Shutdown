@@ -10,6 +10,15 @@ from core.thermal_tier_readers import (
     _empty_thermals, _extract_lhm_temp, _match_sensor_key, _read_wmi_ohm, _safe_attr, _set_max, read_wmi_acpi,
 )
 
+def _merge_thermal_src(merged: Dict[str, Optional[float]], src: Optional[Dict[str, Optional[float]]]) -> None:
+    """Fill missing thermal slots in merged from src without overwriting higher-priority tiers."""
+    if not src:
+        return
+    for k in THERMAL_KEYS:
+        if merged[k] is None:
+            merged[k] = src.get(k)
+
+
 class ThermalProbe:
     """TTL-cached non-blocking multi-component hardware temperature probe."""
 
@@ -60,21 +69,25 @@ class ThermalProbe:
         return out
 
     def _query_wmi(self) -> Optional[Dict[str, Optional[float]]]:
-        """Try WMI OHM/ACPI inside COM scope and non-admin Windows PDH fallback."""
+        """Try WMI OHM/ACPI inside a Windows COM apartment scope."""
         if self._wmi_unavailable:
-            return None
-        try:
-            import wmi  # type: ignore
-        except (ImportError, AttributeError):
-            self._wmi_unavailable = True
             return None
         now, out = time.monotonic(), _empty_thermals()
         with wmi_com_scope():
+            try:
+                import wmi  # type: ignore
+            except (ImportError, AttributeError):
+                self._wmi_unavailable = True
+                return None
             self._run_subtier("ohm", now, lambda: _read_wmi_ohm(wmi, out))
             if out["cpu_temp_c"] is None:
                 self._run_subtier("acpi", now, lambda: read_wmi_acpi(wmi, out))
-        if out["cpu_temp_c"] is None:
-            self._run_subtier("pdh", now, lambda: read_windows_thermal_fallback(out))
+        return out
+
+    def _query_pdh(self) -> Optional[Dict[str, Optional[float]]]:
+        """Try reading CPU thermal zone temperature via non-admin Windows PDH fallback."""
+        now, out = time.monotonic(), _empty_thermals()
+        self._run_subtier("pdh", now, lambda: read_windows_thermal_fallback(out))
         return out
 
     def _query_psutil(self) -> Optional[Dict[str, Optional[float]]]:
@@ -98,15 +111,15 @@ class ThermalProbe:
         if self._next_probe_ts is not None and now < self._next_probe_ts:
             return dict(self._cached)
         merged = _empty_thermals()
-        for query_fn in (self._query_pylhm, self._query_wmi, self._query_psutil):
+        for query_fn in (self._query_pylhm, self._query_wmi, self._query_pdh, self._query_psutil):
             if all(merged[k] is not None for k in THERMAL_KEYS):
                 break
-            src = query_fn() or {}
-            for k in THERMAL_KEYS:
-                merged[k] = src.get(k) if merged[k] is None else merged[k]
+            if query_fn == self._query_pdh and merged.get("cpu_temp_c") is not None:
+                continue
+            _merge_thermal_src(merged, query_fn())
         has_any = any(merged[k] is not None for k in THERMAL_KEYS)
-        self._cached = merged if has_any else _empty_thermals()
-        self._next_probe_ts = now + (self._cache_ttl_sec if has_any else self._negative_ttl_sec)
+        ttl = self._cache_ttl_sec if has_any else self._negative_ttl_sec
+        self._cached, self._next_probe_ts = merged, now + ttl
         return dict(self._cached)
 
 def collect_thermal_metrics(probe: Optional[ThermalProbe] = None) -> Dict[str, Optional[float]]:

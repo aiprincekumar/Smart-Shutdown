@@ -6,7 +6,7 @@ TelemetryView live dual-pill / Trace-2 integration.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
-import ast, atexit, builtins, ctypes, sys, threading, unittest
+import ast, atexit, builtins, ctypes, gc, sys, threading, unittest
 from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
@@ -166,28 +166,26 @@ class TestWindowsThermalFallbackAndComScope(unittest.TestCase):
     def test_wmi_com_scope_lifecycle_and_thread_safety(self) -> None:
         events = []
         fake_com = SimpleNamespace(CoInitialize=lambda: events.append("init"), CoUninitialize=lambda: events.append("uninit"))
-        with patch.dict(sys.modules, {"pythoncom": fake_com}):
+        with patch.dict(sys.modules, {"pythoncom": fake_com}), \
+             patch("core.windows_thermal_fallback.gc.collect", side_effect=lambda: events.append("gc")):
             with wmi_com_scope():
                 events.append("body")
-            with self.assertRaises(RuntimeError):
-                with wmi_com_scope():
-                    raise RuntimeError("boom")
-        self.assertEqual(events, ["init", "body", "uninit", "init", "uninit"])
+            with self.assertRaises(RuntimeError), wmi_com_scope():
+                raise RuntimeError("boom")
+        self.assertEqual(events, ["init", "body", "gc", "uninit", "init", "gc", "uninit"])
 
         events.clear()
         changed_com = SimpleNamespace(
             CoInitialize=lambda: (_ for _ in ()).throw(OSError("RPC_E_CHANGED_MODE")),
             CoUninitialize=lambda: events.append("uninit"),
         )
-        with patch.dict(sys.modules, {"pythoncom": changed_com}):
-            with wmi_com_scope():
-                events.append("body")
+        with patch.dict(sys.modules, {"pythoncom": changed_com}), wmi_com_scope():
+            events.append("body")
         self.assertEqual(events, ["body"])
 
         real_import = builtins.__import__
-        with patch("builtins.__import__", side_effect=lambda n, *a, **k: (_ for _ in ()).throw(ImportError(n)) if n == "pythoncom" else real_import(n, *a, **k)):
-            with wmi_com_scope():
-                events.append("no_com")
+        with patch("builtins.__import__", side_effect=lambda n, *a, **k: (_ for _ in ()).throw(ImportError(n)) if n == "pythoncom" else real_import(n, *a, **k)), wmi_com_scope():
+            events.append("no_com")
         self.assertEqual(events[-1], "no_com")
 
     def test_pdh_high_precision_fallback_and_cleanup(self) -> None:
@@ -310,6 +308,7 @@ class TestCooldownAndTelemetryViewIntegration(unittest.TestCase):
                 results["tid"] = threading.get_ident()
                 results["therm"] = probe.probe()
 
+        gc.collect()
         t = threading.Thread(target=_worker)
         t.start()
         t.join()
@@ -339,6 +338,37 @@ class TestCooldownAndTelemetryViewIntegration(unittest.TestCase):
             self.assertEqual(app.telemetry_view.temp_pill_cpu.cget("text").strip(), "🌡 30°C")
             self.assertTrue(app.telemetry_view.spark_cpu.is_dual)
             self.assertEqual(app.telemetry_view.spark_cpu.buffer2[-1], 29.9)
+
+    def test_pdh_runs_when_pylhm_and_wmi_missing_and_skips_if_cpu_present(self) -> None:
+        real_import = builtins.__import__
+
+        def _deny(name, *args, **kwargs):
+            if name in ("PyLibreHardwareMonitor", "wmi"):
+                raise ImportError(name)
+            return real_import(name, *args, **kwargs)
+
+        hp = r"\Thermal Zone Information(*)\High Precision Temperature"
+        fake_pdh = _FakePdh({hp: {"tz0": (0, 3030.0)}})
+        probe = ThermalProbe(cache_ttl_sec=0.0, negative_ttl_sec=60.0)
+        with patch("builtins.__import__", side_effect=_deny), \
+             patch("core.windows_thermal_fallback.get_pdh_dll", return_value=fake_pdh), \
+             patch("core.windows_thermal_fallback.os.name", "nt"), \
+             patch("core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True):
+            self.assertEqual(probe.probe()["cpu_temp_c"], 29.9)
+            self.assertTrue(probe._lhm_unavailable and probe._wmi_unavailable)
+            self.assertEqual(probe.probe()["cpu_temp_c"], 29.9)
+
+        p_wmi = ThermalProbe(cache_ttl_sec=0.0, negative_ttl_sec=60.0)
+        p_wmi._lhm_unavailable = True
+        wmi_mod = SimpleNamespace(WMI=lambda namespace="": SimpleNamespace(
+            Sensor=lambda SensorType="": [SimpleNamespace(Identifier="/cpu/0", Parent="/cpu", Name="Pkg", Value=58.0)],
+            MSAcpi_ThermalZoneTemperature=lambda: [],
+        ))
+        with patch.dict(sys.modules, {"wmi": wmi_mod}), \
+             patch("core.thermal_sensors.read_windows_thermal_fallback") as pdh_spy, \
+             patch("core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True):
+            self.assertEqual(p_wmi.probe()["cpu_temp_c"], 58.0)
+            pdh_spy.assert_not_called()
 
 
 if __name__ == "__main__":

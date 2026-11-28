@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """core.windows_thermal_fallback: Non-admin Windows PDH thermal fallback and COM helpers."""
 
-import atexit, ctypes, math, os
+import atexit, ctypes, gc, math, os
 from contextlib import contextmanager
 from ctypes import wintypes
 from typing import Any, Dict, Iterator, List, Optional, Tuple
@@ -80,6 +80,8 @@ def wmi_com_scope() -> Iterator[None]:
     try: yield
     finally:
         if initialized:
+            try: gc.collect()
+            except Exception: pass
             try: pythoncom.CoUninitialize()
             except Exception: pass
 

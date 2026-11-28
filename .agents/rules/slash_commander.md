@@ -3,7 +3,7 @@
 > **Universal Slash Command SSOT (Rule 24 & Command Governance):**
 > - **Core & Hierarchy:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md)
 > - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
-> - **5-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`)
+> - **6-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`)
 > - **Depts & Ops:** [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
@@ -163,7 +163,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Hierarchy Owner & Gate:** Dedicated `browser` Subagent (`Model: "flash"`).
 - **Tools & Skills:** `invoke_subagent(TypeName="browser", Model="flash")`, `send_message`, `BROWSER_HOST_FACTS`, `browser_sandbox/`.
 - **Guardrails & Pre-Conditions:** Route live/JS/localhost UI here; ban `curl`/`wget`/`ps`/`lsof`/`netstat`/`python`; stage `<ArtifactDir>/browser_sandbox/uploads/` & `references/`; ban abuse/CAPTCHA bypass.
-- **Execution Contract:** Resume via `send_message` on same flow/login; leave idle (no `kill`); cite `BROWSER_HOST_FACTS` only.
+- **Execution Contract:** Resume via `send_message` on same flow/login; leave idle (no `kill`); cite `BROWSER_HOST_FACTS` only. Route `chrome_devtools` MCP DevTools/heap audits via [`mcp_commander.md`](mcp_commander.md) (`/browser` owns live UI).
 - **Rule 28 Split Trigger:** > 40 L -> `config/skills/browser-qa/SKILL.md`.
 
 ### 5.6 /goal
