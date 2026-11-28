@@ -12,25 +12,17 @@ import psutil
 from core.config import SettingsConfig
 import core.audio as core_audio
 import core.process_tree as process_tree
+from core.coordinator_monitoring import clear_disabled_hw_telemetry, should_run_system_metrics
+from core.monitoring_registry import resolve_enabled_monitors
 from core.system_metrics import GpuProbe, collect_system_metrics
 from core.thermal_sensors import ThermalProbe
 
 _SYSTEM_METRIC_DEFAULTS = (
-    ("ram_percent", 0.0),
-    ("ram_used_gb", 0.0),
-    ("ram_total_gb", 0.0),
-    ("disk_percent", 0.0),
-    ("disk_used_gb", 0.0),
-    ("disk_total_gb", 0.0),
-    ("gpu_percent", None),
-    ("gpu_temp_c", None),
-    ("cpu_temp_c", None),
-    ("disk_temp_c", None),
-    ("battery_temp_c", None),
-    ("mobo_temp_c", None),
-    ("battery_percent", None),
-    ("battery_plugged", None),
-    ("uptime_sec", 0),
+    ("ram_percent", 0.0), ("ram_used_gb", 0.0), ("ram_total_gb", 0.0),
+    ("disk_percent", 0.0), ("disk_used_gb", 0.0), ("disk_total_gb", 0.0),
+    ("gpu_percent", None), ("gpu_temp_c", None), ("cpu_temp_c", None),
+    ("disk_temp_c", None), ("battery_temp_c", None), ("mobo_temp_c", None),
+    ("battery_percent", None), ("battery_plugged", None), ("uptime_sec", 0),
 )
 
 
@@ -111,12 +103,31 @@ class TelemetryCollector:
         except Exception:
             return False
 
+    def _sample_network_gated(self, enabled: bool) -> Tuple[float, float, float]:
+        """Sample network transfer or reset cached counters when net monitor is disabled."""
+        if enabled:
+            return self._sample_network()
+        self._prev_net = None
+        self._last_rx_kbps = self._last_tx_kbps = self._last_total_kb = 0.0
+        return 0.0, 0.0, 0.0
+
+    def _sample_system_gated(self, enabled: Dict[str, bool]) -> Dict[str, Any]:
+        """Collect enabled system metrics or return static defaults when all are disabled."""
+        if not should_run_system_metrics(enabled):
+            return dict(_SYSTEM_METRIC_DEFAULTS)
+        try:
+            data = collect_system_metrics(self._gpu_probe, self._thermal_probe, enabled_features=enabled)
+        except TypeError:
+            data = collect_system_metrics(self._gpu_probe, self._thermal_probe)
+        return clear_disabled_hw_telemetry(data, enabled)
+
     def sample(self, config: SettingsConfig) -> Dict[str, Any]:
-        """Collect one unified snapshot of hardware, network, audio, and process-tree telemetry."""
-        cpu_percent = self._sample_cpu()
-        net_rx_kbps, net_tx_kbps, net_total_kb = self._sample_network()
-        tree = self._sample_process_tree()
-        audio_enabled = bool(getattr(config, "audio_inhibit_enabled", True))
+        """Collect one unified snapshot of enabled hardware, network, audio, and process-tree telemetry."""
+        enabled = resolve_enabled_monitors(config)
+        cpu_percent = self._sample_cpu() if enabled["cpu"] else 0.0
+        net_rx_kbps, net_tx_kbps, net_total_kb = self._sample_network_gated(enabled["net"])
+        tree = self._sample_process_tree() if enabled["tree"] else {"active_pids": [], "worker_count": 0, "memory_mb": 0, "is_tree_busy": False}
+        audio_enabled = bool(enabled["audio"] and getattr(config, "audio_inhibit_enabled", True))
         audio_active = self._sample_audio(audio_enabled)
 
         snapshot = {
@@ -132,16 +143,19 @@ class TelemetryCollector:
             "worker_count": int(tree.get("worker_count", 0)),
             "memory_mb": int(tree.get("memory_mb", 0)),
             "is_tree_busy": bool(tree.get("is_tree_busy", False)),
+            "monitoring_features": dict(enabled),
         }
-        snapshot.update(collect_system_metrics(self._gpu_probe, self._thermal_probe))
+        snapshot.update(self._sample_system_gated(enabled))
         return snapshot
 
 
 def normalize_telemetry_defaults(hw: Optional[Dict[str, Any]], config: SettingsConfig) -> Dict[str, Any]:
-    """Normalize hardware telemetry dict with config-synced audio and process-tree defaults."""
-    out = dict(hw) if hw else {}
-    audio_enabled = bool(getattr(config, "audio_inhibit_enabled", True))
+    """Normalize hardware telemetry dict with config-synced monitor flags and defaults."""
+    enabled = resolve_enabled_monitors(config)
+    out = clear_disabled_hw_telemetry(hw, enabled) if hw else {}
+    audio_enabled = bool(enabled["audio"] and getattr(config, "audio_inhibit_enabled", True))
     out["audio_inhibit_enabled"] = audio_enabled
+    out["monitoring_features"] = dict(enabled)
     if not audio_enabled:
         out["audio_active"] = False
     out.setdefault("audio_active", False)
@@ -155,16 +169,19 @@ def normalize_telemetry_defaults(hw: Optional[Dict[str, Any]], config: SettingsC
 
 
 def evaluate_hardware_block(hw: Dict[str, Any], config: SettingsConfig) -> Optional[str]:
-    """Return inhibition reason ('audio_active' or 'hardware_busy') if limits are exceeded."""
+    """Return inhibition reason ('audio_active' or 'hardware_busy') if enabled limits are exceeded."""
     if not hw:
         return None
-    if bool(hw.get("audio_active", False)) and bool(getattr(config, "audio_inhibit_enabled", True)):
+    enabled = resolve_enabled_monitors(config)
+    if enabled["audio"] and bool(getattr(config, "audio_inhibit_enabled", True)) and bool(hw.get("audio_active", False)):
         return "audio_active"
-    cpu_pct = float(hw.get("cpu_percent", 0.0) or 0.0)
-    net_kb = float(hw.get("net_total_kb", 0.0) or 0.0)
+    cpu_pct = float(hw.get("cpu_percent", 0.0) or 0.0) if enabled["cpu"] else 0.0
+    net_kb = float(hw.get("net_total_kb", 0.0) or 0.0) if enabled["net"] else 0.0
     cpu_thresh = float(getattr(config, "cpu_threshold_pct", 15.0))
     net_thresh = float(getattr(config, "network_threshold_kb", 50.0))
-    if cpu_pct >= cpu_thresh or (net_kb >= net_thresh and (net_kb > 0.0 or net_thresh > 0.0)):
+    if enabled["cpu"] and cpu_pct >= cpu_thresh:
+        return "hardware_busy"
+    if enabled["net"] and net_kb >= net_thresh and (net_kb > 0.0 or net_thresh > 0.0):
         return "hardware_busy"
     return None
 

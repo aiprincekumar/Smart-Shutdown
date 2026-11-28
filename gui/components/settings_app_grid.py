@@ -2,7 +2,7 @@
 """
 gui.components.settings_app_grid: Modular Application subtab 2-column grid,
 master toolbar, category collapse, tri-state synchronization, and visibility helpers.
-Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 200 lines).
+Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 230 lines).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
@@ -14,6 +14,8 @@ from core.config import DEFAULT_APP_CLOSING_TARGETS, save_settings_config
 from core.startup import enable_startup, disable_startup
 from gui.components.app_catalog import APP_CATEGORIES, APP_DISPLAY_INFO
 from gui.components.modern_checkbox import TriStateCheckbox
+from gui.components import settings_card_builders as card_builders
+from gui.components import settings_monitoring_grid as mon_grid
 from gui.theme import (
     BG_BASE, BG_SURFACE, BG_SUBSURFACE, BG_HOVER, BORDER_CARD,
     ACCENT_CYAN, STATUS_AMBER, STATUS_EMERALD,
@@ -80,7 +82,8 @@ def build_category_app_cards(view: Any, grid_frame: tk.Frame, cat_id: str, app_k
         title, desc, kw = APP_DISPLAY_INFO[name]
         var = view.var_close_antigravity if name == "AntiGravity" else view.var_app_targets[name]
         cb = (lambda cid=cat_id: view._on_app_toggled(cid, view._on_antigravity_toggle)) if name == "AntiGravity" else (lambda cid=cat_id: view._on_app_toggled(cid))
-        card = view._create_app_card(grid_frame, title, desc, var, cb)
+        spec = card_builders.ToggleCardConfig("application", title, desc, var, kw, cb)
+        card = card_builders.create_toggle_card(grid_frame, spec, pad=(10, 6))
         app_cards.append((card, title, desc, kw, var, cb))
     return app_cards
 
@@ -165,37 +168,48 @@ def sync_app_targets_state(view: Any, saved_only: bool = False, select_all: bool
     update_master_app_counter(view)
 
 
+def _reflow_app_category(view: Any, section: Any, query: str, show_apps: bool) -> int:
+    """Filter and grid-reflow cards inside a single Application category section."""
+    cat_id, cat_label, cat_frame, grid_frame, app_cards = section
+    visible = [c for c, t, d, kw, _, _ in app_cards if not query or query in f"{t} {d} {kw} {cat_label}".lower()]
+    for card, *_ in app_cards:
+        if card not in visible:
+            card.grid_forget()
+    if not (visible and show_apps):
+        cat_frame.pack_forget()
+        return 0
+    cat_frame.pack(fill="x", padx=4, pady=(2, 6))
+    if query:
+        if cat_id in view._category_headers:
+            view._category_headers[cat_id][0].config(text="▼", fg=ACCENT_CYAN)
+        grid_frame.pack(fill="x", padx=2, pady=(3, 0))
+    else:
+        apply_category_collapse(view, cat_id)
+    for idx, card in enumerate(visible):
+        card.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=3)
+    return len(visible)
+
+
+def _refresh_application_sections(view: Any, query: str) -> None:
+    """Filter and reflow 2-column collapsible Application sections and toolbar."""
+    show_apps = (view.active_subtab == "application") or bool(query)
+    toolbar = getattr(view, "app_toolbar", None)
+    if toolbar is not None:
+        toolbar.pack_forget()
+    matching = sum(_reflow_app_category(view, sec, query, show_apps) for sec in view._app_category_sections)
+    if toolbar is not None and show_apps and (view.active_subtab == "application" or matching > 0):
+        children = [w for w in view.cards_frame.winfo_children() if w != toolbar and w.winfo_manager() == "pack"]
+        toolbar.pack(fill="x", padx=4, pady=(2, 4), before=children[0] if children else None)
+
+
 def refresh_cards_visibility(view: Any) -> None:
-    """Filter and reflow subtab cards and 2-column collapsible application sections."""
+    """Filter and reflow subtab cards, Application sections, and Monitoring sections."""
     query = view.search_query
     for card, subtab, keywords in view._cards:
         match = (query in keywords.lower()) if query else (subtab == view.active_subtab)
         card.pack(fill="x", padx=6, pady=4) if match else card.pack_forget()
-    show_apps = (view.active_subtab == "application") or bool(query)
-    matching_apps = 0
-    if hasattr(view, "app_toolbar"):
-        view.app_toolbar.pack_forget()
-    for cat_id, cat_label, cat_frame, grid_frame, app_cards in view._app_category_sections:
-        visible = [c for c, t, d, kw, _, _ in app_cards if not query or query in f"{t} {d} {kw} {cat_label}".lower()]
-        for c, *_ in app_cards:
-            if c not in visible:
-                c.grid_forget()
-        if visible and show_apps:
-            matching_apps += len(visible)
-            cat_frame.pack(fill="x", padx=4, pady=(2, 6))
-            if query:
-                if cat_id in view._category_headers:
-                    view._category_headers[cat_id][0].config(text="▼", fg=ACCENT_CYAN)
-                grid_frame.pack(fill="x", padx=2, pady=(3, 0))
-            else:
-                apply_category_collapse(view, cat_id)
-            for idx, card in enumerate(visible):
-                card.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=3)
-        else:
-            cat_frame.pack_forget()
-    if hasattr(view, "app_toolbar") and show_apps and (view.active_subtab == "application" or matching_apps > 0):
-        children = [w for w in view.cards_frame.winfo_children() if w != view.app_toolbar and w.winfo_manager() == "pack"]
-        view.app_toolbar.pack(fill="x", padx=4, pady=(2, 4), before=children[0] if children else None)
+    _refresh_application_sections(view, query)
+    mon_grid.refresh_monitoring_visibility(view, query)
 
 
 def bind_slider_label(var: Any, lbl_val: tk.Label, unit: str, is_double: bool) -> None:

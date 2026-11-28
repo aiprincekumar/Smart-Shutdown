@@ -10,18 +10,14 @@ from core.models import LifecycleState, TargetMode, AntiGravityAIState, Telemetr
 import core.input_hook as input_hook, core.process_tree as process_tree
 import core.waiting_gate as waiting_gate, core.app_closer as app_closer, core.shutdown_dispatcher as shutdown_dispatcher
 from core.coordinator_helpers import (
-    resolve_target_mode as _resolve_target_mode,
-    read_idle_seconds,
-    build_state_payload,
-    build_telemetry_payload,
-    evaluate_waiting_gates,
-    evaluate_system_blockers,
-    clear_coord_blocker_latch,
-    record_coord_lifecycle,
-    prepare_power_action_history,
+    resolve_target_mode as _resolve_target_mode, read_idle_seconds, build_state_payload,
+    build_telemetry_payload, evaluate_waiting_gates, evaluate_system_blockers,
+    clear_coord_blocker_latch, record_coord_lifecycle, prepare_power_action_history,
     flush_before_power_action,
 )
+from core.coordinator_monitoring import clear_disabled_hw_telemetry, evaluate_ai_if_enabled
 from core.history import HistoryStore, get_runtime_history_store
+from core.monitoring_registry import resolve_enabled_monitors
 from core.telemetry_collector import TelemetryCollector, evaluate_hardware_block
 from core.transcript_sentinel import TranscriptSentinel
 
@@ -145,8 +141,7 @@ class SentinelCoordinator:
 
     def step_ai_evaluation(self, idle_buffer: int = 30) -> Dict[str, Any]:
         """Step 2: Inspect transcripts, process tree, waiting gates, and hardware limits."""
-        eval_res = TranscriptSentinel(brain_dir=self.brain_dir, logger=self.logger).evaluate_all(idle_buffer=idle_buffer)
-        self._update_ai_snapshot(eval_res, emit=True)
+        eval_res = evaluate_ai_if_enabled(self, idle_buffer=idle_buffer, emit=True, sentinel_cls=TranscriptSentinel)
         for check in (self._evaluate_waiting_gates, self._evaluate_system_blockers):
             blocked = check(eval_res)
             if blocked: return blocked
@@ -275,6 +270,10 @@ class SentinelCoordinator:
 
     def update_config(self, new_config: SettingsConfig) -> None:
         self.config = new_config; self.config.clamp()
+        enabled = resolve_enabled_monitors(self.config)
+        self._last_hw_telemetry = clear_disabled_hw_telemetry(self._last_hw_telemetry, enabled)
+        if not enabled.get("ai", True):
+            self._last_active_count = self._last_subagent_count = 0; self._last_summary = ""; self.ai_state = AntiGravityAIState.READY.value
         if self.state == LifecycleState.IDLE_MONITORING: self.remaining_countdown_seconds = self._default_mode_seconds()
         self.emit_event("CONFIG_UPDATED", self.config.to_dict())
         self.emit_event("TELEMETRY", self._build_telemetry_payload())
@@ -304,7 +303,7 @@ class SentinelCoordinator:
             except Exception as e: self.logger.error(f"[COORDINATOR] Command error: {e}")
 
     def _poll_ai_state(self) -> None:
-        try: self._update_ai_snapshot(TranscriptSentinel(brain_dir=self.brain_dir, logger=self.logger).evaluate_all(idle_buffer=30), emit=False)
+        try: evaluate_ai_if_enabled(self, idle_buffer=30, emit=False, sentinel_cls=TranscriptSentinel)
         except Exception: pass
 
     def _step_background_state(self) -> None:

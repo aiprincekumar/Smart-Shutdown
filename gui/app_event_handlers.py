@@ -7,7 +7,8 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from typing import Any, Dict, Optional
 
-from gui.app_event_bridge import _read_safe_idle_seconds, clear_stale_blocker_reasons, sync_mini_hud_badges
+from core.monitoring_registry import resolve_enabled_monitors
+from gui.app_event_bridge import _read_safe_idle_seconds, clear_stale_blocker_reasons, sync_mini_hud_badges, sync_monitoring_surfaces
 from gui.components.status_resolver import resolve_hud_mode_label, resolve_mode_enum, resolve_sentinel_pill_state
 
 
@@ -20,13 +21,14 @@ def build_state_change_health_payload(data: Dict[str, Any], reason: Optional[str
 
 
 def sync_idle_snap(app: Any, st: str, idle_s: Optional[float] = None, extra: Optional[Dict[str, Any]] = None) -> tuple:
-    """Build synchronized idle snapshot including config.audio_inhibit_enabled."""
+    """Build synchronized idle snapshot including audio_inhibit_enabled and monitoring_features."""
     fn = getattr(app.coordinator, "effective_user_inactivity_threshold", None)
     idle_t = int(fn() if fn else getattr(app.config, "user_inactivity_sec", 60))
     s = _read_safe_idle_seconds(app.coordinator) if idle_s is None else idle_s
     snap: Dict[str, Any] = {
         "state": st, "idle_sec": s, "idle_threshold": idle_t, "inactivity_threshold_sec": idle_t,
         "has_user_input": False, "audio_inhibit_enabled": bool(getattr(app.config, "audio_inhibit_enabled", True)),
+        "monitoring_features": resolve_enabled_monitors(getattr(app, "config", None)),
     }
     if extra:
         snap.update(extra)
@@ -95,6 +97,8 @@ def handle_telemetry_data_event(app: Any, data: Dict[str, Any]) -> None:
     """Apply coordinator TELEMETRY event to telemetry deck, dashboard cards, and state pills."""
     app._last_telemetry_snapshot.update(data)
     clear_stale_blocker_reasons(app._last_telemetry_snapshot, data)
+    if "monitoring_features" in data:
+        sync_monitoring_surfaces(app, data["monitoring_features"], only_if_changed=True)
     if data.get("state") in app._ARMING_STATES:
         app._hud_disarmed = False
     app.telemetry_view.update_telemetry(data)

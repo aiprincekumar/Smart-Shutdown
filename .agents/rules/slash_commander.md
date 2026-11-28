@@ -22,7 +22,7 @@ flowchart TD
   CEO -->|/plan /teamwork /boost /goal| Mgr["L2 Manager (Zero Code)"]
   subgraph Gate ["Specialist Decision Gate"]
     Mgr --> L3A["3A Skill"]
-    Mgr --> L3B["3B Grill-Me"]
+    Mgr --> L3B["3B Slash Commander"]
     Mgr --> L3C["3C Prompt"]
     Mgr --> L3D["3D Modular"]
   end
@@ -50,7 +50,7 @@ flowchart TD
 
 **Routing Invariants:**
 - Explicit `/swarm` or active swarm only; never start/inspect `swarm` unprompted.
-- Skipping L3B `/grill-me` trips `09 BLOCKED`.
+- Skipping L3B Slash Commander Specialist (`/grill-me` / Pillar A) trips `09 BLOCKED`.
 - Route live/localhost web UI to `invoke_subagent(TypeName="browser", Model="flash")`; ban `curl`/`wget`/`ps`/`lsof`/`netstat`/`python` UI scraping.
 - Ban shell `sleep` for `/schedule`; use `schedule` + `manage_task`.
 - Under `/plan`, `/teamwork`, `/boost`, `/goal`, L1/L2 obey Zero-Code Locks; only L4 edits post-`AUTH-MGR-*`.
@@ -61,13 +61,13 @@ flowchart TD
 
 ### 3.1 Dual Activation & Unidirectional Routing
 1. **CEO Pre-Delegation Interview (`interview-me`):** Fires on `/grill-me` (`"interview me"`, `"grill me"`, `"stress-test my thinking"`) or underspecified prompts. Open with `HYPOTHESIS` + `CONFIDENCE` (`0–100%`, gaps if `< 70%`). Ask focused questions with best guesses for **Outcome**, **User**, **Constraints**, **Explicit Non-Goals (Out-of-Scope)**, and **Verification Gate**; probe *"What would you actually want if you didn't have to justify it?"* on buzzwords (`"scalable"`, `"clean"`). Standalone `/grill-me` ends on confirmed restate (`spec-driven-development`); build asks delegate to L2 Manager.
-2. **Mandatory `Level 3B: Grill-Me Specialist`:** Enforces **Anti-Skip Pillar A (Zero-Assumption Protocol)**. Manager briefs `3A`–`3D` in parallel and locks L4 until all 4 reports clear.
+2. **Mandatory `Level 3B: Slash Commander Specialist`:** Enforces **Anti-Skip Pillar A (Mandatory Slash Commander Specialist Gate / Rule 24 & Zero-Assumption Protocol)**. Manager briefs `3A`–`3D` in parallel and locks L4 until all 4 reports clear.
 3. **Isolation:** `Level 3B` NEVER mutates files, dispatches L4, calls `ask_question`, or contacts CEO/User directly:
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant L3B as "Level 3B: Grill-Me"
+  participant L3B as "Level 3B: Slash Commander"
   participant MGR as "Level 2: Manager"
   participant CEO as "Level 1: CEO"
   participant USR as "User"
@@ -112,7 +112,7 @@ sequenceDiagram
 
 ### 3.5 95% Confidence Stop, Restate & State Machine Contract
 - **95% Stop & Restate:** Stop once able to predict the next 3 user reactions. Restate **Outcome**, **Constraints**, **Out-of-Scope**, and **Verification Gate** for `"yes"`. Narrow hollow `"whatever you think"` / `"sounds good"` replies on real forks to 2 choices; ask missing foundations if stalled.
-- **State Machine (`gate-state-validator.js`):** L3B calls `submitGrillMeReport({ report, clarificationRequired, questions, status, error })`: `03 GRILL_ME_COMPLETED` -> `04 WAITING_FOR_BOTH_REPORTS` -> `06 WAITING_FOR_USER_CLARIFICATION` (clarification/Strategy B-C; L4 locked) OR `05 READY_FOR_MANAGER_DECISION` -> `resolveUserClarification` -> `05` -> `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`). Missing/invalid `report`, error status, or skipping L3B trips `09 BLOCKED`.
+- **State Machine (`gate-state-validator.js`):** L3B submits governance report (runtime API `submitGrillMeReport({ report, clarificationRequired, questions, status, error })`): `03 SLASH_COMMANDER_COMPLETED` (backward-compatible runtime alias: `GRILL_ME_COMPLETED`) -> `04 WAITING_FOR_BOTH_REPORTS` -> `06 WAITING_FOR_USER_CLARIFICATION` (clarification/Strategy B-C; L4 locked) OR `05 READY_FOR_MANAGER_DECISION` -> `resolveUserClarification` -> `05` -> `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`). Missing/invalid `report`, error status, or skipping L3B trips `09 BLOCKED`.
 
 ---
 

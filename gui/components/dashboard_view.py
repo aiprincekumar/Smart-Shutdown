@@ -6,15 +6,13 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import tkinter as tk
-from typing import Optional, Callable, Dict, Any, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from gui.theme import (
-    BG_BASE, BORDER_CARD,
-    BG_BUTTON_ABORT, BORDER_BUTTON_ABORT, TEXT_BUTTON_ABORT,
-    BG_BUTTON_BYPASS, BORDER_BUTTON_BYPASS, TEXT_BUTTON_BYPASS,
-    BG_BUTTON_SHUTDOWN, BORDER_BUTTON_SHUTDOWN, TEXT_BUTTON_SHUTDOWN,
-    BG_BANNER_ELIGIBLE, BORDER_BANNER_ELIGIBLE, STATUS_EMERALD, STATUS_SLATE, TEXT_PRIMARY,
-    FONT_BODY, FONT_BODY_BOLD, FONT_HEALTH_HEADER,
+    BG_BASE, BORDER_CARD, BG_BUTTON_ABORT, BORDER_BUTTON_ABORT, TEXT_BUTTON_ABORT,
+    BG_BUTTON_BYPASS, BORDER_BUTTON_BYPASS, TEXT_BUTTON_BYPASS, BG_BUTTON_SHUTDOWN,
+    BORDER_BUTTON_SHUTDOWN, TEXT_BUTTON_SHUTDOWN, BG_BANNER_ELIGIBLE, BORDER_BANNER_ELIGIBLE,
+    STATUS_EMERALD, STATUS_SLATE, TEXT_PRIMARY, FONT_BODY, FONT_BODY_BOLD, FONT_HEALTH_HEADER,
 )
 from core.monitor_power import toggle_monitor_power_off
 from gui.components.pill_button import PillButton
@@ -25,6 +23,7 @@ from gui.components.health_summary import (
     format_cpu_card, format_health_tooltip, format_inactivity_card, format_net_card,
     format_process_tree_card, merge_health_telemetry,
 )
+from gui.components.monitoring_visibility import has_payload_metrics, resolve_view_enabled_map
 from gui.components.status_formatter import resolve_eligibility_banner, render_mini_progress, render_status_pill, TelemetryTooltip
 
 
@@ -52,6 +51,7 @@ class DashboardView(tk.Frame):
         self.bypass_active = False
         self.is_studio_view = True
         self._last_telemetry: Dict[str, Any] = {}
+        self._enabled_monitors: Dict[str, bool] = resolve_view_enabled_map(None)
         self._build_components()
         self.set_studio_view(True)
 
@@ -68,11 +68,9 @@ class DashboardView(tk.Frame):
     def _build_gauge_card(self) -> None:
         """Instantiate modular 268x268 CircularCountdownGauge and link backward compatibility aliases."""
         self.gauge_card = CircularCountdownGauge(self.left_col)
-        self.canvas_gauge = self.gauge_card.canvas
-        self.lbl_clock = self.gauge_card.lbl_clock
+        self.canvas_gauge = self.canvas_prog = self.gauge_card.canvas
+        self.lbl_clock = self.lbl_timer = self.gauge_card.lbl_clock
         self.lbl_subtitle = self.gauge_card.lbl_subtitle
-        self.canvas_prog = self.canvas_gauge
-        self.lbl_timer = self.lbl_clock
 
     def _build_health_card(self) -> None:
         """Construct pinned health summary header, scrollable viewport, and 11 floating cards."""
@@ -82,13 +80,16 @@ class DashboardView(tk.Frame):
         self.health_scrollbar = self.health_viewport.scrollbar
         self.health_card = self.health_viewport.inner_frame
         self.health_cards: Dict[str, Tuple[tk.Label, tk.Canvas]] = {}
+        self._health_frames: Dict[str, tk.Frame] = {}
         for spec in HEALTH_CARD_SPECS:
-            chip, bar = self._create_floating_card(spec.label, spec.default_chip, spec.default_color, is_switch=spec.is_switch)
+            card, chip, bar = self._create_floating_card(spec.label, spec.default_chip, spec.default_color, is_switch=spec.is_switch)
+            self._health_frames[spec.key] = card
             self.health_cards[spec.key] = (chip, bar)
             setattr(self, f"chip_{spec.key}", chip)
             setattr(self, f"bar_{spec.key}", bar)
+        self.lbl_empty_health = tk.Label(self.health_card, text="No dashboard monitors enabled.", font=FONT_BODY, fg=STATUS_SLATE, bg=BG_BASE, pady=24)
 
-    def _create_floating_card(self, label_text: str, default_chip: str, chip_color: str, is_switch: bool = False) -> Tuple[tk.Label, tk.Canvas]:
+    def _create_floating_card(self, label_text: str, default_chip: str, chip_color: str, is_switch: bool = False) -> Tuple[tk.Frame, tk.Label, tk.Canvas]:
         """Create an independent floating health card with green checkmark badge, metric label, and mini progress pill."""
         card_bg = "#141D2C"
         card = tk.Frame(self.health_card, bg=card_bg, highlightbackground=BORDER_CARD, highlightthickness=1, padx=10, pady=5)
@@ -106,34 +107,23 @@ class DashboardView(tk.Frame):
         if is_switch: self._update_status_pill(bar, False, STATUS_SLATE)
         else: self._update_mini_bar(bar, 0.0, chip_color)
         self.health_viewport.bind_mousewheel(card)
-        return chip, bar
+        return card, chip, bar
 
     def _update_mini_bar(self, canvas: tk.Canvas, pct: float, color: str) -> None:
-        """Render a sleek horizontal mini progress pill with rounded caps on Tkinter Canvas."""
         render_mini_progress(canvas, pct, color)
 
     def _update_status_pill(self, canvas: tk.Canvas, active: bool, color: str) -> None:
-        """Render a sleek mini switch/status pill indicator."""
         render_status_pill(canvas, active, color)
 
     def _build_eligibility_card(self) -> None:
         """Construct dedicated status container and luminous dynamic single-row eligibility banner."""
-        self.eligibility_card = tk.Frame(
-            self.right_col, bg=BG_BANNER_ELIGIBLE, highlightbackground=BORDER_BANNER_ELIGIBLE, highlightthickness=1, padx=12, pady=9
-        )
-        self.lbl_eligibility = tk.Label(
-            self.eligibility_card, text="✔  System Eligible for Shutdown — No Inhibitors",
-            font=FONT_BODY_BOLD, fg=BORDER_BANNER_ELIGIBLE, bg=BG_BANNER_ELIGIBLE, padx=4, pady=2,
-            wraplength=0,
-        )
+        self.eligibility_card = tk.Frame(self.right_col, bg=BG_BANNER_ELIGIBLE, highlightbackground=BORDER_BANNER_ELIGIBLE, highlightthickness=1, padx=12, pady=9)
+        self.lbl_eligibility = tk.Label(self.eligibility_card, text="✔  System Eligible for Shutdown — No Inhibitors", font=FONT_BODY_BOLD, fg=BORDER_BANNER_ELIGIBLE, bg=BG_BANNER_ELIGIBLE, padx=4, pady=2, wraplength=0)
         self.lbl_eligibility.pack(fill="x", expand=True)
-
-        # Attach telemetry hover tooltip for rich metrics inspection without popup delay
         self.tooltip = TelemetryTooltip(self.eligibility_card, self._format_tooltip_details)
         self.lbl_tooltip = TelemetryTooltip(self.lbl_eligibility, self._format_tooltip_details)
 
     def _format_tooltip_details(self) -> str:
-        """Format a rich hover summary of system telemetry metrics."""
         return format_health_tooltip(self._last_telemetry)
 
     def _build_action_grid(self) -> None:
@@ -210,73 +200,84 @@ class DashboardView(tk.Frame):
         self.grid_frame.pack(fill="x", expand=False, pady=(4, 0))
         self._pack_right_column("both", True)
 
-    def update_countdown(
-        self,
-        remaining_sec: int,
-        total_sec: int,
-        is_paused: bool = False,
-        idle_sec: Optional[float] = None,
-        idle_threshold: Optional[float] = None,
-    ) -> None:
+    def update_countdown(self, remaining_sec: int, total_sec: int, is_paused: bool = False, idle_sec: Optional[float] = None, idle_threshold: Optional[float] = None) -> None:
         """Update circular progress arcs, digital timer clock readout, and luminous glow transitions."""
         if idle_sec is None:
             idle_sec = self._last_telemetry.get("idle_sec", self._last_telemetry.get("user_inactivity_sec"))
         if idle_threshold is None:
             idle_threshold = self._last_telemetry.get("inactivity_threshold_sec", self._last_telemetry.get("idle_threshold"))
-        self.gauge_card.update_countdown(
-            remaining_sec, total_sec, is_paused,
-            idle_sec=idle_sec, idle_threshold=idle_threshold,
-            state_name=self._last_telemetry.get("state"),
-            has_user_input=self._last_telemetry.get("has_user_input"),
-        )
+        self.gauge_card.update_countdown(remaining_sec, total_sec, is_paused, idle_sec=idle_sec, idle_threshold=idle_threshold, state_name=self._last_telemetry.get("state"), has_user_input=self._last_telemetry.get("has_user_input"))
         self.set_pause_state(is_paused)
+
+    def apply_monitoring_visibility(self, enabled_map: Any) -> None:
+        """Show/hide floating health cards per enabled_map, reflow stack, and refresh banner."""
+        self._enabled_monitors = resolve_view_enabled_map(enabled_map)
+        for frame in self._health_frames.values():
+            frame.pack_forget()
+        self.lbl_empty_health.pack_forget()
+        visible = [self._health_frames[s.key] for s in HEALTH_CARD_SPECS if self._enabled_monitors.get(s.key, True)]
+        for frame in visible:
+            frame.pack(fill="x", pady=2)
+        if not visible:
+            self.lbl_empty_health.pack(fill="x", padx=8, pady=24)
+        self._last_telemetry["monitoring_features"] = dict(self._enabled_monitors)
+        self._refresh_health_cards(self._last_telemetry) if has_payload_metrics(self._last_telemetry) else self._recalculate_eligibility()
+        if self.winfo_exists() and self.health_viewport.winfo_exists():
+            self.health_viewport._sync_scroll_state()
+
+    def _refresh_health_cards(self, data: Dict[str, Any]) -> None:
+        """Refresh enabled health cards and eligibility banner from telemetry dict."""
+        cpu_safe, net_idle = self._update_hw_telemetry(data)
+        ai_st = self._update_ai_telemetry(data)
+        self._update_audio_tree_telemetry(data)
+        self._update_system_telemetry(data)
+        self._update_eligibility_banner(data, cpu_safe, net_idle, ai_st)
 
     def update_health(self, telemetry_data: Dict[str, Any]) -> None:
         """Update live telemetry chips, mini progress pills, and dynamic eligibility banner."""
         if not telemetry_data:
             return
         merge_health_telemetry(self._last_telemetry, telemetry_data)
-        cpu_safe, net_idle = self._update_hw_telemetry(self._last_telemetry)
-        ai_st = self._update_ai_telemetry(self._last_telemetry)
-        self._update_audio_tree_telemetry(self._last_telemetry)
-        self._update_system_telemetry(self._last_telemetry)
-        self._update_eligibility_banner(self._last_telemetry, cpu_safe, net_idle, ai_st)
+        if "monitoring_features" not in telemetry_data:
+            self._last_telemetry["monitoring_features"] = dict(self._enabled_monitors)
+        self._refresh_health_cards(self._last_telemetry)
 
     def _update_hw_telemetry(self, data: Dict[str, Any]) -> Tuple[bool, bool]:
-        """Update CPU, Network, and User Inactivity telemetry indicators."""
-        cpu_txt, cpu_col, cpu_pct, cpu_safe = format_cpu_card(data)
-        self.chip_cpu.config(text=cpu_txt, fg=cpu_col)
-        self._update_mini_bar(self.bar_cpu, cpu_pct, cpu_col)
-
-        net_txt, net_col, net_pct, net_idle = format_net_card(data)
-        self.chip_net.config(text=net_txt, fg=net_col)
-        self._update_mini_bar(self.bar_net, net_pct, net_col)
-
+        """Update enabled CPU, Network, and User Inactivity telemetry indicators."""
+        cpu_safe, net_idle = True, True
+        if self._enabled_monitors.get("cpu", True):
+            cpu_txt, cpu_col, cpu_pct, cpu_safe = format_cpu_card(data)
+            self.chip_cpu.config(text=cpu_txt, fg=cpu_col); self._update_mini_bar(self.bar_cpu, cpu_pct, cpu_col)
+        if self._enabled_monitors.get("net", True):
+            net_txt, net_col, net_pct, net_idle = format_net_card(data)
+            self.chip_net.config(text=net_txt, fg=net_col); self._update_mini_bar(self.bar_net, net_pct, net_col)
         inact_txt, inact_col, inact_pct = format_inactivity_card(data)
-        self.chip_inactivity.config(text=inact_txt, fg=inact_col)
-        self._update_mini_bar(self.bar_inactivity, inact_pct, inact_col)
+        self.chip_inactivity.config(text=inact_txt, fg=inact_col); self._update_mini_bar(self.bar_inactivity, inact_pct, inact_col)
         return cpu_safe, net_idle
 
     def _update_ai_telemetry(self, data: Dict[str, Any]) -> str:
-        """Update Antigravity AI Engine status chip and indicator pill."""
+        """Update Antigravity AI Engine status chip and indicator pill when enabled."""
+        if not self._enabled_monitors.get("ai", True):
+            return "READY"
         text, chip_color, dot_active, ai_st = format_ai_card(data)
         self.chip_ai.config(text=text, fg=chip_color)
         self._update_status_pill(self.bar_ai, dot_active, ai_pill_color(chip_color, dot_active))
         return ai_st
 
     def _update_audio_tree_telemetry(self, data: Dict[str, Any]) -> None:
-        """Update Audio Stream and Process Tree telemetry chips and status pills."""
-        audio_txt, audio_col, audio_active = format_audio_card(data)
-        self.chip_audio.config(text=audio_txt, fg=audio_col)
-        self._update_status_pill(self.bar_audio, audio_active, audio_col)
-
-        tree_txt, tree_col, tree_active = format_process_tree_card(data)
-        self.chip_tree.config(text=tree_txt, fg=tree_col)
-        self._update_status_pill(self.bar_tree, tree_active, tree_col)
+        """Update Audio Stream and Process Tree telemetry chips and status pills when enabled."""
+        if self._enabled_monitors.get("audio", True):
+            audio_txt, audio_col, audio_active = format_audio_card(data)
+            self.chip_audio.config(text=audio_txt, fg=audio_col); self._update_status_pill(self.bar_audio, audio_active, audio_col)
+        if self._enabled_monitors.get("tree", True):
+            tree_txt, tree_col, tree_active = format_process_tree_card(data)
+            self.chip_tree.config(text=tree_txt, fg=tree_col); self._update_status_pill(self.bar_tree, tree_active, tree_col)
 
     def _update_system_telemetry(self, data: Dict[str, Any]) -> None:
-        """Update RAM, Disk, GPU, Battery, and Uptime floating health cards."""
+        """Update enabled RAM, Disk, GPU, Battery, and Uptime floating health cards."""
         for key, formatter in SYSTEM_CARD_FORMATTERS.items():
+            if not self._enabled_monitors.get(key, True):
+                continue
             chip, bar = self.health_cards[key]
             text, color, val = formatter(data)
             chip.config(text=text, fg=color)
@@ -286,29 +287,21 @@ class DashboardView(tk.Frame):
     def _update_eligibility_banner(self, telemetry_data: Dict[str, Any], cpu_safe: bool, net_idle: bool, ai_st: str) -> None:
         """Update eligibility banner text, icon, border glow, and container background via status_formatter."""
         if not hasattr(self, "lbl_eligibility"): return
-        text, fg, bg, border = resolve_eligibility_banner(
-            telemetry_data=telemetry_data,
-            bypass_active=self.bypass_active,
-            cpu_safe=cpu_safe,
-            net_idle=net_idle,
-            ai_st=ai_st,
-        )
+        text, fg, bg, border = resolve_eligibility_banner(telemetry_data, self.bypass_active, cpu_safe, net_idle, ai_st)
         self.eligibility_card.config(bg=bg, highlightbackground=border)
         self.lbl_eligibility.config(text=text, fg=fg, bg=bg)
 
     def _recalculate_eligibility(self) -> None:
         """Recalculate eligibility banner from last known telemetry state."""
-        _, _, _, cpu_safe = format_cpu_card(self._last_telemetry)
-        _, _, _, net_idle = format_net_card(self._last_telemetry)
-        _, _, _, ai_st = format_ai_card(self._last_telemetry)
+        cpu_safe = format_cpu_card(self._last_telemetry)[3] if self._enabled_monitors.get("cpu", True) else True
+        net_idle = format_net_card(self._last_telemetry)[3] if self._enabled_monitors.get("net", True) else True
+        ai_st = format_ai_card(self._last_telemetry)[3] if self._enabled_monitors.get("ai", True) else "READY"
         self._update_eligibility_banner(self._last_telemetry, cpu_safe, net_idle, ai_st)
 
     def set_pause_state(self, is_paused: bool, is_idle: bool = False) -> None:
         """Update pause button text, internal flag, and synced eligibility banner."""
         self.is_paused = is_paused
-        if is_paused: self.btn_pause.config(text="▶ Resume")
-        elif is_idle: self.btn_pause.config(text="|| Pause")
-        else: self.btn_pause.config(text="|| Pause")
+        self.btn_pause.config(text="▶ Resume" if is_paused else "|| Pause")
         if self._last_telemetry:
             self._last_telemetry["is_paused"] = is_paused
             self._recalculate_eligibility()
@@ -319,11 +312,7 @@ class DashboardView(tk.Frame):
         bg_col = "#103540" if active else BG_BUTTON_BYPASS
         hov_col = "#184D5D" if active else "#1A3542"
         prs_col = "#0B252E" if active else "#0D1C22"
-        self.btn_bypass.set_colors(
-            normal_bg=bg_col, hover_bg=hov_col, pressed_bg=prs_col,
-            border_color=BORDER_BUTTON_BYPASS, hover_border="#22D3EE", pressed_border="#0891B2",
-            fg=TEXT_BUTTON_BYPASS,
-        )
+        self.btn_bypass.set_colors(normal_bg=bg_col, hover_bg=hov_col, pressed_bg=prs_col, border_color=BORDER_BUTTON_BYPASS, hover_border="#22D3EE", pressed_border="#0891B2", fg=TEXT_BUTTON_BYPASS)
         self.btn_bypass.config(text="🛡 Bypass: ON" if active else "🛡 Bypass Blocks")
         self._recalculate_eligibility()
 

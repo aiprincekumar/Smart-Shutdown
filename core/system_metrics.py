@@ -8,6 +8,7 @@ import subprocess
 import time
 from typing import Any, Dict, Optional
 import psutil
+from core.coordinator_monitoring import collect_enabled_system_metrics
 from core.thermal_sensors import ThermalProbe, collect_thermal_metrics
 
 _BYTES_PER_GB = 1024 ** 3
@@ -135,19 +136,26 @@ def sample_uptime_seconds() -> int:
         return 0
 
 
-def collect_system_metrics(gpu_probe: Optional[GpuProbe] = None, thermal_probe: Optional[ThermalProbe] = None) -> Dict[str, Any]:
+def collect_system_metrics(
+    gpu_probe: Optional[GpuProbe] = None,
+    thermal_probe: Optional[ThermalProbe] = None,
+    enabled_features: Optional[Dict[str, bool]] = None,
+) -> Dict[str, Any]:
     """Collect combined RAM, primary disk, GPU, thermal, battery, and system uptime metrics."""
+    if enabled_features is not None:
+        samplers = {
+            "ram": sample_ram_metrics, "disk": sample_disk_metrics,
+            "battery": sample_battery_metrics, "uptime": sample_uptime_seconds,
+            "gpu_cls": GpuProbe, "thermal": collect_thermal_metrics,
+        }
+        return collect_enabled_system_metrics(gpu_probe, thermal_probe, enabled_features, samplers)
     gpu_data = dict((gpu_probe or GpuProbe()).probe())
     therm_data = collect_thermal_metrics(thermal_probe)
     if gpu_data.get("gpu_temp_c") is None and therm_data.get("gpu_temp_c") is not None:
         gpu_data["gpu_temp_c"] = therm_data["gpu_temp_c"]
     return {
-        **sample_ram_metrics(),
-        **sample_disk_metrics(),
-        **therm_data,
-        **gpu_data,
-        **sample_battery_metrics(),
-        "uptime_sec": sample_uptime_seconds(),
+        **sample_ram_metrics(), **sample_disk_metrics(), **therm_data,
+        **gpu_data, **sample_battery_metrics(), "uptime_sec": sample_uptime_seconds(),
     }
 
 

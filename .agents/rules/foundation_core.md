@@ -45,7 +45,7 @@
   ```
 
 ### 1.3 Absolute Anti-Bypass Hard Lock for Level 3 Specialists & Level 4 Execution Subagents
-- **Level 3 Specialist Decision Gate Hard Lock (Zero-Skip Level 3 across 3A, 3B, 3C, 3D):** Manager is constitutionally prohibited from skipping ANY Level 3 Specialist. Manager MUST simultaneously dispatch briefs to: Level 3A Skill Manager, Level 3B Grill-Me Specialist, Level 3C Prompt Generation Specialist, and Level 3D Code Modularity Specialist. Manager MUST WAIT for all four validated reports before issuing an authorization token (`AUTH-MGR-*`). Level 4 Subagents remain locked in PAUSED. Premature execution or bypass triggers an immediate `BLOCKED` state.
+- **Level 3 Specialist Decision Gate Hard Lock (Zero-Skip Level 3 across 3A, 3B, 3C, 3D):** Manager is constitutionally prohibited from skipping ANY Level 3 Specialist. Manager MUST simultaneously dispatch briefs to: Level 3A Skill Manager, Level 3B Slash Commander Specialist, Level 3C Prompt Generation Specialist, and Level 3D Code Modularity Specialist. Manager MUST WAIT for all four validated reports before issuing an authorization token (`AUTH-MGR-*`). Level 4 Subagents remain locked in PAUSED. Premature execution or bypass triggers an immediate `BLOCKED` state.
 - **Level 4 Subagents Exclusive Execution Authority (Zero-Code for Level 1 CEO & Level 2 Manager):** Direct file edits or code authoring by Level 1 CEO or Level 2 Manager is a fatal constitutional violation. Sole execution authority belongs to dedicated Level 4 Execution Subagents operating under allocated dynamic skills and departmental rules.
 - **Level 4 Independent QA Verification Hard Lock:** Under no circumstances may any task be marked `COMPLETED` without an independent Level 4 QA Verification Subagent executing test suites and verifying exit code 0 with raw terminal proof. Grade A+ signoff requires explicit test passage and zero unhandled errors.
 
@@ -53,12 +53,12 @@
 Codified in [`architecture_recommendation.md`](architecture_recommendation.md):
 1. **Level 1 (CEO):** Direct user interface only. Strategy and delegation to Manager. Never writes code or assigns tasks to Level 4 Sub Agents.
 2. **Level 2 (Manager):** Tactical commander enforcing Zero-Code Hard Lock. Enforces Decision Gate, allocates dynamic skills, and dispatches Level 4 Sub Agents.
-3. **Level 3 (Specialists):** Advisory specialists (`Skill Manager`, `Grill-Me`, `Prompt Gen`, `Code Modularity`) evaluating capabilities, clarifications, phased prompts, and modularity thresholds. Report exclusively to Manager; never execute code.
+3. **Level 3 (Specialists):** Advisory specialists (`Skill Manager`, `Slash Commander`, `Prompt Gen`, `Code Modularity`) evaluating capabilities, clarifications, phased prompts, and modularity thresholds. Report exclusively to Manager; never execute code.
 4. **Level 4 (Execution Sub Agents):** Exclusive codebase mutation authority under allocated dynamic skills. Dispatched ONLY after Manager issues authorization token.
 5. **Sub Manager (Monitor):** Passive monitor detecting zombie processes, stalled tasks, and port lockups via `manage_task`.
 
 ### 1.5 Mandatory Parallel Specialist Decision Gate
-When CEO delegates a task, Manager simultaneously dispatches briefs to Skill Manager, Grill-Me, Prompt Gen, and Code Modularity specialists. All Level 4 Sub Agents remain strictly **PAUSED / UNASSIGNED** until all four reports are evaluated and certified.
+When CEO delegates a task, Manager simultaneously dispatches briefs to Skill Manager, Slash Commander, Prompt Gen, and Code Modularity specialists. All Level 4 Sub Agents remain strictly **PAUSED / UNASSIGNED** until all four reports are evaluated and certified.
 - **Enforceable 10-State Lifecycle:** Governed by state machine in `.agents/state/decision_gate_state.json` and verified via `npm run test:decision-gate`.
 - **Authorization Barrier:** Sub Agents MUST verify state is `APPROVED_FOR_EXECUTION` with an active Manager token (`AUTH-MGR-*`) before touching code.
 
@@ -70,7 +70,7 @@ Whenever dispatching work via `invoke_subagent`, the prompt MUST include the man
 An independent Level 4 QA Subagent must certify test suite passage (exit code 0) and security posture before declaring task completion. CEO presents final synthesis only after Grade A+ certification.
 
 ### 1.8 The 4 Anti-Skip Ironclad Pillars (Zero-Assumption & Zero-Skip Framework)
-1. **Anti-Skip Pillar A: Mandatory Grill-Me Gate (Zero-Assumption Protocol):** Governed exclusively by [`slash_commander.md`](slash_commander.md) (Rule 24). Skipping Level 3B is strictly forbidden.
+1. **Anti-Skip Pillar A: Mandatory Slash Commander Specialist Gate (Rule 24 & Zero-Assumption Protocol):** Governed exclusively by [`slash_commander.md`](slash_commander.md) (Rule 24). Skipping Level 3B is strictly forbidden.
 2. **Anti-Skip Pillar B: Mandatory Skill Manager Audit Gate (Zero-Blind-Coding Protocol):** Audit capabilities against existing local/marketplace/external skills (`skill-scout`, `find-skills`) before coding. Skipping Skill Manager is strictly forbidden.
 3. **Anti-Skip Pillar C: Mandatory Phased Architecture Gate (Zero-Unphased-Monolith Protocol):** Complex multi-module tasks mandate phased prompt architecture in `temp_prompt/<task_name>/` per Rule 22. Skipping Prompt Generation Specialist is strictly forbidden.
 4. **Anti-Skip Pillar D: Mandatory Independent QA Verification Gate (Zero-Unverified-Completion Protocol):** Never declare task completion without passing project test suites with exit code 0 and raw terminal proof via an independent Level 4 QA Subagent. Skipping QA verification is strictly forbidden.
@@ -83,7 +83,7 @@ An independent Level 4 QA Subagent must certify test suite passage (exit code 0)
 ### 2.1 Tier 1: Non-Negotiable Constitutional Governance (Universal Rules ALWAYS WIN)
 Universal Rules represent the supreme constitution of the entire Antigravity ecosystem:
 1. **Supreme CEO Model & Mandatory Delegation:** CEO and Manager never write code; Level 2 coordinates; Level 3 Specialists cannot be skipped; Level 4 executes; independent QA signoff.
-2. **The 4 Anti-Skip Ironclad Pillars:** Pillar A (Grill-Me), Pillar B (Skill Audit), Pillar C (Phased Architecture), and Pillar D (Independent QA).
+2. **The 4 Anti-Skip Ironclad Pillars:** Pillar A (Slash Commander), Pillar B (Skill Audit), Pillar C (Phased Architecture), and Pillar D (Independent QA).
 3. **Zero-Scan Bootstrap & memory.md Anchoring (Rule 0 & 21):** Ban on blind recursive scans (`dir /s`, `find`); continuous memory sync; `repomix` for context bundling.
 4. **Developer Identity & Autonomous Git Engine (Rule 15 & 16):** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`). Autonomous micro-commits. Autonomous push: `<= 2` files stay local; `>= 3` files push online with pre-push `gitleaks` audit.
 5. **Application Security & Credentials (Rule 10 & 20):** Zero hardcoded secrets, mandatory SAST scanning, `gitleaks` blocker.

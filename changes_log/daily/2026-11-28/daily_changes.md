@@ -6,6 +6,17 @@
 
 ---
 
+## [CHG-20261128-006] - 2026-11-28 07:48:00
+- **Change ID:** `CHG-20261128-006`
+- **Timestamp:** `2026-11-28 07:48:00`
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-006_07-48-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-006_07-48-00.md)
+- **Target Files:** `core/monitoring_registry.py`, `core/coordinator_monitoring.py`, `core/{__init__,config,coordinator,coordinator_helpers,system_metrics,telemetry_collector}.py`, `gui/components/{monitoring_visibility,settings_card_builders,settings_monitoring_grid}.py`, `gui/{app_event_bridge,app_event_handlers,settings_window,unified_app}.py`, `gui/components/{dashboard_view,health_summary,mini_overlay,settings_app_grid,settings_deck,settings_view,status_formatter,telemetry_sparklines,telemetry_specs,telemetry_view,title_bar}.py`, `tests/test_{monitoring_config_and_backend_gating,settings_monitoring_tab,monitoring_end_to_end_gating}.py`, `.agents/rules/*`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary Reason:** Executed `TASK-SETTINGS-LIVE-MONITORING-001` (`AUTH-MGR-20261128-MONITORING-P4QA` / `-P4REL`): added 13-monitor SSOT (`core/monitoring_registry.py`), zero-exec backend gating (`core/coordinator_monitoring.py`), 3rd Settings `📡 Monitoring` sub-tab (`settings_monitoring_grid.py`, `settings_card_builders.py`; moved `WASAPI` out of `Limits`), dual-surface reflow & AI/thermal visibility (`monitoring_visibility.py`), and 3 test suites; repaired `.agents/rules/` parity (`10/10`), synced `memory.md` (`S.No 033`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`, and pruned `temp_prompt/settings_live_monitoring_tab/`.
+- **Verification Proof:** `pytest` **115/115** (+ 19 subtests), `unittest` **115/115**, `npm run rules:check` **10/10 PASSED** (`exit 0`), `gitleaks` **0** leaks, `PID 11972` preserved.
+
+---
+
 ## [CHG-20261128-005] - 2026-11-28 03:03:40
 - **Change ID:** `CHG-20261128-005`
 - **Timestamp:** `2026-11-28 03:03:40`

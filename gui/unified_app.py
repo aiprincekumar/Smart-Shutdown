@@ -8,6 +8,7 @@ from core.config import SettingsConfig
 from core.coordinator import SentinelCoordinator, LifecycleState
 from core.history import get_runtime_history_store
 from core.monitor_power import toggle_monitor_power_off
+from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
 from core.system_tray import create_system_tray_icon, start_tray_icon
 from gui.app_event_bridge import (
     GuiLogQueueHandler, apply_mode_change, apply_save_settings, build_merged_context,
@@ -41,7 +42,7 @@ class UnifiedSentinelApp(tk.Tk):
         "state", "idle_sec", "idle_threshold", "inactivity_threshold_sec", "audio_active", "has_user_input",
         "audio_inhibit_enabled", "ai_state", "subagent_count", "workers", "active_count", "active_sessions_count",
         "is_tree_busy", "worker_count", "active_pids", "memory_mb", "reason", "target_mode",
-        "cpu_threshold", "net_threshold",
+        "cpu_threshold", "net_threshold", "monitoring_features",
         "ram_percent", "ram_used_gb", "ram_total_gb", "disk_percent", "disk_used_gb", "disk_total_gb",
         "gpu_percent", "gpu_temp_c", "battery_percent", "battery_plugged", "uptime_sec",
         "cpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c",
@@ -110,6 +111,10 @@ class UnifiedSentinelApp(tk.Tk):
         self.switch_tab("dashboard"); self.settings_visible = True
         st0, rem0 = self._coord_state_name(), self._rem()
         idle_s, idle_t, snap0 = self._sync_idle_snap(st0)
+        enabled0 = resolve_enabled_monitors(self.config)
+        self.dashboard_view.apply_monitoring_visibility(enabled0)
+        self.telemetry_view.apply_monitoring_visibility(enabled0)
+        self.title_bar.set_ai_visible(bool(enabled0.get("ai", True)))
         self.dashboard_view.update_health(snap0)
         self.telemetry_view.update_telemetry(snap0, push_sparklines=False)
         self._update_state_display(st0, context=snap0)
@@ -179,10 +184,15 @@ class UnifiedSentinelApp(tk.Tk):
     def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data, push_sparklines=False)
 
     def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None:
-        sync_ai_snapshot(self._last_telemetry_snapshot, data)
-        ai_key = resolve_ai_pill_state(self._merged_context(), fallback_ai=getattr(self.coordinator, "ai_state", "READY"))
+        src = data if (isinstance(data, dict) and "monitoring_features" in data) else self.config
+        ai_vis = is_monitor_enabled(src, "ai")
+        if ai_vis: sync_ai_snapshot(self._last_telemetry_snapshot, data)
+        else: self._last_telemetry_snapshot.update({"ai_state": "READY", "subagent_count": 0, "active_count": 0, "workers": 0})
+        self.title_bar.set_ai_visible(ai_vis)
+        ai_key = resolve_ai_pill_state(self._merged_context(), fallback_ai=getattr(self.coordinator, "ai_state", "READY")) if ai_vis else "READY"
         self.title_bar.set_ai_state(ai_key)
-        if self.mini_hud and self.mini_hud.winfo_exists(): self.mini_hud.set_triple_status(ai_state=ai_key)
+        if self.mini_hud and self.mini_hud.winfo_exists():
+            self.mini_hud.set_ai_visible(ai_vis); self.mini_hud.set_triple_status(ai_state=ai_key)
 
     def _sync_mini_hud_badges(self, resolved: ResolvedPillState, hud_state: Optional[str] = None, ctx: Optional[Dict[str, Any]] = None) -> None:
         sync_mini_hud_badges(self, resolved, hud_state=hud_state, ctx=ctx)
@@ -236,6 +246,7 @@ class UnifiedSentinelApp(tk.Tk):
         if self.mini_hud and self.mini_hud.winfo_exists():
             ctx = self._merged_context()
             self.mini_hud.restore_hud(idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold"))
+            self.mini_hud.set_ai_visible(is_monitor_enabled(self.config, "ai"))
         else:
             self._toggle_mini_hud()
     def toggle_mini_hud(self) -> None: toggle_mini_hud_visibility(self)
@@ -256,9 +267,11 @@ class UnifiedSentinelApp(tk.Tk):
     def _toggle_mini_hud(self) -> None:
         if self.mini_hud and self.mini_hud.winfo_exists(): self._on_dock_mini_hud(); return
         rem, is_p, ctx = self._rem(), getattr(self.coordinator, "is_paused", False), self._merged_context()
-        self.mini_hud = FloatingMiniOverlay(parent=self, on_pause=self._on_pause_clicked, on_resume=self._on_pause_clicked, on_cancel=self._on_cancel_clicked, on_reset=self._on_cancel_clicked, on_dock=self._on_dock_mini_hud, on_tray=self.dock_to_tray, on_mode_toggle=self._on_mode_from_mini_hud, remaining_sec=rem, total_sec=self.total_countdown_seconds)
+        ai_vis = is_monitor_enabled(self.config, "ai")
+        self.mini_hud = FloatingMiniOverlay(parent=self, on_pause=self._on_pause_clicked, on_resume=self._on_pause_clicked, on_cancel=self._on_cancel_clicked, on_reset=self._on_cancel_clicked, on_dock=self._on_dock_mini_hud, on_tray=self.dock_to_tray, on_mode_toggle=self._on_mode_from_mini_hud, remaining_sec=rem, total_sec=self.total_countdown_seconds, ai_visible=ai_vis)
         self.mini_hud.update_countdown(rem, self.total_countdown_seconds, is_p, idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold"))
         sync_mini_hud_badges(self, resolve_sentinel_pill_state(self._coord_state_name(), ctx), ctx=ctx)
+        self.mini_hud.set_ai_visible(ai_vis)
         self.btn_hud.config(text="🪟 Dock Mini HUD"); self.title_bar.btn_hud.tooltip = "Dock Floating Mini HUD"
         self.terminal.append_log("Floating Mini-HUD detached.", "info")
 

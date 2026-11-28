@@ -14,18 +14,18 @@
 
 ## 🏛️ 1. Executive Authority & 4-Level Command Hierarchy Integration
 
-This document establishes the authoritative system architecture, quantitative constraints, and operational governance for the **Level 3D: Code Modularity & Scalable Architecture Specialist** (`code_modularity_specialist`). Within the 4-Level Command Hierarchy, the Code Modularity Specialist operates as a co-equal advisory specialist alongside the Level 3A Skill Manager, Level 3B Grill-Me Specialist, and Level 3C Prompt Generation Specialist within the Mandatory Parallel Specialist Decision Gate.
+This document establishes the authoritative system architecture, quantitative constraints, and operational governance for the **Level 3D: Code Modularity & Scalable Architecture Specialist** (`code_modularity_specialist`). Within the 4-Level Command Hierarchy, the Code Modularity Specialist operates as a co-equal advisory specialist alongside the Level 3A Skill Manager, Level 3B Slash Commander Specialist, and Level 3C Prompt Generation Specialist within the Mandatory Parallel Specialist Decision Gate.
 
 ```mermaid
 flowchart TD
     CEO["Level 1: CEO Supreme Orchestrator"] -->|Delegates Task| Manager["Level 2: Manager Tactical Commander"]
     subgraph DecisionGate ["Parallel Specialist Decision Gate"]
         Manager -->|Simultaneous Brief| L3A["Level 3A: Skill Manager"]
-        Manager -->|Simultaneous Brief| L3B["Level 3B: Grill-Me Specialist"]
+        Manager -->|Simultaneous Brief| L3B["Level 3B: Slash Commander Specialist"]
         Manager -->|Simultaneous Brief| L3C["Level 3C: Prompt Gen Specialist"]
         Manager -->|Simultaneous Brief| L3D["Level 3D: Code Modularity Specialist"]
         L3A -->|Skill Allocation Report| Barrier{"Manager Verification Barrier"}
-        L3B -->|Clarification Report| Barrier
+        L3B -->|Governance & Clarification Report| Barrier
         L3C -->|Prompt & Strategy Report| Barrier
         L3D -->|Modularity & Architecture Report| Barrier
     end

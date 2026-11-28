@@ -18,6 +18,7 @@ from core.instance_lock import (
     get_parent_process_id, release_single_instance_lock,
 )
 from core.models import DEFAULT_SIMULATION_SECONDS
+from core.monitoring_registry import DEFAULT_MONITORING_FEATURES, normalize_monitoring_features
 from core.paths import (
     APP_DIR, DATA_DIR, DEFAULT_BRAIN_DIR, DEFAULT_HISTORY_FILE, DEFAULT_LOG_DIR,
     DEFAULT_LOG_FILE, DEFAULT_SETTINGS_FILE, IS_COMPILED, LEGACY_ROOT_AUTO_LOCK_FILE,
@@ -117,12 +118,7 @@ def setup_logger(log_file: Path = DEFAULT_LOG_FILE, debug: bool = False) -> logg
 
 def log_telemetry_event(logger: logging.Logger, event_name: str, payload: dict) -> None:
     """Logs structured JSON event payload per Dept 14 specification."""
-    record = {
-        "timestamp": datetime.now().isoformat(),
-        "event": event_name,
-        "service": "smart-shutdown",
-        "payload": payload,
-    }
+    record = {"timestamp": datetime.now().isoformat(), "event": event_name, "service": "smart-shutdown", "payload": payload}
     logger.info(f"[TELEMETRY] {json.dumps(record, ensure_ascii=False)}")
 
 
@@ -146,6 +142,12 @@ class SettingsConfig:
     execution_mode: str = "Live"
     close_antigravity: bool = True
     app_closing_targets: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_APP_CLOSING_TARGETS))
+    monitoring_features: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_MONITORING_FEATURES))
+
+    def _sync_monitoring_features(self) -> None:
+        """Normalize monitoring_features across 13 keys and enforce DEC-01/DEC-03 invariants."""
+        self.monitoring_features = normalize_monitoring_features(self.monitoring_features, enforce_locked=True)
+        self.audio_inhibit_enabled = bool(self.audio_inhibit_enabled) and self.monitoring_features.get("audio") is not False
 
     def _sync_app_targets(self) -> None:
         """Validate app_closing_targets keys and keep AntiGravity flags synchronized."""
@@ -178,6 +180,7 @@ class SettingsConfig:
         if self.execution_mode not in ("Live", "Demo (30s)", "Demo (10s)", "Simulation"):
             self.execution_mode = "Live"
         self._sync_app_targets()
+        self._sync_monitoring_features()
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert configuration to dictionary."""
@@ -186,27 +189,28 @@ class SettingsConfig:
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "SettingsConfig":
         """Instantiate configuration from dictionary with clamped values."""
-        d = data or {}
-        close_ag = d.get("close_antigravity")
-        raw_targets = d.get("app_closing_targets")
+        d, defaults = data or {}, cls()
+        close_ag, raw_targets = d.get("close_antigravity"), d.get("app_closing_targets")
         targets = dict(DEFAULT_APP_CLOSING_TARGETS)
         if isinstance(raw_targets, dict):
             targets.update({k: bool(v) for k, v in raw_targets.items()})
-        if close_ag is not None:
-            close_antigravity = bool(close_ag)
-            targets["AntiGravity"] = close_antigravity
-        else:
-            close_antigravity = bool(targets.get("AntiGravity", True))
-        cfg = cls(
-            user_inactivity_sec=int(d.get("user_inactivity_sec", 60)), ai_recheck_interval_min=int(d.get("ai_recheck_interval_min", 5)),
-            master_shutdown_timer_min=int(d.get("master_shutdown_timer_min", 15)), simulation_timer_sec=int(d.get("simulation_timer_sec", DEFAULT_SIMULATION_SECONDS)),
-            pre_shutdown_close_window_sec=int(d.get("pre_shutdown_close_window_sec", 30)), waiting_mode=str(d.get("waiting_mode", "Hybrid")),
-            waiting_hybrid_timeout_min=int(d.get("waiting_hybrid_timeout_min", 10)), cpu_threshold_pct=float(d.get("cpu_threshold_pct", 15.0)),
-            network_threshold_kb=float(d.get("network_threshold_kb", 50.0)), audio_inhibit_enabled=bool(d.get("audio_inhibit_enabled", True)),
-            start_with_windows=bool(d.get("start_with_windows", False)), minimize_to_tray=bool(d.get("minimize_to_tray", True)),
-            mini_hud_on_startup=bool(d.get("mini_hud_on_startup", True)), target_action=str(d.get("target_action", "Shutdown")),
-            execution_mode=str(d.get("execution_mode", "Live")), close_antigravity=close_antigravity, app_closing_targets=targets,
-        )
+        close_antigravity = bool(close_ag) if close_ag is not None else bool(targets.get("AntiGravity", True))
+        targets["AntiGravity"] = close_antigravity
+        kwargs: Dict[str, Any] = {
+            "close_antigravity": close_antigravity,
+            "app_closing_targets": targets,
+            "monitoring_features": normalize_monitoring_features(d.get("monitoring_features"), enforce_locked=True),
+        }
+        for k in (
+            "user_inactivity_sec", "ai_recheck_interval_min", "master_shutdown_timer_min",
+            "simulation_timer_sec", "pre_shutdown_close_window_sec", "waiting_mode",
+            "waiting_hybrid_timeout_min", "cpu_threshold_pct", "network_threshold_kb",
+            "audio_inhibit_enabled", "start_with_windows", "minimize_to_tray",
+            "mini_hud_on_startup", "target_action", "execution_mode",
+        ):
+            if k in d:
+                kwargs[k] = type(getattr(defaults, k))(d[k])
+        cfg = cls(**kwargs)
         cfg.clamp()
         return cfg
 

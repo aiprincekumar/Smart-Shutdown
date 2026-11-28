@@ -1,0 +1,209 @@
+﻿# -*- coding: utf-8 -*-
+"""
+gui.components.settings_card_builders: Reusable Fluent Dark card builders for SettingsView.
+Extracts General, Limits, and Actions card factories with typed dataclass configs (Rule 28).
+Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
+"""
+
+from dataclasses import dataclass
+import tkinter as tk
+from typing import Any, Callable, Optional, Tuple
+
+from gui.components.modern_checkbox import ModernCheckbox
+from gui.components import settings_app_grid as app_grid
+from gui.theme import (
+    ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
+    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, TEXT_PRIMARY, TEXT_SECONDARY,
+)
+
+
+@dataclass(frozen=True)
+class ToggleCardConfig:
+    """Configuration payload for creating a boolean toggle card."""
+
+    subtab: str
+    title: str
+    desc: str
+    var: tk.BooleanVar
+    keywords: str
+    on_toggle: Optional[Callable[[], None]] = None
+
+
+@dataclass(frozen=True)
+class SliderCardConfig:
+    """Configuration payload for creating a numeric slider card."""
+
+    subtab: str
+    title: str
+    var: Any
+    from_: int
+    to_: int
+    unit: str
+    desc: str
+    keywords: str
+    is_double: bool = False
+
+
+def create_toggle_card(
+    parent: tk.Widget,
+    spec: ToggleCardConfig,
+    pad: Tuple[int, int] = (10, 6),
+) -> tk.Frame:
+    """Construct a Fluent Dark toggle card widget from a ToggleCardConfig."""
+    card = tk.Frame(parent, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=pad[0], pady=pad[1])
+    row = tk.Frame(card, bg=BG_SURFACE)
+    row.pack(fill="x")
+    lbl = tk.Frame(row, bg=BG_SURFACE)
+    lbl.pack(side="left", fill="x", expand=True)
+    tk.Label(lbl, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
+    tk.Label(lbl, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 0))
+    ModernCheckbox(row, variable=spec.var, command=spec.on_toggle, bg=BG_SURFACE).pack(side="right", padx=4)
+    return card
+
+
+def add_toggle_card(view: Any, spec: ToggleCardConfig) -> None:
+    """Append a toggle card to view._cards under its target subtab."""
+    card = create_toggle_card(view.cards_frame, spec, pad=(12, 8))
+    view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
+
+
+def add_slider_card(view: Any, spec: SliderCardConfig) -> None:
+    """Create a Fluent Dark horizontal slider card and register it in view._cards."""
+    card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
+    row_top = tk.Frame(card, bg=BG_SURFACE)
+    row_top.pack(fill="x")
+    tk.Label(row_top, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(side="left")
+    init_txt = f"{spec.var.get():.1f}{spec.unit}" if spec.is_double else f"{int(spec.var.get())}{spec.unit}"
+    lbl_val = tk.Label(row_top, text=init_txt, font=FONT_BODY_BOLD, fg=ACCENT_CYAN, bg=BG_SURFACE)
+    lbl_val.pack(side="right")
+    tk.Label(card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 4))
+    scale = tk.Scale(
+        card, variable=spec.var, from_=spec.from_, to=spec.to_, orient="horizontal",
+        bg=BG_SURFACE, fg=TEXT_PRIMARY, troughcolor=BG_SUBSURFACE, highlightthickness=0, bd=0,
+        activebackground=ACCENT_CYAN, showvalue=False, cursor="hand2",
+        command=lambda v: lbl_val.config(text=f"{float(v):.1f}{spec.unit}" if spec.is_double else f"{int(float(v))}{spec.unit}"),
+    )
+    scale.pack(fill="x", pady=(2, 0))
+    app_grid.bind_slider_label(spec.var, lbl_val, spec.unit, spec.is_double)
+    view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
+
+
+def build_general_cards(view: Any) -> None:
+    """Create General sub-tab toggle cards."""
+    specs = (
+        ToggleCardConfig(
+            "general", "Start Smart Shutdown automatically with Windows",
+            "Creates startup shortcut to monitor and protect workstation on boot.",
+            view.var_startup, "startup boot windows run autostart", view._on_startup_toggle,
+        ),
+        ToggleCardConfig(
+            "general", "Minimize to System Tray on close [X]",
+            "Keep Smart Shutdown active in system tray when main window close is pressed.",
+            view.var_minimize_tray, "tray minimize close background notification",
+        ),
+        ToggleCardConfig(
+            "general", "Show floating Mini HUD on startup",
+            "Launches directly into the compact topmost overlay HUD on boot.",
+            view.var_mini_hud_startup, "mini hud overlay floating topmost startup",
+        ),
+    )
+    for spec in specs:
+        add_toggle_card(view, spec)
+
+
+def build_limits_cards(view: Any) -> None:
+    """Create Limits sub-tab cards holding solely the 5 numeric sliders."""
+    specs = (
+        SliderCardConfig(
+            "limits", "Inactivity Timeout (minutes)", view.var_inactivity, 1, 120, "m",
+            "Time without user mouse or keyboard input before countdown triggers.",
+            "inactivity timeout idle input user minutes", False,
+        ),
+        SliderCardConfig(
+            "limits", "Master Countdown Timer (minutes)", view.var_timer, 1, 60, "m",
+            "Duration of grace countdown before target power action executes.",
+            "master countdown timer shutdown minutes duration", False,
+        ),
+        SliderCardConfig(
+            "limits", "Simulation Duration (seconds)", view.var_sim_timer, 10, 900, "s",
+            "Dry-run countdown duration in Simulation mode (default: 300s / 5m).",
+            "simulation duration timer dry run seconds", False,
+        ),
+        SliderCardConfig(
+            "limits", "CPU Activity Threshold (%)", view.var_cpu, 1, 100, "%",
+            "Inhibits shutdown if background CPU utilization exceeds this value.",
+            "cpu processor activity threshold busy percent", True,
+        ),
+        SliderCardConfig(
+            "limits", "Network Throughput Threshold (KB/s)", view.var_net, 0, 1000, " KB/s",
+            "Inhibits shutdown if download throughput exceeds this speed.",
+            "network throughput download transfer speed kb threshold", True,
+        ),
+    )
+    for spec in specs:
+        add_slider_card(view, spec)
+
+
+def build_actions_cards(view: Any) -> None:
+    """Create target power action and coordinator execution mode cards."""
+    card_act = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
+    tk.Label(card_act, text="⚡ Target Power Action", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
+    tk.Label(card_act, text="Select power operation dispatched when timer reaches zero.", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 6))
+    radios = tk.Frame(card_act, bg=BG_SURFACE)
+    radios.pack(fill="x")
+    for action in ("Shutdown", "Hibernate", "Sleep", "Lock Screen"):
+        tk.Radiobutton(
+            radios, text=action, variable=view.var_target_action, value=action,
+            bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
+            activebackground=BG_SURFACE, activeforeground=ACCENT_CYAN, font=FONT_BODY, cursor="hand2",
+        ).pack(side="left", padx=8)
+    view._cards.append((card_act, "actions", "target power action shutdown hibernate sleep lock screen"))
+
+    card_mode = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
+    tk.Label(card_mode, text="🧪 Coordinator Execution Mode", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
+    tk.Label(card_mode, text="Toggle between live system shutdown, 30s demo, or 5m simulation.", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 6))
+    modes = tk.Frame(card_mode, bg=BG_SURFACE)
+    modes.pack(fill="x")
+    for m_val, m_lbl in (("Live", "⚡ Live"), ("Demo (30s)", "⚡ Demo (30s)"), ("Simulation", "🛡️ Simulation")):
+        btn = tk.Button(modes, text=m_lbl, font=FONT_BADGE, relief="flat", bd=0, padx=10, pady=4, cursor="hand2", command=lambda v=m_val: view.set_mode(v))
+        btn.pack(side="left", padx=4)
+        view._mode_buttons[m_val] = btn
+    view._cards.append((card_mode, "actions", "mode switcher coordinator execution live demo simulation"))
+
+
+def build_top_toolbar(view: Any) -> None:
+    """Build single-row 5-subtab navigation bar and search entry fitting 720px width."""
+    view.toolbar = tk.Frame(view, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
+    view.toolbar.pack(fill="x", padx=4, pady=(2, 4))
+    left = tk.Frame(view.toolbar, bg=BG_SURFACE)
+    left.pack(side="left")
+    for tid, label in view.SUBTABS:
+        act = (tid == view.active_subtab)
+        btn = tk.Button(
+            left, text=label, font=FONT_BADGE, relief="flat", bd=0, padx=6, pady=3, cursor="hand2",
+            bg="#0D2535" if act else BG_SUBSURFACE, fg=ACCENT_CYAN if act else TEXT_SECONDARY,
+            activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
+            command=lambda t=tid: view.set_subtab(t),
+        )
+        btn.pack(side="left", padx=1)
+        view._subtab_buttons[tid] = btn
+    right = tk.Frame(view.toolbar, bg=BG_SURFACE)
+    right.pack(side="right")
+    view.search_var = tk.StringVar()
+    view.entry_search = tk.Entry(
+        right, textvariable=view.search_var, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
+        insertbackground=TEXT_PRIMARY, font=FONT_BODY, relief="flat",
+        highlightthickness=1, highlightbackground=BORDER_MUTED, width=15,
+    )
+    view.entry_search.pack(side="left", padx=2)
+    view.search_var.trace_add("write", lambda *_: view.filter_settings(view.search_var.get()))
+
+
+def build_footer(view: Any) -> None:
+    """Build Settings footer bar with Reset Defaults and Save Changes buttons."""
+    view.footer = tk.Frame(view, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
+    view.footer.pack(fill="x", padx=4, pady=(2, 4))
+    view.btn_reset = tk.Button(view.footer, text="🔄 Reset Defaults", font=FONT_BODY_BOLD, bg=BG_SUBSURFACE, fg=STATUS_AMBER, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=12, pady=4, cursor="hand2", command=view._on_reset_clicked)
+    view.btn_reset.pack(side="left", padx=4)
+    view.btn_save = tk.Button(view.footer, text="💾 Save Changes", font=FONT_BODY_BOLD, bg="#0D2535", fg=ACCENT_CYAN, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=16, pady=4, cursor="hand2", command=view._on_save_clicked)
+    view.btn_save.pack(side="right", padx=4)

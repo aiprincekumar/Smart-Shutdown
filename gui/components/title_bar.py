@@ -82,6 +82,7 @@ class TitleBarComponent(tk.Frame):
         self.current_mode = TargetMode.LIVE
         self.ai_state = AntiGravityAIState.READY
         self.sentinel_state = SentinelState.IDLE_MONITORING
+        self._ai_visible: bool = True
 
         self._build_right_cluster()
         self._build_left_cluster()
@@ -164,6 +165,15 @@ class TitleBarComponent(tk.Frame):
             btn.bind("<Enter>", lambda _e: btn.config(bg=BG_HOVER, fg=TEXT_PRIMARY), add="+")
             btn.bind("<Leave>", lambda _e: btn.config(bg=BG_SURFACE, fg=TEXT_SECONDARY), add="+")
         return btn
+
+    def set_ai_visible(self, visible: bool) -> None:
+        """Show or hide pill_ai while preserving its exact slot before pill_sentinel."""
+        self._ai_visible = bool(visible)
+        if self._ai_visible:
+            if self.pill_ai.winfo_manager() != "pack":
+                self.pill_ai.pack(side="left", padx=3, before=self.pill_sentinel)
+        elif self.pill_ai.winfo_manager():
+            self.pill_ai.pack_forget()
 
     def set_ai_state(self, state: Optional[Union[AntiGravityAIState, str]]) -> None:
         """Update AntiGravity AI Status Pill."""

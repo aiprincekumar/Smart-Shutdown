@@ -13,18 +13,18 @@
 
 ## 🏛️ 1. Executive Authority & Specialist Role
 
-This document establishes the authoritative system architecture and governance protocol for the **Level 3C: Phase-wise Prompt Generation Specialist** (`prompt_generation_specialist`). In accordance with the 4-Level Command Hierarchy, the Prompt Generation Specialist operates as a co-equal specialized advisory agent alongside the Level 3A Skill Manager, Level 3B Grill-Me Specialist, and Level 3D Code Modularity Specialist within the Mandatory Parallel Specialist Decision Gate.
+This document establishes the authoritative system architecture and governance protocol for the **Level 3C: Phase-wise Prompt Generation Specialist** (`prompt_generation_specialist`). In accordance with the 4-Level Command Hierarchy, the Prompt Generation Specialist operates as a co-equal specialized advisory agent alongside the Level 3A Skill Manager, Level 3B Slash Commander Specialist, and Level 3D Code Modularity Specialist within the Mandatory Parallel Specialist Decision Gate.
 
 ```mermaid
 flowchart TD
     CEO["Level 1: CEO Supreme Orchestrator"] -->|Delegates Task| Manager["Level 2: Manager Tactical Commander"]
     subgraph DecisionGate ["Parallel Specialist Decision Gate"]
         Manager -->|Simultaneous Brief| L3A["Level 3A: Skill Manager"]
-        Manager -->|Simultaneous Brief| L3B["Level 3B: Grill-Me Specialist"]
+        Manager -->|Simultaneous Brief| L3B["Level 3B: Slash Commander Specialist"]
         Manager -->|Simultaneous Brief| L3C["Level 3C: Prompt Gen Specialist"]
         Manager -->|Simultaneous Brief| L3D["Level 3D: Code Modularity Specialist"]
         L3A -->|Skill Allocation Report| Barrier{"Manager Verification Barrier"}
-        L3B -->|Clarification Report| Barrier
+        L3B -->|Governance & Clarification Report| Barrier
         L3C -->|Prompt & Strategy Report| Barrier
         L3D -->|Modularity & Architecture Report| Barrier
     end
@@ -167,7 +167,7 @@ The Specialist's report must include:
 All communication and advisory handoffs follow strict unidirectional paths:
 
 1. **Specialist to Manager:** Prompt Specialist submits `Prompt & Strategy Report` to Manager.
-2. **Manager Evaluation:** Manager verifies reports from Skill Manager, Grill-Me Specialist, and Prompt Specialist.
+2. **Manager Evaluation:** Manager verifies reports from Skill Manager, Slash Commander Specialist, and Prompt Specialist.
 3. **Manager to CEO (When Needed):** If Strategy B or C requires user alignment, Manager forwards questions to CEO.
 4. **CEO to User:** CEO presents options using `ask_question`. User responses route back User -> CEO -> Manager.
 5. **Manager Authorization:** Manager sets state to `APPROVED_FOR_EXECUTION` and generates cryptographic `AUTH-MGR-*` token.

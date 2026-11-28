@@ -7,8 +7,10 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from typing import Any, Dict, Optional, Union
 
+from core.coordinator_monitoring import evaluate_system_blockers_gated
 from core.history.events import build_pause_event, build_session_event
 from core.models import AntiGravityAIState, LifecycleState, TargetMode
+from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
 from core.telemetry_collector import normalize_telemetry_defaults
 
 
@@ -64,6 +66,7 @@ def build_telemetry_payload(coord: Any, hw: Optional[Dict[str, Any]] = None) -> 
     """Build normalized TELEMETRY event payload synchronized with SettingsConfig."""
     raw = hw if hw is not None else coord._last_hw_telemetry
     hw_data = normalize_telemetry_defaults(raw, coord.config)
+    hw_data.setdefault("monitoring_features", resolve_enabled_monitors(coord.config))
     return coord._state_payload(
         **hw_data,
         is_paused=coord.is_paused,
@@ -75,6 +78,8 @@ def build_telemetry_payload(coord: Any, hw: Optional[Dict[str, Any]] = None) -> 
 
 def evaluate_waiting_gates(coord: Any, eval_res: Dict[str, Any], gate_mod: Any) -> Optional[Dict[str, Any]]:
     """Evaluate interactive prompt waiting gates across active AI sessions."""
+    if not is_monitor_enabled(coord.config, "ai"):
+        return None
     mode = coord._get_waiting_mode_enum()
     hybrid_timeout = float(coord.config.waiting_hybrid_timeout_min * 60)
     for session in eval_res.get("sessions", []):
@@ -94,26 +99,8 @@ def evaluate_waiting_gates(coord: Any, eval_res: Dict[str, Any], gate_mod: Any) 
 def evaluate_system_blockers(
     coord: Any, eval_res: Dict[str, Any], tree_mod: Any, hw_eval_fn: Any
 ) -> Optional[Dict[str, Any]]:
-    """Evaluate process tree, active transcripts, and hardware/audio inhibitors."""
-    if coord.bypass_inhibitors:
-        return None
-    if tree_mod.is_process_tree_busy():
-        coord.state = LifecycleState.AI_EVALUATION
-        coord._emit_state(reason="process_tree_busy", is_tree_busy=True)
-        record_coord_blocker(coord, "process_tree_busy", "AI descendant process tree busy")
-        return {"status": "AI_BUSY_PROCESS", "eval_res": eval_res}
-    if eval_res.get("active_count", 0) > 0:
-        coord.state, coord.ai_state = LifecycleState.AI_EVALUATION, AntiGravityAIState.WORKING.value
-        coord._emit_ai(reason="transcripts_active", active_count=coord._last_active_count, subagent_count=coord._last_subagent_count)
-        return {"status": "AI_BUSY_TRANSCRIPT", "eval_res": eval_res}
-    hw_reason = hw_eval_fn(coord._last_hw_telemetry, coord.config)
-    if hw_reason:
-        coord.state = LifecycleState.AI_EVALUATION
-        coord.logger.info(f"[COORDINATOR] Inhibited by {hw_reason}.")
-        coord._emit_state(reason=hw_reason)
-        record_coord_blocker(coord, hw_reason, hw_reason)
-        return {"status": "HW_BUSY_INHIBITED", "reason": hw_reason, "eval_res": eval_res}
-    return None
+    """Evaluate enabled process tree, active transcripts, and hardware/audio inhibitors."""
+    return evaluate_system_blockers_gated(coord, eval_res, tree_mod, hw_eval_fn)
 
 
 def _hist_err(coord: Any, exc: Exception) -> None:

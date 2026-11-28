@@ -12,27 +12,28 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-RUNTIME-CACHE-CLEANUP-001` (Runtime Cache Cleanup, Rules Parity & Memory Compaction)  
-> **Authorization Token:** `AUTH-MGR-20261128-CLEANUP-REL-003`  
+> **Active Task ID:** `TASK-SETTINGS-LIVE-MONITORING-001` (Settings Monitoring Sub-Tab, Required/Optional Gating & Dual-Surface Reflow)  
+> **Authorization Token:** `AUTH-MGR-20261128-MONITORING-P4QA`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Cache Cleanup, `slash_commander.md` Parity & Release (`COMPLETED` — Grade A+)  
-> **Test Status:** `npm run rules:check` **10/10 PASS** (`exit 0`), `.venv` `pytest`/`unittest` **88/88 PASS** (+ 8 subtests), `gitleaks` **0** leaks, 8/8 `__pycache__` + `.pytest_cache` `False`  
-> **Status:** `COMPLETED` (Live daemon `PID 9080` running in `data/smart_shutdown.lock`; `116` `history_events` DB rows; `logs/smart_shutdown.log`, `data/`, `tests/`, `temp_prompt/README.md`, & `installer/` preserved)  
-> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 9080` after `03:00:28` `Smart_Shutdown.bat` launch, zero bytecode caches, clean `memory.md` `< 20 KB`)
+> **Phase:** Phase 4 Independent QA & Release (`COMPLETED` — Certified Grade A+)  
+> **Test Status:** **115/115** `pytest` (+ 19 subtests, `25.87s`) & **115/115** `unittest` (`30.719s`, `exit 0`), `npm run rules:check` **10/10 PASS** (`exit 0`), `gitleaks` **0** leaks  
+> **Status:** `COMPLETED` (Live daemon `PID 11972` active in `data/smart_shutdown.lock`; `data/`, `logs/`, `installer/`, & `temp_prompt/README.md` preserved; `temp_prompt/settings_live_monitoring_tab/` pruned)  
+> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 11972` active, zero bytecode caches, clean `memory.md` `< 20 KB`)
 
-### 0.0 Completed Task: Runtime Cache Cleanup & Rules Parity (`TASK-RUNTIME-CACHE-CLEANUP-001`)
-1. **Cleanup, Rules Sync & Governance (`AUTH-MGR-20261128-CLEANUP-001` / `-REL-003`, `CHG-20261128-005`):**
-   - Removed 7 project `__pycache__` dirs (and re-cleaned 5 regenerated dirs—`core\`, `core\history\`, `gui\`, `gui\components\`, `gui\dialogs\`—after user's `03:00:28` `Smart_Shutdown.bat` launch), verifying all 8 explicit project `__pycache__` paths + `.pytest_cache` are `False`.
-   - Verified `.gitignore` (`__pycache__/`, `.pytest_cache/`, `data/`, `logs/`, `.fc_*.ico`, `Desktop.ini`), `core/paths.py`, and `core/config.py:setup_logger()` (`target.parent.mkdir(parents=True, exist_ok=True)`); preserved `data/` (`smart_shutdown_history.db`, `116` `history_events` rows, settings, lock), `logs/smart_shutdown.log`, live daemon (`PID 10608` -> `PID 9080`), `tests/`, `temp_prompt/README.md`, `installer/`, `.fc_2ee7a753.ico`, & `desktop.ini`.
-   - Ran `node scripts/check-rules-health.js --fix` mirroring `.agents/rules/slash_commander.md` (`10/10` `rules:check` PASS), compacted `memory.md` (`< 20,480` B, `S.No 032`), synced global `memory.md`, recorded 5-tier `changes_log/` (`CHG-20261128-005`), and ran `gitleaks` (`0` leaks).
+### 0.0 Completed Task: Settings Live Monitoring Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`)
+1. **SSOT Registry, Backend Gating & Multi-Surface UI (`AUTH-MGR-20261128-MONITORING-P4QA` / `-P4REL`, `CHG-20261128-006`):**
+   - Added `core/monitoring_registry.py` (`124` L; 13 monitors: 6 Required w/ locked `inactivity` `[🔒 Core Trigger]` + 5 toggleable `⚠️ Safety Inhibitor` monitors `ai`/`tree`/`cpu`/`net`/`audio`, 7 Optional incl. `thermals`), persisted `monitoring_features` in `SettingsConfig` (`core/config.py`, `settings_window.py`, `settings_deck.py`), and extracted `core/coordinator_monitoring.py` (`134` L) short-circuiting disabled `ThermalProbe`/`GpuProbe`/`process_tree`/`TranscriptSentinel`/`WASAPI`/`psutil` calls & inhibitions.
+   - Inserted 3rd Settings sub-tab `("monitoring", "📡 Monitoring")` (`settings_view.py`, `settings_monitoring_grid.py` `213` L, `settings_card_builders.py` `209` L), moved `WASAPI Audio` out of `Limits`, and added `monitoring_visibility.py` (`91` L) driving `DashboardView`/`TelemetryView` dynamic reflow, `thermals=False` `temp_pill_*` & Trace-2 suppression, and `TitleBarComponent`/`FloatingMiniOverlay` `set_ai_visible()`.
+   - Added 3 test suites (`381` L, `360` L, `299` L), repaired 6 `.agents/rules/` parity drifts (`check-rules-health.js --fix`, `10/10`), synced `memory.md` (`S.No 033`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/` (`CHG-20261128-006`), and pruned `temp_prompt/settings_live_monitoring_tab/`.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Project Structure Reorganization (`TASK-PROJECT-STRUCTURE-REORG-001`, `CHG-20261128-004`):** Extracted `core/paths.py`, `core/instance_lock.py`, `core/data_migration.py` (`data/` runtime DB/settings/lock, `logs/` at root); moved `build_optimized.bat` -> `installer/`; dropped `slim_dist.ps1` & `output/`; added `pyproject.toml`; updated `.gitignore`, `README.md`, `memory.md` (`S.No 031`); certified **88/88** `pytest`/`unittest`, **9/9** `rules:check`, **0** `gitleaks`.
-2. **Rules Sync & Governance Hardening (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`, `CHG-20261128-003`):** Mirrored `9` (`8+1`) canonical rules into `.agents/rules/` (100% MD5 parity, single BOM), removed `dept_index.md` & `departments_archive/`, refactored `check-rules-health.js` (`214` L, CC `<= 7`), certified `rules:check` **9/9 PASS**, `gitleaks` 0.
-3. **Lifetime History & HistoryView (`TASK-LIFETIME-HISTORY-001`, `CHG-20261128-002`):** Added SQLite WAL `core/history/`, log backfill, `HistoryView` UI, and 10 `test_history_*.py` suites; certified **78/78** `pytest` + 8 subtests, `rules:check` **22/22**, Grade A+ (`815f86a1`).
-4. **Thermal Sensors, Sparklines & 11-Metric Telemetry (`CHG-20261128-001`, `CHG-20261126-015`/`016`):** Added `core/thermal_sensors.py`, `telemetry_thermal_specs.py`, 12th `mobo` card, dual-trace `telemetry_sparklines.py`, & `telemetry_specs.py` (**43/43**..**45/45** PASS).
-5. **Dashboard Health Cards, Scrollbar & Tactile UI (`CHG-20261126-005`..`014`):** Added `core/system_metrics.py`, `health_summary.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards, `40px` tactile pills, `268x268` gauge, `README.md`, `--gui` `.bat`, & orphan git reset.
-6. **Timing, 3-State, Persistence & Rename (`CHG-20261125-001`..`005`, `CHG-20261126-001`..`004`):** Aligned Live `15m`/`60s` & Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, atomic `core/settings_store.py`, Smart Shutdown rename & health audit (**302..346 PASS**).
+1. **Runtime Cache Cleanup & Rules Parity (`TASK-RUNTIME-CACHE-CLEANUP-001`, `CHG-20261128-005`):** Removed `__pycache__` dirs (`8/8` + `.pytest_cache` `False`), mirrored `slash_commander.md` (`10/10` `rules:check`), preserved `data/` (`116` DB rows), `logs/`, & daemon (`PID 9080`), certified **88/88** tests & **0** `gitleaks`.
+2. **Project Structure Reorganization (`TASK-PROJECT-STRUCTURE-REORG-001`, `CHG-20261128-004`):** Extracted `paths.py`/`instance_lock.py`/`data_migration.py` (`data/` runtime DB/settings/lock, `logs/` at root); moved `build_optimized.bat` -> `installer/`; dropped `slim_dist.ps1` & `output/`; added `pyproject.toml`; certified **88/88** tests, **9/9** `rules:check`, **0** `gitleaks`.
+3. **Rules Sync & Governance (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`, `CHG-20261128-003`):** Mirrored canonical rules into `.agents/rules/`, removed `dept_index.md` & `departments_archive/`, refactored `check-rules-health.js` (`214` L), certified `rules:check` **9/9 PASS**, `gitleaks` 0.
+4. **Lifetime History & HistoryView (`TASK-LIFETIME-HISTORY-001`, `CHG-20261128-002`):** Added SQLite WAL `core/history/`, log backfill, `HistoryView` UI, and 10 `test_history_*.py` suites; certified **78/78** `pytest` + 8 subtests, `rules:check` **22/22**, Grade A+ (`815f86a1`).
+5. **Thermal Sensors, Sparklines & 11-Metric Telemetry (`CHG-20261128-001`, `CHG-20261126-015`/`016`):** Added `core/thermal_sensors.py`, `telemetry_thermal_specs.py`, 12th `mobo` card, dual-trace `telemetry_sparklines.py`, & `telemetry_specs.py` (**43/43**..**45/45** PASS).
+6. **Dashboard Health Cards, Scrollbar & Tactile UI (`CHG-20261126-005`..`014`):** Added `core/system_metrics.py`, `health_summary.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards, `40px` tactile pills, `268x268` gauge, `README.md`, `--gui` `.bat`, & orphan git reset.
+7. **Timing, 3-State, Persistence & Rename (`CHG-20261125-001`..`005`, `CHG-20261126-001`..`004`):** Aligned Live `15m`/`60s` & Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, atomic `core/settings_store.py`, Smart Shutdown rename & health audit (**302..346 PASS**).
 
 ---
 
@@ -52,40 +53,39 @@
 Smart Shutdown/ (Product: Smart Shutdown)
 ├── .agents/rules/                      # Mirrored canonical rules (10 active: 9 core incl. slash_commander.md + universal_rules.md)
 ├── assets/                             # Application & installer icon (smart_shutdown.ico)
-├── core/                               # Modular backend engine & legacy countdown dialog (36 .py files incl. history/)
-│   ├── __init__.py                     # Package exports & public API (incl. DATA_DIR, APP_DIR, DEFAULT_HISTORY_FILE)
+├── core/                               # Modular backend engine & legacy countdown dialog (38 .py files incl. history/)
+│   ├── __init__.py                     # Package exports & public API (DATA_DIR, APP_DIR, DEFAULT_HISTORY_FILE, monitoring SSOT)
 │   ├── analyzer.py                     # External Antigravity session analyzer & idle evaluator
 │   ├── app_closer.py                   # Safe multi-tier application closer
 │   ├── app_targets.py                  # Critical OS whitelist & user app targets
 │   ├── audio.py                        # WASAPI audio endpoint session poller
-│   ├── config.py                       # SettingsConfig & re-exports of core.paths / core.instance_lock
+│   ├── config.py                       # SettingsConfig (incl. monitoring_features) & core.paths / core.instance_lock re-exports
 │   ├── console.py                      # Windows console window hiding utility
 │   ├── coordinator.py                  # Master state machine & background monitoring loop
 │   ├── coordinator_helpers.py          # Extracted coordinator state/telemetry/blocker helpers
+│   ├── coordinator_monitoring.py       # Zero-execution monitor gating & blocker/telemetry filter helpers (134 L)
 │   ├── data_migration.py               # Lossless SQLite WAL & JSON settings migration into data/
-│   ├── gui.py                          # Legacy Tkinter countdown window (347 lines, < 24 KB)
-│   ├── gui_widgets.py                  # Extracted legacy GUI widget builders (131 lines)
+│   ├── gui.py / gui_widgets.py         # Legacy Tkinter countdown window (347 L) & extracted widget builders (131 L)
 │   ├── history/                        # SQLite WAL lifetime history store & log backfill package
 │   ├── input_hook.py                   # Real-time physical keyboard/mouse activity tracker
 │   ├── instance_lock.py                # Win32 Toolhelp32 hierarchy & single-instance lock (data/ + legacy root)
 │   ├── killer.py                       # Graceful & force process termination routines
 │   ├── models.py                       # LifecycleState, TargetMode, AntiGravityAIState, TelemetryEvent
-│   ├── monitor.py                      # Headless polling & state machine loop
-│   ├── monitor_power.py                # Win32 DPMS display power toggle
+│   ├── monitor.py / monitor_power.py   # Headless polling loop & Win32 DPMS display power toggle
+│   ├── monitoring_registry.py          # SSOT 13-monitor registry (6 Required + 7 Optional) & normalization (124 L)
 │   ├── paths.py                        # Source (data/, logs/) & compiled (%LOCALAPPDATA%) path constants
 │   ├── process_tree.py                 # Process tree inspection & descendant safety
 │   ├── settings_store.py               # Atomic JSON persistence, fsync, .json.bak recovery
-│   ├── shutdown.py                     # Windows shutdown/abort wrapper
-│   ├── shutdown_dispatcher.py          # Multi-action power dispatcher (shutdown/sleep/hibernate/lock)
+│   ├── shutdown.py / shutdown_dispatcher.py # Windows shutdown/abort & multi-action power dispatcher
 │   ├── startup.py                      # Windows Startup shortcut manager (Smart_Shutdown.lnk)
-│   ├── system_metrics.py               # Live RAM, SystemDrive Disk, cached GPU/Thermal, Battery & Uptime
+│   ├── system_metrics.py               # Gated RAM, SystemDrive Disk, cached GPU/Thermal, Battery & Uptime
 │   ├── system_tray.py                  # Detached pystray system tray controller
-│   ├── telemetry_collector.py          # Live CPU/Net/Disk/Audio/Process/System/Thermal collector
-│   ├── thermal_sensors.py              # TTL-cached 5-component thermal probe (PyLHM/WMI/psutil)
+│   ├── telemetry_collector.py          # Gated CPU/Net/Disk/Audio/Process/System/Thermal collector
+│   ├── thermal_sensors.py              # TTL-cached 5-component thermal probe (PyLHM/WMI/psutil, 174 L)
 │   ├── transcript_sentinel.py          # External Antigravity transcript watcher
 │   ├── waiting_gate.py                 # User prompt / subagent waiting gate evaluator
 │   └── win32_window.py                 # Win32 window enumeration & graceful close helpers
-├── gui/                                # Unified Fluent Dark Tkinter App & Mini HUD (36 .py files; 27 in components/)
+├── gui/                                # Unified Fluent Dark Tkinter App & Mini HUD (39 .py files; 30 in components/)
 │   ├── __init__.py                     # PEP 562 lazy barrel exports
 │   ├── app_event_bridge.py             # Extracted coordinator-to-GUI event bridge
 │   ├── app_event_handlers.py           # Extracted coordinator event handlers & state sync
@@ -93,19 +93,18 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── settings_window.py              # Standalone settings window wrapper
 │   ├── theme.py                        # Fluent Dark color & font tokens
 │   ├── unified_app.py                  # Master window orchestrator (UnifiedSentinelApp)
-│   ├── components/                     # 27 UI components (health, telemetry, history, slim_scrollbar, sparklines)
+│   ├── components/                     # 30 UI components (health, telemetry, history, monitoring_visibility, settings_card_builders, settings_monitoring_grid, slim_scrollbar, sparklines)
 │   └── dialogs/                        # __init__.py, close_confirm_dialog.py
-├── tests/                              # Unit, migration, history & offscreen Tk suites (12 .py files)
+├── tests/                              # Unit, migration, history, monitoring & offscreen Tk suites (15 .py files; +test_monitoring_config_and_backend_gating.py, test_settings_monitoring_tab.py, test_monitoring_end_to_end_gating.py)
 ├── installer/                          # Inno Setup (smart_shutdown.iss), build_optimized.bat, RELEASE_v1.0.0.md
 ├── launchers/                          # 00..09 Windows batch presets (10 files, BOM=False, CRLF)
 ├── scripts/                            # 00..07 CLI scripts, preview_*.py, check-rules-health.js (11 files)
 ├── changes_log/                        # 5-Tier forensic audit tracking (daily/entries/master/recent_10/summary)
-├── data/                               # Gitignored runtime state (history DB, settings JSON, .lock)
-├── logs/                               # Gitignored runtime log outputs (smart_shutdown.log)
+├── data/ / logs/                       # Gitignored runtime state (history DB, settings, .lock) & logs
 ├── .gitattributes / .gitignore / .gitleaksignore  # Git EOL, ignore & secret scanner configs (BOM=False, LF)
 ├── .fc_2ee7a753.ico + desktop.ini      # Local FolderFeather icon metadata (gitignored)
 ├── smart_shutdown.py / Smart_Shutdown.bat         # Unified CLI & GUI entrypoints
-├── pyproject.toml / requirements.txt / LICENSE / README.md / package.json / cliff.toml / CHANGELOG.md / memory.md
+└── pyproject.toml / requirements.txt / LICENSE / README.md / package.json / cliff.toml / CHANGELOG.md / memory.md
 ```
 
 ---
@@ -142,10 +141,11 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 026 | Live Metrics & 5px Scrollbar | 6 cards, no RAM/GPU/scroll | `system_metrics.py`, `slim_scrollbar.py`, 11 cards | 11 cards in `5px` scroll viewport | Cards 1-4 | `pytest`/`unittest` 28/28 PASS |
 | 027 | Telemetry Tab 11 Metrics | 4 static cards, no sync | `telemetry_specs.py`, `SlimScrollableFrame` | 11 scrollable cards | Phases 1-4 | `pytest`/`unittest` 36/36 PASS |
 | 028 | TelemetryView 11 Sparklines | Static bars on 9/11 cards | `telemetry_sparklines.py`, `push_sparklines=False` | 11 color-reactive waveforms | Phases 1-4 | `pytest`/`unittest` 45/45 PASS |
-| 029 | Multi-Thermal & Dual Sparklines (`TASK-TELEMETRY-MULTI-THERMAL-DUAL-001`) | Lacked component temps, `mobo` card, dual pills & Trace 2 | `core/thermal_sensors.py`, `telemetry_thermal_specs.py`, `mobo` card (`12`), `set_trace2_colors()`, `telemetry_temp_pills`, `_TV_SYNC_KEYS` | 5-component TTL thermal telemetry + 6x2 dual-pill/dual-trace Tab 2 | Cards 1-5 | Scoped **43/43 PASS**, `rules:check` **22/22**, `gitleaks` **0** |
-| 030 | `.agents/rules/` & `check-rules-health.js` (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`) | Stale `dept_index.md`, `22`-rule checker | Mirrored `9` (`8+1`) canonical rules & refactored `214` L `check-rules-health.js` (CC `<= 7`) | Zero-drift `9/9` governance & 5-tier `changes_log/` | Phases 1-4 | `npm run rules:check` **9/9 PASS**, `node --check` 0, `gitleaks` 0 |
-| 031 | Runtime `data/`, Build & Docs (`TASK-PROJECT-STRUCTURE-REORG-001`) | Root DB/settings/lock, broken `build_optimized.bat`, `output/` bloat | Extracted `paths.py`/`instance_lock.py`/`data_migration.py`; moved `build_optimized.bat` -> `installer/`; added `pyproject.toml`; synced `.gitignore`/`README`/`memory` | Clean root, lossless `data/` migration (`112` rows), Grade A+ | Phases 1-4 | `pytest`/`unittest` **88/88 PASS**, `rules:check` **9/9**, `gitleaks` **0** |
-| 032 | Runtime Cache Cleanup & `slash_commander.md` Parity (`TASK-RUNTIME-CACHE-CLEANUP-001`) | 7 `__pycache__` dirs + 5 re-emitted at `03:00:28` launch; missing `.agents/rules/slash_commander.md`; `memory.md` > 20 KB | Deleted all `__pycache__` (verified 8/8 + `.pytest_cache` `False`) preserving `PID 9080`, `data/` (`116` rows), & `logs/`; ran `check-rules-health.js --fix` (`10/10`); compacted `memory.md` `< 20 KB`; logged `CHG-20261128-005` | Clean tree, `10/10` canonical rules parity, `PID 9080` live, `memory.md` `< 20,480` B | Cleanup & Rel | `rules:check` **10/10 PASS**, `pytest`/`unittest` **88/88 PASS**, `gitleaks` **0** |
+| 029 | Multi-Thermal & Dual Sparklines | Lacked component temps, `mobo`, dual pills/Trace 2 | `thermal_sensors.py`, `telemetry_thermal_specs.py`, `mobo`, Trace-2 & temp pills | 5-component TTL thermals + 6x2 Tab 2 | Cards 1-5 | Scoped **43/43 PASS**, `rules:check` **22/22**, `gitleaks` **0** |
+| 030 | Rules Sync & Health Script | Stale `dept_index.md`, `22`-rule check | Mirrored `9` (`8+1`) rules & refactored `check-rules-health.js` (`214` L) | Zero-drift `9/9` governance | Phases 1-4 | `rules:check` **9/9 PASS**, `node --check` 0, `gitleaks` 0 |
+| 031 | Runtime `data/`, Build & Docs | Root DB/settings/lock, broken `.bat` | `paths.py`/`instance_lock.py`/`data_migration.py`; `installer/`; `pyproject.toml` | Clean root, lossless `data/` (`112` rows) | Phases 1-4 | `pytest`/`unittest` **88/88 PASS**, `rules:check` **9/9**, `gitleaks` **0** |
+| 032 | Runtime Cache & `slash_commander` | `__pycache__` dirs, missing `slash_commander.md` | Cleaned `8/8` `__pycache__` + `.pytest_cache`; `check-rules-health.js --fix` (`10/10`) | Clean tree, `10/10` rules, `PID 9080` live | Cleanup & Rel | `rules:check` **10/10 PASS**, `pytest`/`unittest` **88/88**, `gitleaks` **0** |
+| 033 | Live Monitoring Settings Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`) | Unconditional backend probes, no Monitoring sub-tab, static cards/AI pills | `monitoring_registry.py`, `coordinator_monitoring.py`, `monitoring_visibility.py`, `settings_{card_builders,monitoring_grid}.py`, gated collectors/views/AI pills | 13 categorized monitors, zero-exec bypass, dual-surface reflow, Grade A+ | Phases 1-4 | `pytest` **115/115** (+19 subtests), `unittest` **115/115**, `rules:check` **10/10**, `gitleaks` **0** |
 
 ---
 

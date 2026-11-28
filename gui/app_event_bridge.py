@@ -7,10 +7,13 @@ from typing import Any, Dict, Optional, Tuple
 from core import input_hook
 from core.app_closer import is_running_under_test
 from core.config import SettingsConfig, save_settings_config
+from core.coordinator_monitoring import clear_disabled_hw_telemetry
 from core.history.events import build_session_event
 from core.models import DEFAULT_SIMULATION_SECONDS, TargetMode, TelemetryEvent, resolve_mode_duration_seconds
+from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
 from core.startup import is_startup_enabled, enable_startup, disable_startup, startup_matches_settings, reconcile_startup_shortcut
 from core.system_tray import stop_tray_icon
+from gui.components.monitoring_visibility import has_payload_metrics
 from gui.components.status_resolver import ResolvedPillState, resolve_ai_pill_state, resolve_hud_mode_label
 from gui.theme import STATUS_GREEN
 
@@ -54,23 +57,17 @@ _DIRECT_HISTORY_REASONS = {
 
 def _classify_shutdown_history(r_raw: str, data: Dict[str, Any]) -> Tuple[str, str, str]:
     is_dry = bool(data.get("is_demo") or data.get("dry_run"))
-    default_msg = "Dry-run complete" if is_dry else "Shutdown executed"
-    details = r_raw or str(data.get("target_action") or default_msg)
-    if is_dry:
-        return ("dry_run", "Simulation / Demo Shutdown Triggered", details)
-    return ("power", "Power Action Dispatched", details)
+    details = r_raw or str(data.get("target_action") or ("Dry-run complete" if is_dry else "Shutdown executed"))
+    return ("dry_run", "Simulation / Demo Shutdown Triggered", details) if is_dry else ("power", "Power Action Dispatched", details)
 
 
 def classify_history_event(state_name: str, reason: Optional[str], data: Dict[str, Any]) -> Optional[Tuple[str, str, str]]:
     """Classify meaningful lifecycle transitions into HistoryView categories without polling spam."""
     st, r_raw = str(state_name or "").strip().upper(), str(reason or "").strip()
     r_low = r_raw.lower()
-    if "SHUTDOWN" in st:
-        return _classify_shutdown_history(r_raw, data)
-    if bool(data.get("is_paused")) or "PAUS" in st:
-        return ("snoozes", "Countdown Paused", r_raw or "User paused countdown")
-    if r_low in _BLOCKER_TITLES:
-        return ("blocker", _BLOCKER_TITLES[r_low], str(data.get("details") or r_raw))
+    if "SHUTDOWN" in st: return _classify_shutdown_history(r_raw, data)
+    if bool(data.get("is_paused")) or "PAUS" in st: return ("snoozes", "Countdown Paused", r_raw or "User paused countdown")
+    if r_low in _BLOCKER_TITLES: return ("blocker", _BLOCKER_TITLES[r_low], str(data.get("details") or r_raw))
     return _DIRECT_HISTORY_REASONS.get(r_low)
 
 
@@ -102,8 +99,9 @@ def _read_has_user_input(coordinator: Any) -> bool:
 
 
 def build_merged_context(coordinator: Any, snapshot: Dict[str, Any], extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    cfg = getattr(coordinator, "config", None)
     ctx: Dict[str, Any] = {k: getattr(coordinator, k, d) for k, d in (("is_paused", False), ("bypass_inhibitors", False), ("target_mode", TargetMode.LIVE), ("ai_state", "READY"))}
-    ctx["audio_inhibit_enabled"] = bool(getattr(getattr(coordinator, "config", None), "audio_inhibit_enabled", True))
+    ctx.update({"audio_inhibit_enabled": bool(getattr(cfg, "audio_inhibit_enabled", True)), "monitoring_features": resolve_enabled_monitors(cfg)})
     ctx.update(snapshot)
     if extra: ctx.update(extra)
     if ctx.get("idle_sec") is None and "user_inactivity_sec" in ctx: ctx["idle_sec"] = ctx["user_inactivity_sec"]
@@ -112,33 +110,29 @@ def build_merged_context(coordinator: Any, snapshot: Dict[str, Any], extra: Opti
     return ctx
 
 
-def _is_hardware_idle(snapshot: Dict[str, Any]) -> bool:
-    cpu = float(snapshot.get("cpu_percent", 0.0))
-    cpu_t = float(snapshot.get("cpu_threshold", 15.0))
-    net = float(snapshot.get("net_total_kb", 0.0))
-    net_t = float(snapshot.get("net_threshold", 50.0))
-    return cpu < cpu_t and not (net >= net_t and (net > 0.0 or net_t > 0.0))
+def _is_hardware_idle(snapshot: Dict[str, Any], features: Optional[Dict[str, bool]] = None) -> bool:
+    feats = resolve_enabled_monitors(features if features is not None else snapshot.get("monitoring_features"))
+    cpu_idle = (not feats["cpu"]) or float(snapshot.get("cpu_percent", 0.0)) < float(snapshot.get("cpu_threshold", 15.0))
+    net, net_t = float(snapshot.get("net_total_kb", 0.0)), float(snapshot.get("net_threshold", 50.0))
+    return cpu_idle and ((not feats["net"]) or not (net >= net_t and (net > 0.0 or net_t > 0.0)))
 
 
 def _audio_blocker_cleared(data: Dict[str, Any]) -> bool:
-    audio_off = "audio_active" in data and not data["audio_active"]
-    inhibit_off = "audio_inhibit_enabled" in data and not data["audio_inhibit_enabled"]
-    return audio_off or inhibit_off
+    return ("audio_active" in data and not data["audio_active"]) or ("audio_inhibit_enabled" in data and not data["audio_inhibit_enabled"])
 
 
 def clear_stale_blocker_reasons(snapshot: Dict[str, Any], data: Dict[str, Any]) -> None:
     """Clear stale inhibitor reason tokens when incoming telemetry shows blockers subsided."""
     reason = snapshot.get("reason")
-    if reason == "process_tree_busy":
-        if "is_tree_busy" in data and not data["is_tree_busy"]:
-            snapshot["reason"] = None
-        return
-    if reason == "audio_active":
-        if _audio_blocker_cleared(data):
-            snapshot["reason"] = None
-        return
-    if reason in ("hardware_busy", "cpu_busy", "network_busy") and ("cpu_percent" in data or "net_total_kb" in data) and _is_hardware_idle(snapshot):
-        snapshot["reason"] = None
+    if not reason: return
+    feats = resolve_enabled_monitors(data.get("monitoring_features") if "monitoring_features" in data else snapshot.get("monitoring_features"))
+    if reason == "process_tree_busy" and (not feats["tree"] or ("is_tree_busy" in data and not data["is_tree_busy"])): snapshot["reason"] = None; return
+    if reason == "audio_active" and (not feats["audio"] or _audio_blocker_cleared(data)): snapshot["reason"] = None; return
+    if reason == "waiting_user_input" and not feats["ai"]: snapshot["reason"] = None; return
+    if reason in ("hardware_busy", "cpu_busy", "network_busy"):
+        hw_off = (reason == "cpu_busy" and not feats["cpu"]) or (reason == "network_busy" and not feats["net"])
+        trig = ("cpu_percent" in data or "net_total_kb" in data or "monitoring_features" in data or not feats["cpu"] or not feats["net"])
+        if hw_off or (trig and _is_hardware_idle(snapshot, feats)): snapshot["reason"] = None
 
 
 def sync_windows_startup(cfg: SettingsConfig, logger: Any) -> None:
@@ -148,6 +142,8 @@ def sync_windows_startup(cfg: SettingsConfig, logger: Any) -> None:
 def sync_mini_hud_badges(app: Any, resolved: ResolvedPillState, hud_state: Optional[str] = None, ctx: Optional[Dict[str, Any]] = None) -> None:
     if not (app.mini_hud and app.mini_hud.winfo_exists()): return
     merged = ctx or app._merged_context()
+    mon_src = merged.get("monitoring_features") if "monitoring_features" in merged else getattr(app, "config", None)
+    if hasattr(app.mini_hud, "set_ai_visible"): app.mini_hud.set_ai_visible(bool(resolve_enabled_monitors(mon_src).get("ai", True)))
     ai_key = resolve_ai_pill_state(merged, fallback_ai=getattr(app.coordinator, "ai_state", "READY"))
     mode_lbl = resolve_hud_mode_label(merged.get("target_mode", getattr(app.coordinator, "target_mode", None)), dry_run=app.dry_run)
     if hud_state == "DISARMED" or (app._hud_disarmed and resolved.pill_state in ("IDLE", "ACTIVE", "AWAY")):
@@ -194,6 +190,7 @@ def apply_mode_change(app: Any, new_mode: TargetMode) -> None:
         "target_mode": new_mode.value, "state": st, "is_paused": False, "remaining": rem, "reason": None,
         "idle_sec": idle_s, "idle_threshold": eff_t, "inactivity_threshold_sec": eff_t, "has_user_input": False,
         "is_tree_busy": False, "worker_count": 0, "memory_mb": 0, "audio_inhibit_enabled": audio_enabled,
+        "monitoring_features": resolve_enabled_monitors(app.config),
     }
     app._last_telemetry_snapshot.update(mode_ctx); app._last_telemetry_snapshot.pop("user_inactivity_sec", None)
     app.dashboard_view.update_health({**mode_ctx, "is_demo": new_mode in (TargetMode.DEMO_30S, TargetMode.DEMO_10S)})
@@ -203,17 +200,46 @@ def apply_mode_change(app: Any, new_mode: TargetMode) -> None:
     app.terminal.append_log("⚠️ DEMO (30s) ACTIVATED!" if new_mode == TargetMode.DEMO_30S else f"Mode switched: {new_mode.value}.", "crit" if new_mode == TargetMode.DEMO_30S else "info")
 
 
+def _scrub_monitor_store(store: Any, enabled: Dict[str, bool], force_fields: bool = False) -> None:
+    if not isinstance(store, dict): return
+    prev_reason = store.get("reason")
+    if force_fields or has_payload_metrics(store):
+        cleaned = clear_disabled_hw_telemetry(store, enabled); store.clear(); store.update(cleaned)
+        if not enabled.get("ai", True):
+            store.update({"subagent_count": 0, "active_count": 0, "active_sessions_count": 0, "workers": 0, "ai_state": "READY"})
+    store["monitoring_features"] = dict(enabled); clear_stale_blocker_reasons(store, {"monitoring_features": dict(enabled)})
+    if prev_reason and store.get("reason") is None and store.get("state") == "BLOCKED": store["state"] = "AI_EVALUATION"
+
+
+def sync_monitoring_surfaces(app: Any, cfg_or_map: Any, only_if_changed: bool = False) -> Dict[str, bool]:
+    """Apply monitor visibility across GUI surfaces and scrub disabled stale telemetry."""
+    enabled, dv, tv = resolve_enabled_monitors(cfg_or_map), getattr(app, "dashboard_view", None), getattr(app, "telemetry_view", None)
+    tb, mh = getattr(app, "title_bar", None), getattr(app, "mini_hud", None)
+    mh_alive = bool(mh is not None and mh.winfo_exists())
+    if only_if_changed and (dv is None or getattr(dv, "_enabled_monitors", None) == enabled) and (tv is None or getattr(tv, "_enabled_monitors", None) == enabled) and (tb is None or getattr(tb, "_ai_visible", None) == enabled["ai"]) and (not mh_alive or getattr(mh, "_ai_visible", None) == enabled["ai"]):
+        return enabled
+    _scrub_monitor_store(getattr(app, "_last_telemetry_snapshot", None), enabled, force_fields=True)
+    for view in (dv, tv):
+        if view is None: continue
+        _scrub_monitor_store(getattr(view, "_last_telemetry", None), enabled, force_fields=False)
+        if hasattr(view, "apply_monitoring_visibility"): view.apply_monitoring_visibility(enabled)
+    if tb is not None and hasattr(tb, "set_ai_visible"): tb.set_ai_visible(bool(enabled["ai"]))
+    if mh_alive and hasattr(mh, "set_ai_visible"): mh.set_ai_visible(bool(enabled["ai"]))
+    return enabled
+
+
 def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     old_mode, old_start = getattr(app.config, "execution_mode", "Live"), bool(getattr(app.config, "start_with_windows", False))
     new_cfg.clamp(); app.config = new_cfg
     if not is_running_under_test(): save_settings_config(new_cfg)
     app.coordinator.update_config(new_cfg)
     audio_enabled = bool(getattr(new_cfg, "audio_inhibit_enabled", True))
+    app._last_telemetry_snapshot["audio_inhibit_enabled"] = audio_enabled
     if not audio_enabled:
-        app._last_telemetry_snapshot["audio_active"] = False
-        clear_stale_blocker_reasons(app._last_telemetry_snapshot, {"audio_inhibit_enabled": False})
+        app._last_telemetry_snapshot["audio_active"] = False; clear_stale_blocker_reasons(app._last_telemetry_snapshot, {"audio_inhibit_enabled": False})
+    sync_monitoring_surfaces(app, new_cfg)
     if getattr(new_cfg, "execution_mode", "Live") != old_mode:
-        apply_mode_change(app, settings_str_to_mode(new_cfg.execution_mode))
+        apply_mode_change(app, settings_str_to_mode(new_cfg.execution_mode)); app._update_title_bar_ai()
     else:
         app.total_countdown_seconds = resolve_initial_total_seconds(app.coordinator.target_mode, new_cfg)
         rem, eff_t = getattr(app.coordinator, "remaining_countdown_seconds", app.total_countdown_seconds), int(app.coordinator.effective_user_inactivity_threshold())
@@ -222,6 +248,8 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
         app.dashboard_view.update_health(merged)
         if hasattr(app, "telemetry_view"): app.telemetry_view.update_telemetry(merged, push_sparklines=False)
         app.update_countdown_display(rem, max(1, app.total_countdown_seconds))
+        st_name = "AI_EVALUATION" if (app._coord_state_name() == "WAITING_USER_PROMPT" and not is_monitor_enabled(new_cfg, "ai")) else app._coord_state_name()
+        app._update_title_bar_ai(); app._update_state_display(st_name, context=merged)
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
     store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
     if store is not None and bool(getattr(new_cfg, "start_with_windows", False)) != old_start:
@@ -273,6 +301,8 @@ def toggle_mini_hud_visibility(app: Any) -> None:
         app.mini_hud.withdraw(); app.terminal.append_log("Floating Mini-HUD hidden.", "info"); return
     ctx = app._merged_context()
     app.mini_hud.restore_hud(idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold", ctx.get("inactivity_threshold_sec")))
+    if hasattr(app.mini_hud, "set_ai_visible"):
+        app.mini_hud.set_ai_visible(is_monitor_enabled(getattr(app, "config", None), "ai"))
 
 
 def _safe_ignore(fn: Any, *args: Any) -> Any:

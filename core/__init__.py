@@ -32,6 +32,11 @@ from core.config import (
     load_settings_config,
     save_settings_config,
 )
+from core.monitoring_registry import (
+    DEFAULT_MONITORING_FEATURES, MONITORING_FEATURE_SPECS, MONITORING_KEYS, MonitorFeatureSpec,
+    OPTIONAL_MONITOR_KEYS, REQUIRED_MONITOR_KEYS, THERMAL_CONSUMER_KEYS,
+    is_monitor_enabled, normalize_monitoring_features, resolve_enabled_monitors, should_poll_thermals,
+)
 from core.data_migration import migrate_legacy_root_data
 
 from core.console import hide_console_window
@@ -167,6 +172,9 @@ __all__ = [
     "SettingsConfig",
     "load_settings_config",
     "save_settings_config",
+    "MonitorFeatureSpec", "MONITORING_FEATURE_SPECS", "MONITORING_KEYS", "REQUIRED_MONITOR_KEYS",
+    "OPTIONAL_MONITOR_KEYS", "THERMAL_CONSUMER_KEYS", "DEFAULT_MONITORING_FEATURES",
+    "normalize_monitoring_features", "resolve_enabled_monitors", "is_monitor_enabled", "should_poll_thermals",
     "HistoryStore",
     "get_runtime_history_store",
     "compute_history_kpis",

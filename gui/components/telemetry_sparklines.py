@@ -11,8 +11,9 @@ from functools import partial
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from gui.components.health_system_cards import pick_metric, to_float, to_nonneg_int, to_opt_float
+from gui.components.monitoring_visibility import are_thermals_enabled
 from gui.components.telemetry_thermal_specs import (
-    extract_dual_thermal_sample, pct_clamp, pick_any_metric, resolve_thermal_trace_colors,
+    THERMAL_CARD_KEYS, extract_dual_thermal_sample, pct_clamp, pick_any_metric, resolve_thermal_trace_colors,
 )
 from gui.theme import (
     ACCENT_CYAN, ACCENT_PURPLE, STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD,
@@ -137,7 +138,10 @@ def extract_sparkline_sample(
     if spec is None or not raw or not any(k in raw for k in spec.triggers):
         return None
     extractor = _SAMPLE_EXTRACTORS.get(key)
-    return None if extractor is None else extractor(merged)
+    sample = None if extractor is None else extractor(merged)
+    if sample is not None and key in THERMAL_CARD_KEYS and not are_thermals_enabled(merged):
+        return (sample[0][0],), sample[1]
+    return sample
 
 
 __all__ = [

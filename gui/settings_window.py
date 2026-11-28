@@ -25,6 +25,7 @@ FONT_FAMILY = "Segoe UI"
 
 from core.config import SettingsConfig
 from core.models import DEFAULT_SIMULATION_SECONDS
+from core.monitoring_registry import DEFAULT_MONITORING_FEATURES
 from gui.dialogs.close_confirm_dialog import CloseConfirmDialog
 
 
@@ -297,6 +298,7 @@ class SettingsWindow(tk.Tk):
             simulation_timer_sec=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS),
             close_antigravity=getattr(c, "close_antigravity", True),
             app_closing_targets=dict(getattr(c, "app_closing_targets", {}) or {}),
+            monitoring_features=dict(getattr(c, "monitoring_features", DEFAULT_MONITORING_FEATURES) or DEFAULT_MONITORING_FEATURES),
         )
         cfg.clamp()
         return cfg

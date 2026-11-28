@@ -22,6 +22,7 @@ from gui.components.health_system_cards import (
     to_float as _to_float,
     to_nonneg_int as _to_nonneg_int,
 )
+from gui.components.monitoring_visibility import filter_tooltip_segments, has_payload_metrics
 from gui.theme import (
     ACCENT_CYAN,
     ACCENT_PURPLE,
@@ -133,27 +134,32 @@ def format_inactivity_card(data: Dict[str, Any]) -> Tuple[str, str, float]:
 
 
 def format_health_tooltip(data: Dict[str, Any]) -> str:
-    """Format hover summary including Audio, Process Tree, RAM, Disk, and Uptime."""
-    if not data:
+    """Format hover summary omitting metrics whose monitors are disabled."""
+    if not has_payload_metrics(data):
         return ""
     cpu = _to_float(_pick(data, "cpu_percent", "cpu_pct"), 0.0)
     net = _to_float(_pick(data, "net_total_kb", "net_kb_s"), 0.0)
     idle = _to_nonneg_int(data.get("idle_sec"), 0)
-    mode = data.get("target_mode", "LIVE")
-    state = data.get("state", "IDLE_MONITORING")
+    mode, state = data.get("target_mode", "LIVE"), data.get("state", "IDLE_MONITORING")
     workers = _to_nonneg_int(_pick(data, "subagent_count", "workers"), 0)
     audio_txt = format_audio_card(data)[0]
     audio_lbl = "Off" if "Disabled" in audio_txt else ("Playing" if "Playing" in audio_txt else "Silent")
-    tw = _resolve_tree_workers(data)
-    mem = _to_nonneg_int(data.get("memory_mb"), 0)
+    tw, mem = _resolve_tree_workers(data), _to_nonneg_int(data.get("memory_mb"), 0)
     busy = bool(data.get("is_tree_busy", False)) or tw > 0
     tree_lbl = f"Busy {tw}W ({mem} MB)" if busy else f"{tw}W ({mem} MB)"
     ram_txt, disk_txt, up_txt = format_ram_card(data)[0], format_disk_card(data)[0], format_uptime_card(data)[0]
-    return (
-        f"[{mode}] State: {state} | CPU: {cpu:.1f}% | Net: {net:.1f} KB/s | "
-        f"Idle: {idle}s | Workers: {workers} | Audio: {audio_lbl} | Tree: {tree_lbl} | "
-        f"RAM: {ram_txt} | Disk: {disk_txt} | Uptime: {up_txt}"
-    )
+    return filter_tooltip_segments(data, [
+        (None, f"[{mode}] State: {state}"),
+        ("cpu", f"CPU: {cpu:.1f}%"),
+        ("net", f"Net: {net:.1f} KB/s"),
+        ("inactivity", f"Idle: {idle}s"),
+        ("ai", f"Workers: {workers}"),
+        ("audio", f"Audio: {audio_lbl}"),
+        ("tree", f"Tree: {tree_lbl}"),
+        ("ram", f"RAM: {ram_txt}"),
+        ("disk", f"Disk: {disk_txt}"),
+        ("uptime", f"Uptime: {up_txt}"),
+    ])
 
 
 def _sync_ai_worker_keys(store: Dict[str, Any], incoming: Dict[str, Any]) -> None:

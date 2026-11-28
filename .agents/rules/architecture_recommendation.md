@@ -23,11 +23,11 @@ flowchart TD
     
     subgraph ParallelSpecialistGate ["Mandatory Parallel Specialist Decision Gate"]
         Manager -->|Simultaneous Dispatch| SkillMgr["Level 3A: Skill Manager (Discovery & Allocation)"]
-        Manager -->|Simultaneous Dispatch| GrillMe["Level 3B: Grill-Me Specialist (Decisions & Clarification)"]
+        Manager -->|Simultaneous Dispatch| SlashCmdr["Level 3B: Slash Commander Specialist (Slash Cmds, Decisions & Clarification)"]
         Manager -->|Simultaneous Dispatch| PromptGen["Level 3C: Prompt Gen Specialist (Phased Architecture)"]
         Manager -->|Simultaneous Dispatch| Modularity["Level 3D: Code Modularity Specialist (Architecture & Modularity)"]
         SkillMgr -->|Skill Audit Report| GateBarrier{"Manager Gate Barrier (Wait for All)"}
-        GrillMe -->|Clarification Report| GateBarrier
+        SlashCmdr -->|Governance & Clarification Report| GateBarrier
         PromptGen -->|Prompt & Strategy Report| GateBarrier
         Modularity -->|Modularity & Architecture Report| GateBarrier
     end
@@ -55,7 +55,7 @@ flowchart TD
   - **Zero-Code Prohibition:** Strictly prohibited from mutating application code, editing files, applying patches, or writing test suites directly.
   - **Mandatory Subagent Delegation:** For ANY code writing, file editing, refactoring, bug fixing, test execution, or verification, Level 2 **MUST DELEGATE** to dedicated Level 4 Execution Sub-Agents via `invoke_subagent`. Direct code mutation by Level 2 is a fatal constitutional breach.
 - **Absolute Anti-Bypass Hard Lock (Zero-Skip Level 3):**
-  - Constitutionally prohibited from skipping ANY Level 3 Specialist (Skill Manager, Grill-Me, Prompt Gen, Code Modularity).
+  - Constitutionally prohibited from skipping ANY Level 3 Specialist (Skill Manager, Slash Commander, Prompt Gen, Code Modularity).
   - MUST simultaneously dispatch to all four specialists and wait for all reports before issuing an authorization token (`AUTH-MGR-*`).
 - **Operational Boundaries:**
   - Enforces the **Mandatory Parallel Specialist Decision Gate**: dispatches task simultaneously to Level 3 specialists and waits for all reports.
@@ -70,7 +70,7 @@ Level 3 specialists advise the Manager before any code or file mutation occurs. 
 - **Primary Scope:** Audits capabilities, discovers skills, enforces security verification, and allocates optimal skills using `skill-scout` and `find-skills`.
 - **Output:** Submits formal Skill Allocation Report to Manager.
 
-#### B. Grill-Me Specialist (User Clarification, Decision & Governance Manager)
+#### B. Slash Commander Specialist (User Clarification, Decision & Governance Manager)
 - **Primary Scope:** Governed by [`slash_commander.md`](slash_commander.md) (Rule 24 & Anti-Skip Pillar A).
 - **Output:** Submits Governance Report to Manager (user clarifications route Manager -> CEO only).
 
@@ -111,7 +111,7 @@ sequenceDiagram
     participant CEO as Level 1: CEO
     participant MGR as Level 2: Manager
     participant SKILL as Level 3A: Skill Manager
-    participant GRILL as Level 3B: Grill-Me Specialist
+    participant SLASH as Level 3B: Slash Commander Specialist
     participant PROMPT as Level 3C: Prompt Gen Specialist
     participant MODULAR as Level 3D: Code Modularity Specialist
     participant SUB as Level 4: Sub Agents
@@ -120,12 +120,12 @@ sequenceDiagram
     Note over MGR: Gate Initiation: Execution Sub Agents Paused
     par Parallel Specialist Dispatch
         MGR->>SKILL: Evaluate Capability & Skill Requirements
-        MGR->>GRILL: Evaluate Ambiguities & Governance Gates
+        MGR->>SLASH: Evaluate Ambiguities & Governance Gates
         MGR->>PROMPT: Assess Prompt Requirements & Strategy
         MGR->>MODULAR: Assess Code Modularity & File Length Thresholds
     end
     SKILL-->>MGR: Skill Allocation Report (Tools Ready / Sourced)
-    GRILL-->>MGR: Governance & Clarification Report
+    SLASH-->>MGR: Governance & Clarification Report
     PROMPT-->>MGR: Prompt Dossier & Strategy Recommendation
     MODULAR-->>MGR: Modularity & Architecture Assessment Report
     Note over MGR: Gate Barrier Passed: All Specialist Reports Evaluated
@@ -148,7 +148,7 @@ Deterministic state machine persisted in `.agents/state/decision_gate_state.json
 | :--- | :--- | :--- | :--- |
 | **01** | `WAITING_FOR_SPECIALISTS` | Manager dispatches task brief | Tasks issued simultaneously to all 4 specialists; subagents locked. |
 | **02** | `SKILL_MANAGER_COMPLETED` | Skill Manager submits verified report | Skill Allocation Report validated; other specialists pending. |
-| **03** | `GRILL_ME_COMPLETED` | Grill-Me submits verified report | Governance Report validated; other specialists pending. |
+| **03** | `SLASH_COMMANDER_COMPLETED` (alias: `GRILL_ME_COMPLETED`) | Slash Commander Specialist submits verified report | Governance Report validated (backward-compatible runtime alias `GRILL_ME_COMPLETED`); other specialists pending. |
 | **04** | `WAITING_FOR_BOTH_REPORTS` | System acknowledges first report | Active hold barrier waiting for remaining specialist reports. |
 | **05** | `READY_FOR_MANAGER_DECISION` | All reports validated clean | All 4 specialist reports verified; prompt files ready; awaiting Manager decision. |
 | **06** | `WAITING_FOR_USER_CLARIFICATION` | Clarification or consultation required | Execution tasks blocked until user responds via `ask_question`. |

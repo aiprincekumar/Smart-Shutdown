@@ -9,6 +9,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 import tkinter as tk
 from typing import Dict, Any, Tuple, Optional, Callable
 
+from gui.components.monitoring_visibility import has_payload_metrics, is_flag_on
 from gui.theme import (
     BG_BANNER_ELIGIBLE, BORDER_BANNER_ELIGIBLE, BG_BANNER_INHIBITED,
     STATUS_EMERALD, STATUS_AMBER, STATUS_CRIMSON, STATUS_ORANGE, STATUS_SLATE,
@@ -42,6 +43,30 @@ def _resolve_active_countdown_banner(
     return (f"⏳ Countdown Running ({rem}s) — Grace period in {grace_in}s", ACCENT_CYAN, "#0D222E", ACCENT_CYAN)
 
 
+def _resolve_hw_inhibited_banner(
+    telemetry_data: Dict[str, Any],
+    cpu_safe: bool,
+    net_idle: bool,
+) -> Optional[Tuple[str, str, str, str]]:
+    """Resolve CPU/Network hardware inhibitor banner respecting enabled monitor flags."""
+    cpu_on = is_flag_on(telemetry_data, "cpu")
+    net_on = is_flag_on(telemetry_data, "net")
+    reason = telemetry_data.get("reason")
+    cpu_blocked = cpu_on and ((not cpu_safe) or reason == "cpu_busy")
+    net_blocked = net_on and ((not net_idle) or reason == "network_busy")
+    if not (cpu_blocked or net_blocked or ((cpu_on or net_on) and reason == "hardware_busy")):
+        return None
+    cpu = telemetry_data.get("cpu_percent", telemetry_data.get("cpu_pct", 0.0))
+    net = telemetry_data.get("net_total_kb", telemetry_data.get("net_kb_s", 0.0))
+    if cpu_on and net_on:
+        detail = f"CPU: {cpu:.1f}% / Net: {net:.1f} KB/s"
+    elif cpu_on:
+        detail = f"CPU: {cpu:.1f}%"
+    else:
+        detail = f"Net: {net:.1f} KB/s"
+    return (f"🛑 Shutdown Inhibited — Hardware Busy ({detail})", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
+
+
 def _resolve_inhibited_banner(
     telemetry_data: Dict[str, Any],
     state: str,
@@ -49,27 +74,26 @@ def _resolve_inhibited_banner(
     cpu_safe: bool,
     net_idle: bool,
 ) -> Optional[Tuple[str, str, str, str]]:
-    """Resolve inhibitor state based on AI, process, hardware, or user activity."""
-    if "WAITING" in ai_st or "INPUT" in ai_st or "WAITING_USER" in state or bool(telemetry_data.get("gate_blocked", False)):
-        return ("🛑 Shutdown Inhibited — Awaiting User Input", ACCENT_PURPLE, "#231B2E", ACCENT_PURPLE)
+    """Resolve inhibitor state based on enabled AI, process, hardware, or user activity."""
+    if is_flag_on(telemetry_data, "ai"):
+        if "WAITING" in ai_st or "INPUT" in ai_st or "WAITING_USER" in state or bool(telemetry_data.get("gate_blocked", False)):
+            return ("🛑 Shutdown Inhibited — Awaiting User Input", ACCENT_PURPLE, "#231B2E", ACCENT_PURPLE)
+        workers = int(telemetry_data.get("subagent_count", telemetry_data.get("workers", telemetry_data.get("active_count", 0))))
+        if workers > 0:
+            return (f"🛑 Shutdown Inhibited — Active AI Work ({workers} subagent(s))", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
+        if "WORK" in ai_st or "BUSY" in ai_st:
+            return ("🛑 Shutdown Inhibited — Active AI Work", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
 
-    workers = int(telemetry_data.get("subagent_count", telemetry_data.get("workers", telemetry_data.get("active_count", 0))))
-    if workers > 0:
-        return (f"🛑 Shutdown Inhibited — Active AI Work ({workers} subagent(s))", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
-    if "WORK" in ai_st or "BUSY" in ai_st:
-        return ("🛑 Shutdown Inhibited — Active AI Work", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
-
-    if bool(telemetry_data.get("is_tree_busy", False)) or telemetry_data.get("reason") == "process_tree_busy":
+    if is_flag_on(telemetry_data, "tree") and (bool(telemetry_data.get("is_tree_busy", False)) or telemetry_data.get("reason") == "process_tree_busy"):
         return ("🛑 Shutdown Inhibited — Descendant Processes Busy", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
 
-    audio_enabled = bool(telemetry_data.get("audio_inhibit_enabled", True))
+    audio_enabled = is_flag_on(telemetry_data, "audio") and bool(telemetry_data.get("audio_inhibit_enabled", True))
     if audio_enabled and (bool(telemetry_data.get("audio_active", False)) or telemetry_data.get("reason") == "audio_active"):
         return ("🛑 Shutdown Inhibited — Audio Stream Active", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
 
-    if not cpu_safe or not net_idle or telemetry_data.get("reason") in ("hardware_busy", "cpu_busy", "network_busy"):
-        cpu = telemetry_data.get("cpu_percent", telemetry_data.get("cpu_pct", 0.0))
-        net = telemetry_data.get("net_total_kb", telemetry_data.get("net_kb_s", 0.0))
-        return (f"🛑 Shutdown Inhibited — Hardware Busy (CPU: {cpu:.1f}% / Net: {net:.1f} KB/s)", STATUS_AMBER, BG_BANNER_INHIBITED, STATUS_AMBER)
+    hw_banner = _resolve_hw_inhibited_banner(telemetry_data, cpu_safe, net_idle)
+    if hw_banner is not None:
+        return hw_banner
 
     idle = int(telemetry_data.get("idle_sec", telemetry_data.get("user_inactivity_sec", 0)))
     thresh = int(telemetry_data.get("inactivity_threshold_sec", telemetry_data.get("idle_threshold", 60)))
@@ -98,7 +122,7 @@ def resolve_eligibility_banner(
     Resolve single-row dynamic eligibility banner state and styling.
     Returns: (text, fg_color, bg_color, border_color)
     """
-    if not telemetry_data:
+    if not has_payload_metrics(telemetry_data):
         return _format_empty_telemetry(bypass_active)
 
     target_mode = str(telemetry_data.get("target_mode", "")).upper()

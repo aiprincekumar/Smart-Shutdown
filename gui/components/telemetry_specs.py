@@ -18,6 +18,7 @@ from gui.components.health_system_cards import (
     format_battery_card, format_disk_card, format_gpu_card, format_ram_card,
     format_uptime_card, pick_metric, to_float, to_nonneg_int,
 )
+from gui.components.monitoring_visibility import are_thermals_enabled
 from gui.components.status_resolver import resolve_input_activity_state
 from gui.components.telemetry_thermal_specs import (
     THERMAL_DEFAULTS, THERMAL_TEMP_FIELDS, enrich_thermal_sub_text,
@@ -100,10 +101,12 @@ def format_telemetry_cpu(data: Dict[str, Any], peak: float = 0.0) -> Tuple[Forma
     new_peak = max(float(peak), cpu_val)
     limit = to_float(pick_metric(data, "cpu_threshold", "cpu_limit"), 15.0)
     _, color, ratio, cpu_safe = format_cpu_card({**data, "cpu_threshold": limit})
-    t_txt, t_col = resolve_temp_status(data.get("cpu_temp_c"))
+    therm_on = are_thermals_enabled(data)
+    t_txt, t_col = resolve_temp_status(data.get("cpu_temp_c")) if therm_on else (None, None)
+    sub = enrich_thermal_sub_text("cpu", data) if therm_on else "Usage %"
     card = FormattedTelemetryCard(
         f"Current: {cpu_val:.1f}% | Peak: {new_peak:.1f}% | Limit: {limit:.1f}%",
-        "SAFE" if cpu_safe else "HIGH", color, enrich_thermal_sub_text("cpu", data),
+        "SAFE" if cpu_safe else "HIGH", color, sub,
         min(1.0, max(0.0, ratio)), t_txt, t_col,
     )
     return card, new_peak
@@ -173,7 +176,9 @@ def format_telemetry_inactivity(data: Dict[str, Any]) -> FormattedTelemetryCard:
 
 
 def format_telemetry_mobo(data: Dict[str, Any]) -> FormattedTelemetryCard:
-    """Format Motherboard thermal card with LIVE/N/A and temperature status pills."""
+    """Format Motherboard thermal card with LIVE/N/A/OFF and temperature status pills."""
+    if not are_thermals_enabled(data):
+        return FormattedTelemetryCard("Thermal Sensors Off", "OFF", STATUS_SLATE, "Thermal Probe Disabled", False, None, None)
     metric, pill, p_col, t_txt, t_col, ratio = format_mobo_card(data)
     return FormattedTelemetryCard(metric, pill, p_col, enrich_thermal_sub_text("mobo", data), ratio, t_txt, t_col)
 
@@ -181,12 +186,14 @@ def format_telemetry_mobo(data: Dict[str, Any]) -> FormattedTelemetryCard:
 def _format_system_card(key: str, data: Dict[str, Any]) -> FormattedTelemetryCard:
     """Format one system card (RAM, Disk, GPU, Battery, or Uptime) via SSOT formatters."""
     formatter, sub_text, pill_map = _SYSTEM_PILL_TABLES[key]
-    metric_text, color, indicator_val = formatter(data)
-    pill_text, pill_color = format_gpu_usage_pill(data) if key == "gpu" else (pill_map.get(color, "N/A"), color)
+    therm_on = are_thermals_enabled(data)
+    src = {**data, "gpu_temp_c": None} if (key == "gpu" and not therm_on) else data
+    metric_text, color, indicator_val = formatter(src)
+    pill_text, pill_color = format_gpu_usage_pill(src) if key == "gpu" else (pill_map.get(color, "N/A"), color)
     temp_field = THERMAL_TEMP_FIELDS.get(key)
-    t_txt, t_col = resolve_temp_status(data.get(temp_field)) if temp_field else (None, None)
+    t_txt, t_col = resolve_temp_status(data.get(temp_field)) if (temp_field and therm_on) else (None, None)
     if temp_field is not None:
-        sub_text = enrich_thermal_sub_text(key, data)
+        sub_text = enrich_thermal_sub_text(key, data) if therm_on else ("GPU Utilization" if key == "gpu" else sub_text)
     return FormattedTelemetryCard(metric_text, pill_text, pill_color, sub_text, indicator_val, t_txt, t_col)
 
 

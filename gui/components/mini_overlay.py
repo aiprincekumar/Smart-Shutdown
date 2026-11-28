@@ -9,11 +9,7 @@ import tkinter as tk
 from typing import Callable, Optional
 
 from core.win32_window import make_hwnd_topmost
-from gui.theme import (
-    STATUS_GREEN,
-    STATUS_AMBER,
-    STATUS_RED,
-)
+from gui.theme import STATUS_GREEN, STATUS_AMBER, STATUS_RED
 
 # HUD Geometry & Visual Styling Tokens
 HUD_WIDTH = 220
@@ -55,9 +51,11 @@ class FloatingMiniOverlay(tk.Toplevel):
         total_sec: Optional[int] = None,
         idle_sec: Optional[float] = None,
         idle_threshold: Optional[float] = None,
+        ai_visible: bool = True,
         **kwargs
     ):
         super().__init__(parent, bg=HUD_BG_DARK, **kwargs)
+        self._ai_visible: bool = bool(ai_visible)
         self._init_hud_state(
             parent, on_pause, on_resume, on_cancel, on_reset,
             on_dock, on_tray, on_mode_toggle, remaining_sec, total_sec,
@@ -158,7 +156,8 @@ class FloatingMiniOverlay(tk.Toplevel):
             self.badges_box, text="✨ Ready", bg="#064e3b", fg="#34d399",
             font=FONT_HUD_BADGE, padx=3, pady=0
         )
-        self.badge_ai.pack(side="left", padx=1)
+        if self._ai_visible:
+            self.badge_ai.pack(side="left", padx=1)
 
         # 2. Sentinel/Timer State badge (Aliased as pill_state for compatibility)
         self.badge_sentinel = tk.Label(
@@ -369,6 +368,15 @@ class FloatingMiniOverlay(tk.Toplevel):
         self.badge_mode.config(text=label_text, bg=bg_col, fg=fg_col)
         if self.on_mode_toggle:
             self.on_mode_toggle(label_text)
+
+    def set_ai_visible(self, visible: bool) -> None:
+        """Show or hide badge_ai while preserving its exact slot before badge_sentinel."""
+        self._ai_visible = bool(visible)
+        if self._ai_visible:
+            if self.badge_ai.winfo_manager() != "pack":
+                self.badge_ai.pack(side="left", padx=1, before=self.badge_sentinel)
+        elif self.badge_ai.winfo_manager():
+            self.badge_ai.pack_forget()
 
     def _update_ai_badge(self, ai_state: Optional[str]) -> None:
         raw = "" if ai_state is None else str(ai_state)
