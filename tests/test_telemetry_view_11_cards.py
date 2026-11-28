@@ -27,7 +27,7 @@ from gui.unified_app import UnifiedSentinelApp
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 _CTRL = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith)
-_KEYS = ("cpu", "net", "ai", "audio", "tree", "inactivity", "ram", "disk", "gpu", "battery", "mobo", "uptime")
+_KEYS = ("cpu", "net", "ai", "audio", "tree", "inactivity", "ram", "disk", "gpu", "igpu", "battery", "mobo", "uptime")
 _FULL = {
     "state": "AI_EVALUATION", "target_mode": "SIMULATION", "cpu_percent": 18.5, "cpu_threshold": 15.0,
     "cpu_temp_c": 62.0, "net_rx_kbps": 8.0, "net_tx_kbps": 4.0, "net_total_kb": 12.0, "net_threshold": 50.0,
@@ -35,8 +35,8 @@ _FULL = {
     "audio_inhibit_enabled": True, "audio_active": True, "is_tree_busy": True, "worker_count": 2, "memory_mb": 512,
     "idle_sec": 30, "inactivity_threshold_sec": 60, "ram_percent": 82.0, "ram_used_gb": 13.1, "ram_total_gb": 16.0,
     "disk_percent": 94.0, "disk_used_gb": 470.0, "disk_total_gb": 500.0, "disk_temp_c": 41.0,
-    "gpu_percent": 65.0, "gpu_temp_c": 70.0, "battery_percent": 75.0, "battery_plugged": True,
-    "battery_temp_c": 34.0, "mobo_temp_c": 44.6, "uptime_sec": 3720,
+    "gpu_percent": 65.0, "gpu_temp_c": 70.0, "igpu_percent": 18.0, "igpu_temp_c": 54.0,
+    "battery_percent": 75.0, "battery_plugged": True, "battery_temp_c": 34.0, "mobo_temp_c": 44.6, "uptime_sec": 3720,
 }
 
 
@@ -73,8 +73,9 @@ def _enter_patches(stack: ExitStack) -> None:
     net = SimpleNamespace(bytes_recv=0, bytes_sent=0)
     sys_m = {
         "ram_percent": 40.0, "ram_used_gb": 6.4, "ram_total_gb": 16.0, "disk_percent": 50.0, "disk_used_gb": 250.0,
-        "disk_total_gb": 500.0, "gpu_percent": None, "gpu_temp_c": None, "cpu_temp_c": None, "disk_temp_c": None,
-        "battery_temp_c": None, "mobo_temp_c": None, "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
+        "disk_total_gb": 500.0, "gpu_percent": None, "gpu_temp_c": None, "igpu_percent": None, "igpu_temp_c": None,
+        "cpu_temp_c": None, "disk_temp_c": None, "battery_temp_c": None, "mobo_temp_c": None,
+        "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
     }
     tree = {"active_pids": [], "worker_count": 0, "memory_mb": 0, "is_tree_busy": False}
     for tgt, val in (
@@ -105,7 +106,7 @@ def _metric(tv: TelemetryView, key: str) -> str:
 
 
 def _assert_studio_grid(case: unittest.TestCase, tv: TelemetryView) -> None:
-    """Assert 12 Studio cards have positive geometry, zero overflow, and zero overlap."""
+    """Assert 13 Studio cards (6 rows + odd-tail span-2) have zero overflow and overlap."""
     cw, cont_w = tv.telemetry_canvas.winfo_width(), tv.cards_container.winfo_width()
     case.assertGreater(cw, 0)
     cards = [tv.telemetry_cards[k][0] for k in _KEYS]
@@ -115,28 +116,27 @@ def _assert_studio_grid(case: unittest.TestCase, tv: TelemetryView) -> None:
     for r in range(6):
         l_c, r_c = cards[2 * r], cards[2 * r + 1]
         case.assertLessEqual(l_c.winfo_x() + l_c.winfo_width(), r_c.winfo_x())
-        if r < 5:
-            nxt = cards[2 * r + 2]
-            case.assertLessEqual(max(l_c.winfo_y() + l_c.winfo_height(), r_c.winfo_y() + r_c.winfo_height()), nxt.winfo_y())
-    case.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 1)
+        nxt = cards[2 * r + 2]
+        case.assertLessEqual(max(l_c.winfo_y() + l_c.winfo_height(), r_c.winfo_y() + r_c.winfo_height()), nxt.winfo_y())
+    case.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 2)
 
 
 def _assert_11_parity(case: unittest.TestCase, tv: TelemetryView, dv) -> None:
-    """Verify all 12 TelemetryView cards and 11 DashboardView chips update in lockstep."""
+    """Verify all 13 TelemetryView cards and 12 DashboardView chips update in lockstep."""
     rows = (
         ("cpu", "Current: 18.5% | Peak: 18.5% | Limit: 15.0%", "HIGH", "18.5% [Spike]"),
         ("net", "↓ 8.0 KB/s  ↑ 4.0 KB/s", "IDLE", "12.0 KB/s [Idle]"),
         ("ai", "Active AI Work (2 Active)", "WORKING", None), ("audio", "[ 🔊 Playing ]", "PLAYING", None),
         ("tree", "Busy (2 workers / 512 MB)", "BUSY", None), ("inactivity", "30.0s / 60s", "AUDIO", "30s [Threshold: 60s]"),
         ("ram", "13.1/16.0 GB (82%)", "WARN", None), ("disk", "470/500 GB (94%)", "CRIT", None),
-        ("gpu", "65% · 70°C", "OK", None), ("battery", "75% (Charging)", "OK", None),
+        ("gpu", "65% · 70°C", "OK", None), ("igpu", "18% · 54°C", "OK", None), ("battery", "75% (Charging)", "OK", None),
         ("mobo", "Board Temp: 44.6°C", "LIVE", False), ("uptime", "1h 02m", "LIVE", None),
     )
     for k, m, p, dv_m in rows:
         case.assertEqual((_metric(tv, k), _pill(tv, k)), (m, p), k)
         if dv_m is not False:
             case.assertEqual(getattr(dv, f"chip_{k}").cget("text"), dv_m or m, k)
-    for k, tp in (("cpu", "🌡 62°C"), ("disk", "🌡 41°C"), ("gpu", "🌡 70°C"), ("battery", "🌡 34°C"), ("mobo", "🌡 45°C")):
+    for k, tp in (("cpu", "🌡 62°C"), ("disk", "🌡 41°C"), ("gpu", "🌡 70°C"), ("igpu", "🌡 54°C"), ("battery", "🌡 34°C"), ("mobo", "🌡 45°C")):
         case.assertEqual(getattr(tv, f"temp_pill_{k}").cget("text").strip(), tp, k)
     case.assertEqual(tv.lbl_ai_sub.cget("text"), "Active Sessions: 1 | Subagents")
 
@@ -171,7 +171,7 @@ class TestTelemetrySpecsAndRule28(unittest.TestCase):
 
     def test_specs_cpu_net_ai_and_merge(self) -> None:
         eq = self.assertEqual
-        eq(len(TELEMETRY_CARD_SPECS), 12); eq(tuple(s.key for s in TELEMETRY_CARD_SPECS), _KEYS)
+        eq(len(TELEMETRY_CARD_SPECS), 13); eq(tuple(s.key for s in TELEMETRY_CARD_SPECS), _KEYS)
         c0, p0 = format_telemetry_cpu({"cpu_percent": 5.2, "cpu_threshold": 15.0}, peak=0.0)
         c1, p1 = format_telemetry_cpu({"cpu_percent": 25.0, "cpu_threshold": 15.0}, peak=p0)
         c2, p2 = format_telemetry_cpu({"cpu_percent": 4.0, "cpu_threshold": 15.0}, peak=p1)
@@ -215,12 +215,14 @@ class TestTelemetrySpecsAndRule28(unittest.TestCase):
         ram = lambda p, u=0.0, t=0.0: {"ram_percent": p, "ram_used_gb": u, "ram_total_gb": t}
         dsk = lambda p, u=0.0, t=0.0: {"disk_percent": p, "disk_used_gb": u, "disk_total_gb": t}
         gpu = lambda p=None, t=None: {"gpu_percent": p, "gpu_temp_c": t}
+        igpu = lambda p=None, t=None: {"igpu_percent": p, "igpu_temp_c": t}
         bat = lambda p=None, pl=None: {"battery_percent": p, "battery_plugged": pl}
         cases = (
             ("ram", ram(None), "0.0/0.0 GB (0%)", "N/A", _S), ("ram", ram(80.0, 12.8, 16.0), "12.8/16.0 GB (80%)", "WARN", _A),
             ("ram", ram(92.0, 14.7, 16.0), "14.7/16.0 GB (92%)", "CRIT", _C), ("disk", dsk(None), "0/0 GB (0%)", "N/A", _S),
             ("disk", dsk(50.0, 250.0, 500.0), "250/500 GB (50%)", "OK", _E), ("disk", dsk(95.0, 475.0, 500.0), "475/500 GB (95%)", "CRIT", _C),
             ("gpu", gpu(), "Unavailable", "N/A", _S), ("gpu", gpu(p=75.0), "75%", "WARN", _A), ("gpu", gpu(t=88.0), "88°C", "N/A", _S),
+            ("igpu", igpu(), "Unavailable", "N/A", _S), ("igpu", igpu(p=18.0), "18%", "OK", _E), ("igpu", igpu(18.0, 54.0), "18% · 54°C", "OK", _E),
             ("battery", bat(), "AC (No Battery)", "AC", _S), ("battery", bat(65.0, True), "65% (Charging)", "OK", _E),
             ("battery", bat(10.0, False), "10% (Battery)", "LOW", _C),
             ("mobo", {"mobo_temp_c": None}, "Board Temp: Unavailable", "N/A", _S),
@@ -233,6 +235,8 @@ class TestTelemetrySpecsAndRule28(unittest.TestCase):
             self.assertEqual((r.metric_text, r.pill_text, r.pill_color), (m, pill, col), k)
         for k, p, tp, tc in (
             ("gpu", gpu(t=88.0), "🌡 88°C", _C),
+            ("igpu", igpu(p=18.0), "🌡 --°C", _S),
+            ("igpu", igpu(18.0, 54.0), "🌡 54°C", _E),
             ("mobo", {"mobo_temp_c": None}, "🌡 --°C", _S),
             ("mobo", {"mobo_temp_c": 44.6}, "🌡 45°C", _E),
         ):
@@ -302,8 +306,9 @@ class TestTelemetryBridgeAndTabSync(unittest.TestCase):
             self.assertEqual(bufs(), snap)
             app._handle_tick_event({"state": "AI_EVALUATION", "remaining": 250, "idle_sec": 30})
             self.assertEqual(bufs(), snap)
-            app._handle_telemetry_data_event({"gpu_percent": None, "gpu_temp_c": None, "battery_percent": None, "battery_plugged": None})
+            app._handle_telemetry_data_event({"gpu_percent": None, "gpu_temp_c": None, "igpu_percent": None, "igpu_temp_c": None, "battery_percent": None, "battery_plugged": None})
             self.assertEqual((_metric(tv, "gpu"), _pill(tv, "gpu"), dv.chip_gpu.cget("text")), ("Unavailable", "N/A", "Unavailable"))
+            self.assertEqual((_metric(tv, "igpu"), _pill(tv, "igpu"), dv.chip_igpu.cget("text")), ("Unavailable", "N/A", "Unavailable"))
             self.assertEqual((_metric(tv, "battery"), _pill(tv, "battery"), dv.chip_battery.cget("text")), ("AC (No Battery)", "AC", "AC (No Battery)"))
 
     def test_decoupling_reset_settings_mode_and_lazy_deck(self) -> None:

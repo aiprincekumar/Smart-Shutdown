@@ -12,11 +12,12 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 from gui.components.health_system_cards import to_opt_float
 from gui.theme import STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD, STATUS_ORANGE, STATUS_SLATE
 
-THERMAL_CARD_KEYS: Tuple[str, ...] = ("cpu", "gpu", "disk", "battery", "mobo")
+THERMAL_CARD_KEYS: Tuple[str, ...] = ("cpu", "gpu", "igpu", "disk", "battery", "mobo")
 
 THERMAL_TEMP_FIELDS: Dict[str, str] = {
     "cpu": "cpu_temp_c",
     "gpu": "gpu_temp_c",
+    "igpu": "igpu_temp_c",
     "disk": "disk_temp_c",
     "battery": "battery_temp_c",
     "mobo": "mobo_temp_c",
@@ -28,6 +29,7 @@ _DUAL_THERMAL_FIELDS: Dict[str, Tuple[Tuple[str, ...], str]] = {
     "cpu": (("cpu_percent", "cpu_pct"), "cpu_temp_c"),
     "disk": (("disk_percent",), "disk_temp_c"),
     "gpu": (("gpu_percent",), "gpu_temp_c"),
+    "igpu": (("igpu_percent",), "igpu_temp_c"),
     "battery": (("battery_percent",), "battery_temp_c"),
     "mobo": (("mobo_load_percent",), "mobo_temp_c"),
 }
@@ -77,9 +79,9 @@ def resolve_thermal_trace_colors(temp_c: Any) -> Tuple[str, str]:
     return STATUS_ORANGE, "#2e190d"
 
 
-def format_gpu_usage_pill(data: Dict[str, Any]) -> Tuple[str, str]:
-    """Decouple GPU primary usage pill (OK/WARN/CRIT/N/A) from GPU temperature."""
-    pct = finite_opt_float(data.get("gpu_percent"))
+def format_gpu_usage_pill(data: Dict[str, Any], field: str = "gpu_percent") -> Tuple[str, str]:
+    """Decouple GPU/iGPU primary usage pill (OK/WARN/CRIT/N/A) from temperature."""
+    pct = finite_opt_float(data.get(field))
     if pct is None:
         return "N/A", STATUS_SLATE
     clamped = pct_clamp(pct)
@@ -88,6 +90,11 @@ def format_gpu_usage_pill(data: Dict[str, Any]) -> Tuple[str, str]:
     if clamped >= 75.0:
         return "WARN", STATUS_AMBER
     return "OK", STATUS_EMERALD
+
+
+def format_igpu_usage_pill(data: Dict[str, Any]) -> Tuple[str, str]:
+    """Decouple iGPU primary usage pill (OK/WARN/CRIT/N/A) from iGPU temperature."""
+    return format_gpu_usage_pill(data, "igpu_percent")
 
 
 def format_mobo_card(data: Dict[str, Any]) -> Tuple[str, str, str, str, str, float]:
@@ -129,6 +136,7 @@ __all__ = [
     "resolve_temp_status",
     "resolve_thermal_trace_colors",
     "format_gpu_usage_pill",
+    "format_igpu_usage_pill",
     "format_mobo_card",
     "enrich_thermal_sub_text",
     "extract_dual_thermal_sample",

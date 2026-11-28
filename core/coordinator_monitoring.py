@@ -12,7 +12,8 @@ from core.monitoring_registry import (
     THERMAL_CONSUMER_KEYS, is_monitor_enabled, resolve_enabled_monitors, should_poll_thermals,
 )
 
-_SYSTEM_METRIC_KEYS: Tuple[str, ...] = ("ram", "disk", "gpu", "battery", "uptime")
+_SYSTEM_METRIC_KEYS: Tuple[str, ...] = ("ram", "disk", "gpu", "igpu", "battery", "uptime")
+_THERMAL_PROBE_KEYS: Tuple[str, ...] = ("cpu", "disk", "gpu", "battery", "mobo")
 _DISABLED_RESET_MAP: Dict[str, Tuple[Tuple[str, Any], ...]] = {
     "cpu": (("cpu_percent", 0.0),),
     "net": (("net_rx_kbps", 0.0), ("net_tx_kbps", 0.0), ("net_total_kb", 0.0)),
@@ -21,6 +22,7 @@ _DISABLED_RESET_MAP: Dict[str, Tuple[Tuple[str, Any], ...]] = {
     "ram": (("ram_percent", 0.0), ("ram_used_gb", 0.0), ("ram_total_gb", 0.0)),
     "disk": (("disk_percent", 0.0), ("disk_used_gb", 0.0), ("disk_total_gb", 0.0)),
     "gpu": (("gpu_percent", None),),
+    "igpu": (("igpu_percent", None),),
     "battery": (("battery_percent", None), ("battery_plugged", None)),
     "uptime": (("uptime_sec", 0),),
 }
@@ -33,8 +35,9 @@ def should_run_system_metrics(enabled: Dict[str, bool]) -> bool:
 
 
 def should_run_thermal_probe(enabled: Dict[str, bool]) -> bool:
-    """Return True iff thermals toggle and at least one thermal-bearing card are enabled."""
-    return bool(should_poll_thermals(enabled))
+    """Return True iff thermals toggle and at least one ThermalProbe consumer are enabled."""
+    norm = resolve_enabled_monitors(enabled)
+    return bool(norm.get("thermals", True) and any(norm.get(k, True) for k in _THERMAL_PROBE_KEYS))
 
 
 def build_disabled_ai_eval() -> Dict[str, Any]:
@@ -113,22 +116,48 @@ def evaluate_system_blockers_gated(coord: Any, eval_res: Dict[str, Any], tree_mo
     return None
 
 
+def _sample_accelerator(enabled: bool, therm_on: bool, probe_obj: Any, prefix: str) -> Dict[str, Optional[float]]:
+    """Sample GPU or iGPU probe when enabled, preserving thermal gating and 0-arg stubs."""
+    pct_key, temp_key = f"{prefix}_percent", f"{prefix}_temp_c"
+    if not enabled or probe_obj is None:
+        return {pct_key: None, temp_key: None}
+    try:
+        data = dict(probe_obj.probe(include_thermal=therm_on))
+    except TypeError:
+        data = dict(probe_obj.probe())
+    if not therm_on:
+        data[temp_key] = None
+    return data
+
+
+def _collect_therm_slice(thermal_probe: Any, norm: Dict[str, bool], therm_on: bool, samplers: Dict[str, Any]) -> Dict[str, Optional[float]]:
+    """Collect enabled thermal sensor slice with zero calls when therm_on is False."""
+    raw_therm = samplers["thermal"](thermal_probe) if therm_on else {}
+    return {f"{k}_temp_c": (raw_therm.get(f"{k}_temp_c") if therm_on and norm.get(k, True) else None) for k in _THERMAL_PROBE_KEYS}
+
+
+def _sample_basic_metrics(norm: Dict[str, bool], samplers: Dict[str, Any]) -> Dict[str, Any]:
+    """Sample enabled scalar system metrics (RAM, disk, battery, uptime) with zero calls when off."""
+    ram_data = samplers["ram"]() if norm.get("ram", True) else {"ram_percent": 0.0, "ram_used_gb": 0.0, "ram_total_gb": 0.0}
+    disk_data = samplers["disk"]() if norm.get("disk", True) else {"disk_percent": 0.0, "disk_used_gb": 0.0, "disk_total_gb": 0.0}
+    bat_data = samplers["battery"]() if norm.get("battery", True) else {"battery_percent": None, "battery_plugged": None}
+    uptime_sec = samplers["uptime"]() if norm.get("uptime", True) else 0
+    return {**ram_data, **disk_data, **bat_data, "uptime_sec": uptime_sec}
+
+
 def collect_enabled_system_metrics(gpu_probe: Any, thermal_probe: Any, enabled: Dict[str, bool], samplers: Dict[str, Any]) -> Dict[str, Any]:
     """Collect only enabled system/thermal metrics with zero calls to disabled probes."""
     norm = resolve_enabled_monitors(enabled)
-    therm_on, gpu_on = should_run_thermal_probe(norm), bool(norm.get("gpu", True))
-    ram_data = samplers["ram"]() if norm.get("ram", True) else {"ram_percent": 0.0, "ram_used_gb": 0.0, "ram_total_gb": 0.0}
-    disk_data = samplers["disk"]() if norm.get("disk", True) else {"disk_percent": 0.0, "disk_used_gb": 0.0, "disk_total_gb": 0.0}
-    gpu_data = dict((gpu_probe or samplers["gpu_cls"]()).probe()) if gpu_on else {"gpu_percent": None, "gpu_temp_c": None}
-    raw_therm = samplers["thermal"](thermal_probe) if therm_on else {}
-    therm_data = {f"{k}_temp_c": (raw_therm.get(f"{k}_temp_c") if therm_on and norm.get(k, True) else None) for k in THERMAL_CONSUMER_KEYS}
-    if gpu_on and norm.get("thermals", True) and gpu_data.get("gpu_temp_c") is None and therm_data.get("gpu_temp_c") is not None:
-        gpu_data["gpu_temp_c"] = therm_data["gpu_temp_c"]
-    if not norm.get("thermals", True) or not gpu_on:
-        gpu_data["gpu_temp_c"] = None
-    bat_data = samplers["battery"]() if norm.get("battery", True) else {"battery_percent": None, "battery_plugged": None}
-    uptime_sec = samplers["uptime"]() if norm.get("uptime", True) else 0
-    return {**ram_data, **disk_data, **therm_data, **gpu_data, **bat_data, "uptime_sec": uptime_sec}
+    therm_flag, therm_on = bool(norm.get("thermals", True)), should_run_thermal_probe(norm)
+    gpu_on, igpu_on = bool(norm.get("gpu", True)), bool(norm.get("igpu", True))
+    gpu_obj = (gpu_probe or samplers["gpu_cls"]()) if gpu_on else None
+    igpu_obj = (samplers.get("igpu_probe") or (samplers["igpu_cls"]() if "igpu_cls" in samplers else None)) if igpu_on else None
+    gpu_data = _sample_accelerator(gpu_on, therm_flag, gpu_obj, "gpu")
+    igpu_data = _sample_accelerator(igpu_on, therm_flag, igpu_obj, "igpu")
+    therm_data = _collect_therm_slice(thermal_probe, norm, therm_on, samplers)
+    if gpu_on and therm_flag and gpu_data.get("gpu_temp_c") is None:
+        gpu_data["gpu_temp_c"] = therm_data.get("gpu_temp_c")
+    return {**_sample_basic_metrics(norm, samplers), **therm_data, **gpu_data, **igpu_data}
 
 
 __all__ = ["build_disabled_ai_eval", "clear_disabled_hw_telemetry", "collect_enabled_system_metrics", "evaluate_ai_if_enabled", "evaluate_system_blockers_gated", "should_run_system_metrics", "should_run_thermal_probe"]

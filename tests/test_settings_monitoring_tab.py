@@ -174,7 +174,7 @@ class TestMonitoringTabLayoutAndToggle(unittest.TestCase):
                 self.assertEqual(tuple(e[1].key for e in req_entries), REQUIRED_MONITOR_KEYS)
                 self.assertEqual(tuple(e[1].key for e in opt_entries), OPTIONAL_MONITOR_KEYS)
                 self.assertEqual(req_cnt.cget("text"), "(6/6)")
-                self.assertEqual(opt_cnt.cget("text"), "(7/7)")
+                self.assertEqual(opt_cnt.cget("text"), "(8/8)")
 
                 req_hdr_lbl = [w for w in _iter_descendants(req_sec) if isinstance(w, tk.Label)][0]
                 opt_hdr_lbl = [w for w in _iter_descendants(opt_sec) if isinstance(w, tk.Label)][0]
@@ -239,7 +239,7 @@ class TestMonitoringBulkSearchAndSync(unittest.TestCase):
                 btn_dis.invoke()
                 self.assertTrue(all(not view.var_monitoring[k].get() for k in OPTIONAL_MONITOR_KEYS))
                 self.assertTrue(all(view.var_monitoring[k].get() for k in REQUIRED_MONITOR_KEYS))
-                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[6 / 13 Monitors Active]")
+                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[6 / 14 Monitors Active]")
 
                 req = _mon_entries_map(view, "required")
                 req["ai"][3].event_generate("<Button-1>")
@@ -247,11 +247,11 @@ class TestMonitoringBulkSearchAndSync(unittest.TestCase):
                 btn_ena.invoke()
                 self.assertTrue(all(view.var_monitoring[k].get() for k in OPTIONAL_MONITOR_KEYS))
                 self.assertFalse(view.var_monitoring["ai"].get())
-                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[12 / 13 Monitors Active]")
+                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[13 / 14 Monitors Active]")
 
                 btn_rec.invoke()
                 self.assertTrue(all(view.var_monitoring[k].get() for k in MONITORING_KEYS))
-                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[13 / 13 Monitors Active]")
+                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[14 / 14 Monitors Active]")
             finally:
                 root.destroy()
 
@@ -269,6 +269,7 @@ class TestMonitoringBulkSearchAndSync(unittest.TestCase):
                     ("thermals", opt["thermals"][0], opt_sec, req_sec, opt["gpu"][0]),
                     ("wasapi", req["audio"][0], req_sec, opt_sec, req["cpu"][0]),
                     ("gpu", opt["gpu"][0], opt_sec, req_sec, opt["ram"][0]),
+                    ("igpu", opt["igpu"][0], opt_sec, req_sec, opt["gpu"][0]),
                 ]
                 for query, hit_card, hit_sec, hidden_sec, miss_card in cases:
                     with self.subTest(query=query):
@@ -302,7 +303,7 @@ class TestMonitoringBulkSearchAndSync(unittest.TestCase):
                 view.var_monitoring["thermals"].set(False)
                 view._on_reset_clicked()
                 self.assertTrue(all(view.var_monitoring[k].get() for k in MONITORING_KEYS))
-                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[13 / 13 Monitors Active]")
+                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[14 / 14 Monitors Active]")
             finally:
                 root.destroy()
 
@@ -332,7 +333,7 @@ class TestAtomicPersistenceAndLegacyWrappers(unittest.TestCase):
                 encoding="utf-8-sig",
             )
             hydrated = load_settings_config(legacy_path)
-            self.assertEqual(len(hydrated.monitoring_features), 13)
+            self.assertEqual(len(hydrated.monitoring_features), 14)
             self.assertTrue(all(hydrated.monitoring_features.values()))
 
     def test_settings_window_and_deck_preserve_monitoring_features(self) -> None:

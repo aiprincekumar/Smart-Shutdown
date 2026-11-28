@@ -1,6 +1,6 @@
 ﻿# -*- coding: utf-8 -*-
 """
-core.monitoring_registry: Single Source of Truth for the 13 Smart Shutdown monitors.
+core.monitoring_registry: Single Source of Truth for the 14 Smart Shutdown monitors.
 Zero-Tkinter domain specification and normalization helpers.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
@@ -52,6 +52,9 @@ MONITORING_FEATURE_SPECS: Tuple[MonitorFeatureSpec, ...] = (
     MonitorFeatureSpec("gpu", "GPU & Temp", "optional", "Optional",
         "Queries GPU utilization, VRAM, and temperature via GPUtil or nvidia-smi.",
         "gpu graphics vram nvidia smi temperature thermal optional", False, True, True),
+    MonitorFeatureSpec("igpu", "iGPU & Temp", "optional", "Optional",
+        "Monitors any CPU-integrated iGPU utilization and dedicated iGPU temp (Intel/AMD/ARM/other).",
+        "igpu integrated gpu graphics apu cpu intel iris uhd amd radeon adreno arm thermal optional", False, True, True),
     MonitorFeatureSpec("battery", "Battery / Power", "optional", "Optional",
         "Reports AC power state, battery charge level, and battery temperature.",
         "battery power ac adapter charge laptop thermal optional", False, True, True),
@@ -69,7 +72,7 @@ MONITORING_FEATURE_SPECS: Tuple[MonitorFeatureSpec, ...] = (
 MONITORING_KEYS: Tuple[str, ...] = tuple(spec.key for spec in MONITORING_FEATURE_SPECS)
 REQUIRED_MONITOR_KEYS: Tuple[str, ...] = tuple(s.key for s in MONITORING_FEATURE_SPECS if s.group == "required")
 OPTIONAL_MONITOR_KEYS: Tuple[str, ...] = tuple(s.key for s in MONITORING_FEATURE_SPECS if s.group == "optional")
-THERMAL_CONSUMER_KEYS: Tuple[str, ...] = ("cpu", "disk", "gpu", "battery", "mobo")
+THERMAL_CONSUMER_KEYS: Tuple[str, ...] = ("cpu", "disk", "gpu", "igpu", "battery", "mobo")
 DEFAULT_MONITORING_FEATURES: Dict[str, bool] = {spec.key: True for spec in MONITORING_FEATURE_SPECS}
 
 
@@ -77,7 +80,7 @@ def normalize_monitoring_features(
     raw: Optional[Mapping[str, Any]] = None,
     enforce_locked: bool = True,
 ) -> Dict[str, bool]:
-    """Normalize a monitoring feature mapping across all 13 canonical keys."""
+    """Normalize a monitoring feature mapping across all 14 canonical keys."""
     source = raw if isinstance(raw, Mapping) else {}
     normalized: Dict[str, bool] = {}
     for spec in MONITORING_FEATURE_SPECS:
@@ -87,7 +90,7 @@ def normalize_monitoring_features(
 
 
 def resolve_enabled_monitors(cfg_or_map: Any) -> Dict[str, bool]:
-    """Extract and normalize the 13-key monitoring map from a config, snapshot, or dict."""
+    """Extract and normalize the 14-key monitoring map from a config, snapshot, or dict."""
     if cfg_or_map is None:
         return normalize_monitoring_features(None)
     if isinstance(cfg_or_map, Mapping):

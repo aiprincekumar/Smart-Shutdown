@@ -1,8 +1,8 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.telemetry_view: Tab 2 Real-Time Telemetry Deck Component.
-Hosts 12 live telemetry cards inside a SlimScrollableFrame with responsive 6x2
-Studio / 1-column Compact layouts, dual thermal status pills, and 12 CanvasSparklines.
+Hosts 13 live telemetry cards inside a SlimScrollableFrame with responsive 7-row
+Studio / 1-column Compact layouts, dual thermal status pills, and 13 CanvasSparklines.
 Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 280 lines).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
@@ -20,7 +20,7 @@ from gui.theme import BG_BASE, BG_SUBSURFACE, BG_SURFACE, BORDER_MUTED, FONT_BAD
 
 
 class TelemetryView(tk.Frame):
-    """Tab 2 Telemetry View hosting 12 real-time hardware, thermal, AI, and system cards."""
+    """Tab 2 Telemetry View hosting 13 real-time hardware, thermal, AI, and system cards."""
 
     def __init__(self, parent: tk.Widget, **kwargs: Any) -> None:
         super().__init__(parent, bg=BG_BASE, **kwargs)
@@ -42,7 +42,7 @@ class TelemetryView(tk.Frame):
     def _build_header(self) -> None:
         self.header_frame = tk.Frame(self, bg=BG_BASE)
         self.header_frame.pack(fill="x", padx=4, pady=(2, 4))
-        self.lbl_header = tk.Label(self.header_frame, text="📊 Real-Time Telemetry Deck (12 Metrics)", font=FONT_HEADER, fg=TEXT_PRIMARY, bg=BG_BASE, anchor="w")
+        self.lbl_header = tk.Label(self.header_frame, text="📊 Real-Time Telemetry Deck (13 Metrics)", font=FONT_HEADER, fg=TEXT_PRIMARY, bg=BG_BASE, anchor="w")
         self.lbl_header.pack(side="left", fill="x")
 
     def _build_viewport(self) -> None:
@@ -53,7 +53,7 @@ class TelemetryView(tk.Frame):
         self.cards_container = self.telemetry_viewport.inner_frame
 
     def _build_cards(self) -> None:
-        """Construct all 12 telemetry cards and empty-state label."""
+        """Construct all 13 telemetry cards and empty-state label."""
         for spec in TELEMETRY_CARD_SPECS:
             card, lbl_metric, pill = self._create_card_shell(spec)
             self._build_card_body(card, spec)
@@ -107,7 +107,7 @@ class TelemetryView(tk.Frame):
         self.card_l4, self.lbl_l4_val, self.pill_l4 = self.card_net, self.lbl_net_metrics, self.pill_net
 
     def apply_monitoring_visibility(self, enabled_map: Any) -> None:
-        """Apply 13-monitor visibility, thermal pill/Trace-2 suppression, and grid reflow."""
+        """Apply 14-monitor visibility, thermal pill/Trace-2 suppression, and grid reflow."""
         self._enabled_monitors = resolve_view_enabled_map(enabled_map)
         self._last_telemetry["monitoring_features"] = dict(self._enabled_monitors)
         therm_on = bool(self._enabled_monitors.get("thermals", True))
@@ -135,7 +135,7 @@ class TelemetryView(tk.Frame):
         self.lbl_empty_monitors.pack_forget(); self.lbl_empty_monitors.grid_forget()
         visible = [s for s in TELEMETRY_CARD_SPECS if self._enabled_monitors.get(s.key, True)]
         self.lbl_header.config(text=format_telemetry_deck_title(len(visible), len(TELEMETRY_CARD_SPECS)))
-        for row in range(6):
+        for row in range((len(TELEMETRY_CARD_SPECS) + 1) // 2):
             self.cards_container.grid_rowconfigure(row, weight=0)
         if not visible or not self.is_studio_view:
             self.cards_container.grid_columnconfigure(0, weight=0, uniform="")

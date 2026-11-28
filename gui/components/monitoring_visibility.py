@@ -12,7 +12,7 @@ from core.monitoring_registry import resolve_enabled_monitors
 
 
 def resolve_view_enabled_map(raw: Any) -> Dict[str, bool]:
-    """Normalize a raw config, snapshot, or dict into a 13-key monitor visibility map."""
+    """Normalize a raw config, snapshot, or dict into a 14-key monitor visibility map."""
     return resolve_enabled_monitors(raw)
 
 
@@ -62,7 +62,7 @@ def compute_telemetry_grid_plan(
     ]
 
 
-def format_telemetry_deck_title(visible_count: int, total_count: int = 12) -> str:
+def format_telemetry_deck_title(visible_count: int, total_count: int = 13) -> str:
     """Format Telemetry Deck header text for full vs filtered monitor counts."""
     if visible_count == total_count:
         return f"📊 Real-Time Telemetry Deck ({total_count} Metrics)"

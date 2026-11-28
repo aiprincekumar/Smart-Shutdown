@@ -94,6 +94,7 @@ from core.shutdown_dispatcher import (
 )
 
 # Phase 06: Unified 4-Layer Lifecycle Coordinator
+from core.igpu_probe import IGpuProbe
 from core.telemetry_collector import TelemetryCollector
 from core.coordinator import (
     LifecycleState,
@@ -167,6 +168,7 @@ __all__ = [
     "execute_shutdown",
     "abort_shutdown",
     "LifecycleState",
+    "IGpuProbe",
     "TelemetryCollector",
     "SentinelCoordinator",
     "SettingsConfig",

@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.telemetry_specs: Pure presentation-model specs and card formatters
-for TelemetryView's 12 real-time telemetry cards (zero tkinter imports).
+for TelemetryView's 13 real-time telemetry cards (zero tkinter imports).
 Department 05 Frontend & Desktop Engineering / Rule 28 Modularity Compliant.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
@@ -10,20 +10,11 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any, Callable, Dict, Optional, Tuple, Union
 
-from gui.components.health_summary import (
-    ai_pill_color, format_ai_card, format_audio_card, format_cpu_card,
-    format_net_card, format_process_tree_card, merge_health_telemetry,
-)
-from gui.components.health_system_cards import (
-    format_battery_card, format_disk_card, format_gpu_card, format_ram_card,
-    format_uptime_card, pick_metric, to_float, to_nonneg_int,
-)
+from gui.components.health_summary import ai_pill_color, format_ai_card, format_audio_card, format_cpu_card, format_net_card, format_process_tree_card, merge_health_telemetry
+from gui.components.health_system_cards import format_battery_card, format_disk_card, format_gpu_card, format_igpu_card, format_ram_card, format_uptime_card, pick_metric, to_float, to_nonneg_int
 from gui.components.monitoring_visibility import are_thermals_enabled
 from gui.components.status_resolver import resolve_input_activity_state
-from gui.components.telemetry_thermal_specs import (
-    THERMAL_DEFAULTS, THERMAL_TEMP_FIELDS, enrich_thermal_sub_text,
-    format_gpu_usage_pill, format_mobo_card, pick_any_metric, resolve_temp_status,
-)
+from gui.components.telemetry_thermal_specs import THERMAL_DEFAULTS, THERMAL_TEMP_FIELDS, enrich_thermal_sub_text, format_gpu_usage_pill, format_igpu_usage_pill, format_mobo_card, pick_any_metric, resolve_temp_status
 from gui.theme import ACCENT_CYAN, ACCENT_PURPLE, STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD, STATUS_SLATE
 
 
@@ -63,22 +54,24 @@ TELEMETRY_CARD_SPECS: Tuple[TelemetryCardSpec, ...] = (
     TelemetryCardSpec("ram", "🧠 RAM Usage", "N/A", STATUS_SLATE, "0.0/0.0 GB (0%)", "Physical System Memory", "spark_pct"),
     TelemetryCardSpec("disk", "💾 Disk Usage", "N/A", STATUS_SLATE, "0/0 GB (0%)", "Primary OS Drive Capacity", "spark_pct"),
     TelemetryCardSpec("gpu", "🎮 GPU & Temp", "N/A", STATUS_SLATE, "Unavailable", "GPU Utilization & Core Temp", "spark_pct"),
+    TelemetryCardSpec("igpu", "🧩 iGPU & Temp", "N/A", STATUS_SLATE, "Unavailable", "Integrated iGPU & Core Temp", "spark_pct"),
     TelemetryCardSpec("battery", "🔋 Battery / Power", "AC", STATUS_SLATE, "AC (No Battery)", "Power Source & Charge Level", "spark_pct"),
     TelemetryCardSpec("mobo", "🖥️ Motherboard", "N/A", STATUS_SLATE, "Board Temp: Unavailable", "Board Sensor · Temp 0–100°C", "spark_pct"),
     TelemetryCardSpec("uptime", "🕒 System Uptime", "INIT", STATUS_SLATE, "0m 00s", "Elapsed OS Boot Session", "spark_state"),
 )
 
-_INACTIVITY_PILL_COLORS: Dict[str, str] = {
-    "AWAY": STATUS_EMERALD, "ACTIVE": STATUS_EMERALD, "AUDIO": STATUS_AMBER, "IDLE": STATUS_SLATE,
-}
+_INACTIVITY_PILL_COLORS = {"AWAY": STATUS_EMERALD, "ACTIVE": STATUS_EMERALD, "AUDIO": STATUS_AMBER, "IDLE": STATUS_SLATE}
+_STD_PILLS = {STATUS_SLATE: "N/A", STATUS_CRIMSON: "CRIT", STATUS_AMBER: "WARN", STATUS_EMERALD: "OK"}
 
-_SYSTEM_PILL_TABLES: Dict[str, Tuple[Callable[[Dict[str, Any]], Tuple[str, str, Any]], str, Dict[str, str]]] = {
-    "ram": (format_ram_card, "Physical System Memory", {STATUS_SLATE: "N/A", STATUS_CRIMSON: "CRIT", STATUS_AMBER: "WARN", STATUS_EMERALD: "OK"}),
-    "disk": (format_disk_card, "Primary OS Drive Capacity", {STATUS_SLATE: "N/A", STATUS_CRIMSON: "CRIT", STATUS_AMBER: "WARN", STATUS_EMERALD: "OK"}),
-    "gpu": (format_gpu_card, "GPU Utilization & Core Temp", {STATUS_SLATE: "N/A", STATUS_CRIMSON: "CRIT", STATUS_AMBER: "WARN", STATUS_EMERALD: "OK"}),
-    "battery": (format_battery_card, "Power Source & Charge Level", {STATUS_SLATE: "AC", STATUS_CRIMSON: "LOW", STATUS_AMBER: "WARN", STATUS_EMERALD: "OK"}),
+_SYSTEM_PILL_TABLES: Dict[str, Tuple[Callable[..., Tuple[str, str, Any]], str, Dict[str, str]]] = {
+    "ram": (format_ram_card, "Physical System Memory", _STD_PILLS),
+    "disk": (format_disk_card, "Primary OS Drive Capacity", _STD_PILLS),
+    "gpu": (format_gpu_card, "GPU Utilization & Core Temp", _STD_PILLS),
+    "igpu": (format_igpu_card, "Integrated iGPU & Core Temp", _STD_PILLS),
+    "battery": (format_battery_card, "Power Source & Charge Level", {**_STD_PILLS, STATUS_SLATE: "AC", STATUS_CRIMSON: "LOW"}),
     "uptime": (format_uptime_card, "Elapsed OS Boot Session", {STATUS_SLATE: "INIT", STATUS_EMERALD: "LIVE"}),
 }
+_ACCEL_META = {"gpu": (format_gpu_usage_pill, "GPU Utilization"), "igpu": (format_igpu_usage_pill, "iGPU Utilization")}
 
 
 def merge_telemetry_snapshot(store: Dict[str, Any], incoming: Dict[str, Any]) -> Dict[str, Any]:
@@ -167,11 +160,8 @@ def format_telemetry_inactivity(data: Dict[str, Any]) -> FormattedTelemetryCard:
     )
     fill = min(1.0, max(0.0, idle_sec / max(1.0, idle_thresh)))
     return FormattedTelemetryCard(
-        metric_text=f"{idle_sec:.1f}s / {idle_thresh:.0f}s",
-        pill_text=status,
-        pill_color=_INACTIVITY_PILL_COLORS.get(status, STATUS_SLATE),
-        sub_text="Physical Input Hook & Threshold",
-        indicator_val=fill,
+        f"{idle_sec:.1f}s / {idle_thresh:.0f}s", status, _INACTIVITY_PILL_COLORS.get(status, STATUS_SLATE),
+        "Physical Input Hook & Threshold", fill,
     )
 
 
@@ -184,31 +174,29 @@ def format_telemetry_mobo(data: Dict[str, Any]) -> FormattedTelemetryCard:
 
 
 def _format_system_card(key: str, data: Dict[str, Any]) -> FormattedTelemetryCard:
-    """Format one system card (RAM, Disk, GPU, Battery, or Uptime) via SSOT formatters."""
+    """Format one system card (RAM, Disk, GPU, iGPU, Battery, or Uptime) via SSOT formatters."""
     formatter, sub_text, pill_map = _SYSTEM_PILL_TABLES[key]
     therm_on = are_thermals_enabled(data)
-    src = {**data, "gpu_temp_c": None} if (key == "gpu" and not therm_on) else data
+    accel = _ACCEL_META.get(key)
+    src = {**data, f"{key}_temp_c": None} if (accel and not therm_on) else data
     metric_text, color, indicator_val = formatter(src)
-    pill_text, pill_color = format_gpu_usage_pill(src) if key == "gpu" else (pill_map.get(color, "N/A"), color)
+    pill_text, pill_color = accel[0](src) if accel else (pill_map.get(color, "N/A"), color)
     temp_field = THERMAL_TEMP_FIELDS.get(key)
     t_txt, t_col = resolve_temp_status(data.get(temp_field)) if (temp_field and therm_on) else (None, None)
     if temp_field is not None:
-        sub_text = enrich_thermal_sub_text(key, data) if therm_on else ("GPU Utilization" if key == "gpu" else sub_text)
+        sub_text = enrich_thermal_sub_text(key, data) if therm_on else (accel[1] if accel else sub_text)
     return FormattedTelemetryCard(metric_text, pill_text, pill_color, sub_text, indicator_val, t_txt, t_col)
 
 
 TELEMETRY_CARD_FORMATTERS: Dict[str, Callable[[Dict[str, Any]], FormattedTelemetryCard]] = {
-    "net": format_telemetry_net, "ai": format_telemetry_ai,
-    "audio": format_telemetry_audio, "tree": format_telemetry_tree,
-    "inactivity": format_telemetry_inactivity,
-    "ram": partial(_format_system_card, "ram"), "disk": partial(_format_system_card, "disk"),
-    "gpu": partial(_format_system_card, "gpu"), "battery": partial(_format_system_card, "battery"),
+    "net": format_telemetry_net, "ai": format_telemetry_ai, "audio": format_telemetry_audio,
+    "tree": format_telemetry_tree, "inactivity": format_telemetry_inactivity,
+    **{k: partial(_format_system_card, k) for k in ("ram", "disk", "gpu", "igpu", "battery")},
     "mobo": format_telemetry_mobo, "uptime": partial(_format_system_card, "uptime"),
 }
 
 __all__ = [
-    "TelemetryCardSpec", "FormattedTelemetryCard", "TELEMETRY_CARD_SPECS",
-    "TELEMETRY_CARD_FORMATTERS", "merge_telemetry_snapshot", "format_telemetry_cpu",
-    "format_telemetry_net", "format_telemetry_ai", "format_telemetry_audio",
-    "format_telemetry_tree", "format_telemetry_inactivity", "format_telemetry_mobo",
+    "TelemetryCardSpec", "FormattedTelemetryCard", "TELEMETRY_CARD_SPECS", "TELEMETRY_CARD_FORMATTERS",
+    "merge_telemetry_snapshot", "format_telemetry_cpu", "format_telemetry_net", "format_telemetry_ai",
+    "format_telemetry_audio", "format_telemetry_tree", "format_telemetry_inactivity", "format_telemetry_mobo",
 ]

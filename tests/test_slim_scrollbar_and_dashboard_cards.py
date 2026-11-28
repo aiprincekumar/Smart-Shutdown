@@ -23,7 +23,7 @@ def _enter_isolation_patches(stack: ExitStack) -> None:
     sys_metrics = {
         "ram_percent": 40.0, "ram_used_gb": 6.4, "ram_total_gb": 16.0,
         "disk_percent": 50.0, "disk_used_gb": 250.0, "disk_total_gb": 500.0,
-        "gpu_percent": None, "gpu_temp_c": None,
+        "gpu_percent": None, "gpu_temp_c": None, "igpu_percent": None, "igpu_temp_c": None,
         "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
     }
     for cm in (
@@ -147,7 +147,7 @@ class TestDashboardLiveMetricsAndScrolling(unittest.TestCase):
                     "idle_sec": 30, "inactivity_threshold_sec": 60,
                     "ram_percent": 82.0, "ram_used_gb": 13.1, "ram_total_gb": 16.0,
                     "disk_percent": 94.0, "disk_used_gb": 470.0, "disk_total_gb": 500.0,
-                    "gpu_percent": 65.0, "gpu_temp_c": 70.0,
+                    "gpu_percent": 65.0, "gpu_temp_c": 70.0, "igpu_percent": 38.0, "igpu_temp_c": 55.0,
                     "battery_percent": 75.0, "battery_plugged": True, "uptime_sec": 3720,
                 })
                 self.assertEqual(dv.chip_cpu.cget("text"), "18.5% [Spike]")
@@ -159,13 +159,19 @@ class TestDashboardLiveMetricsAndScrolling(unittest.TestCase):
                 self.assertEqual((dv.chip_ram.cget("text"), dv.chip_ram.cget("fg")), ("13.1/16.0 GB (82%)", STATUS_AMBER))
                 self.assertEqual((dv.chip_disk.cget("text"), dv.chip_disk.cget("fg")), ("470/500 GB (94%)", STATUS_CRIMSON))
                 self.assertEqual((dv.chip_gpu.cget("text"), dv.chip_gpu.cget("fg")), ("65% · 70°C", STATUS_EMERALD))
+                self.assertEqual((dv.chip_igpu.cget("text"), dv.chip_igpu.cget("fg")), ("38% · 55°C", STATUS_EMERALD))
                 self.assertEqual((dv.chip_battery.cget("text"), dv.chip_battery.cget("fg")), ("75% (Charging)", STATUS_EMERALD))
                 self.assertEqual((dv.chip_uptime.cget("text"), dv.chip_uptime.cget("fg")), ("1h 02m", STATUS_EMERALD))
 
+                app._handle_telemetry_data_event({"igpu_percent": 38.0, "igpu_temp_c": None})
+                self.assertEqual((dv.chip_igpu.cget("text"), dv.chip_igpu.cget("fg")), ("38%", STATUS_EMERALD))
+
                 app._handle_telemetry_data_event({
-                    "gpu_percent": None, "gpu_temp_c": None, "battery_percent": None, "battery_plugged": None,
+                    "gpu_percent": None, "gpu_temp_c": None, "igpu_percent": None, "igpu_temp_c": None,
+                    "battery_percent": None, "battery_plugged": None,
                 })
                 self.assertEqual((dv.chip_gpu.cget("text"), dv.chip_gpu.cget("fg")), ("Unavailable", STATUS_SLATE))
+                self.assertEqual((dv.chip_igpu.cget("text"), dv.chip_igpu.cget("fg")), ("Unavailable", STATUS_SLATE))
                 self.assertEqual((dv.chip_battery.cget("text"), dv.chip_battery.cget("fg")), ("AC (No Battery)", STATUS_SLATE))
             finally:
                 app.destroy()
@@ -195,7 +201,7 @@ class TestDashboardLiveMetricsAndScrolling(unittest.TestCase):
                 app.update()
                 self.assertFalse(dv.is_studio_view)
                 self.assertGreater(dv.health_canvas.winfo_height(), 0)
-                self.assertEqual(len([w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]), 11)
+                self.assertEqual(len([w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]), 12)
 
                 dv.set_studio_view(True)
                 app.update_idletasks()

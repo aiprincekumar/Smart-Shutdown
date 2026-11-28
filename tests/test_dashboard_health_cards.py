@@ -93,7 +93,7 @@ class TestCardOrderingAndRule28(unittest.TestCase):
         try:
             dv = DashboardView(root)
             card_frames = [w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]
-            self.assertEqual(len(card_frames), 11)
+            self.assertEqual(len(card_frames), 12)
             titles = []
             for frame in card_frames:
                 left_box = frame.winfo_children()[0]
@@ -104,10 +104,10 @@ class TestCardOrderingAndRule28(unittest.TestCase):
                 [
                     "CPU Activity", "Network Transfer", "Antigravity Task",
                     "Audio Stream", "Process Tree", "User Inactivity",
-                    "RAM Usage", "Disk Usage", "GPU & Temp", "Battery / Power", "System Uptime",
+                    "RAM Usage", "Disk Usage", "GPU & Temp", "iGPU & Temp", "Battery / Power", "System Uptime",
                 ],
             )
-            for key in ("audio", "tree", "ram", "disk", "gpu", "battery", "uptime"):
+            for key in ("audio", "tree", "ram", "disk", "gpu", "igpu", "battery", "uptime"):
                 chip, bar = getattr(dv, f"chip_{key}"), getattr(dv, f"bar_{key}")
                 self.assertIsInstance(chip, tk.Label)
                 self.assertIsInstance(bar, tk.Canvas)

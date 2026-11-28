@@ -58,6 +58,7 @@ SPARKLINE_SPECS: Dict[str, SparklineSpec] = {
     "ram": SparklineSpec("ram", ("ram_percent",), ACCENT_PURPLE, "#1e1633"),
     "disk": _thermal_spec("disk", ("disk_percent", "disk_temp_c"), ACCENT_CYAN, "#082a36"),
     "gpu": _thermal_spec("gpu", ("gpu_percent", "gpu_temp_c"), STATUS_AMBER, "#2e220d"),
+    "igpu": _thermal_spec("igpu", ("igpu_percent", "igpu_temp_c"), ACCENT_CYAN, "#082a36"),
     "battery": _thermal_spec("battery", ("battery_percent", "battery_plugged", "battery_temp_c"), STATUS_EMERALD, "#0d2e26"),
     "mobo": _thermal_spec("mobo", ("mobo_temp_c",), STATUS_EMERALD, "#0d2e26"),
     "uptime": SparklineSpec("uptime", ("uptime_sec",), STATUS_EMERALD, "#0d2e26"),
@@ -125,6 +126,7 @@ _SAMPLE_EXTRACTORS: Dict[str, Callable[[Dict[str, Any]], Tuple[Tuple[float, ...]
     "ai": _sample_ai, "audio": _sample_audio, "tree": _sample_tree, "inactivity": _sample_inactivity,
     "ram": partial(_sample_pct_field, field="ram_percent"),
     "disk": partial(extract_dual_thermal_sample, "disk"), "gpu": partial(extract_dual_thermal_sample, "gpu"),
+    "igpu": partial(extract_dual_thermal_sample, "igpu"),
     "battery": partial(extract_dual_thermal_sample, "battery"), "mobo": partial(extract_dual_thermal_sample, "mobo"),
     "uptime": _sample_uptime,
 }

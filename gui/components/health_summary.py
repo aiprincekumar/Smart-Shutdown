@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.health_summary: Pure presentation-model specs and card formatters
-for DashboardView's 11 floating health cards (zero tkinter imports).
+for DashboardView's 12 floating health cards (zero tkinter imports).
 Department 05 Frontend & Desktop Engineering / Rule 28 Modularity Compliant.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
@@ -15,6 +15,7 @@ from gui.components.health_system_cards import (
     format_battery_card,
     format_disk_card,
     format_gpu_card,
+    format_igpu_card,
     format_ram_card,
     format_uptime_card,
     pick_metric as _pick,
@@ -158,6 +159,7 @@ def format_health_tooltip(data: Dict[str, Any]) -> str:
         ("tree", f"Tree: {tree_lbl}"),
         ("ram", f"RAM: {ram_txt}"),
         ("disk", f"Disk: {disk_txt}"),
+        ("igpu", f"iGPU: {format_igpu_card(data)[0]}"),
         ("uptime", f"Uptime: {up_txt}"),
     ])
 
@@ -215,6 +217,7 @@ __all__ = [
     "format_ram_card",
     "format_disk_card",
     "format_gpu_card",
+    "format_igpu_card",
     "format_battery_card",
     "format_uptime_card",
     "format_health_tooltip",

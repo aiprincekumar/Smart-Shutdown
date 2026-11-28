@@ -66,6 +66,7 @@ def _enter_probe_spies(stack: ExitStack) -> dict:
         "disk_fn": patch("core.system_metrics.sample_disk_metrics", wraps=sample_disk_metrics),
         "du": patch("core.system_metrics.psutil.disk_usage", return_value=du_obj),
         "gpu": patch("core.system_metrics.GpuProbe.probe", return_value={"gpu_percent": 33.0, "gpu_temp_c": 58.0}),
+        "igpu": patch("core.system_metrics.IGpuProbe.probe", return_value={"igpu_percent": 22.0, "igpu_temp_c": 51.0}),
         "bat_fn": patch("core.system_metrics.sample_battery_metrics", wraps=sample_battery_metrics),
         "bat": patch("core.system_metrics.psutil.sensors_battery", return_value=bat_obj),
         "uptime_fn": patch("core.system_metrics.sample_uptime_seconds", wraps=sample_uptime_seconds),
@@ -99,15 +100,15 @@ def _make_coord(stack: ExitStack, cfg: SettingsConfig) -> tuple:
 
 
 class TestMonitoringRegistryAndConfig(unittest.TestCase):
-    """Battery 1: 13-feature registry, normalization, config schema, DEC-03, and UI config preservation."""
+    """Battery 1: 14-feature registry, normalization, config schema, DEC-03, and UI config preservation."""
 
     def test_registry_13_specs_and_core_exports(self) -> None:
-        self.assertEqual(len(MONITORING_FEATURE_SPECS), 13)
-        self.assertEqual(len(MONITORING_KEYS), 13)
+        self.assertEqual(len(MONITORING_FEATURE_SPECS), 14)
+        self.assertEqual(len(MONITORING_KEYS), 14)
         self.assertEqual(REQUIRED_MONITOR_KEYS, ("inactivity", "ai", "tree", "cpu", "net", "audio"))
-        self.assertEqual(OPTIONAL_MONITOR_KEYS, ("ram", "disk", "gpu", "battery", "mobo", "uptime", "thermals"))
-        self.assertEqual(THERMAL_CONSUMER_KEYS, ("cpu", "disk", "gpu", "battery", "mobo"))
-        self.assertEqual(len(DEFAULT_MONITORING_FEATURES), 13)
+        self.assertEqual(OPTIONAL_MONITOR_KEYS, ("ram", "disk", "gpu", "igpu", "battery", "mobo", "uptime", "thermals"))
+        self.assertEqual(THERMAL_CONSUMER_KEYS, ("cpu", "disk", "gpu", "igpu", "battery", "mobo"))
+        self.assertEqual(len(DEFAULT_MONITORING_FEATURES), 14)
         self.assertTrue(all(DEFAULT_MONITORING_FEATURES.values()))
 
         by_key = {spec.key: spec for spec in MONITORING_FEATURE_SPECS}
@@ -115,6 +116,7 @@ class TestMonitoringRegistryAndConfig(unittest.TestCase):
         for key in MONITORING_KEYS:
             if key != "inactivity":
                 self.assertFalse(by_key[key].locked)
+        self.assertTrue(by_key["igpu"].in_dashboard and by_key["igpu"].in_telemetry)
         self.assertFalse(by_key["mobo"].in_dashboard)
         self.assertTrue(by_key["mobo"].in_telemetry)
         self.assertFalse(by_key["thermals"].in_dashboard)
@@ -123,7 +125,7 @@ class TestMonitoringRegistryAndConfig(unittest.TestCase):
         self.assertIs(CORE_SPECS, MONITORING_FEATURE_SPECS)
         self.assertEqual(CORE_DEFAULT_FEATURES, DEFAULT_MONITORING_FEATURES)
         self.assertTrue(core_is_monitor_enabled(None, "inactivity"))
-        self.assertEqual(len(core_resolve_enabled_monitors(None)), 13)
+        self.assertEqual(len(core_resolve_enabled_monitors(None)), 14)
         self.assertIn("MONITORING_FEATURE_SPECS", core.__all__)
 
     def test_normalize_and_settings_config_persistence(self) -> None:
@@ -132,7 +134,7 @@ class TestMonitoringRegistryAndConfig(unittest.TestCase):
         self.assertFalse(norm["gpu"])
         self.assertFalse(norm["thermals"])
         self.assertTrue(norm["ram"])
-        self.assertEqual(len(norm), 13)
+        self.assertEqual(len(norm), 14)
 
         raw = {"monitoring_features": {"inactivity": False, "ram": False, "mobo": False}}
         cfg = SettingsConfig.from_dict(raw)
@@ -208,7 +210,7 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
 
             snap = collector.sample(cfg)
             for name in ("cpu", "net", "audio", "tree", "ram_fn", "vm", "disk_fn", "du",
-                         "gpu", "bat_fn", "bat", "uptime_fn", "boot", "therm_fn", "therm"):
+                         "gpu", "igpu", "bat_fn", "bat", "uptime_fn", "boot", "therm_fn", "therm"):
                 spies[name].assert_not_called()
 
             self.assertIsNone(collector._prev_net)
@@ -221,6 +223,7 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
             self.assertEqual(snap["ram_percent"], 0.0)
             self.assertEqual(snap["disk_percent"], 0.0)
             self.assertIsNone(snap["gpu_percent"])
+            self.assertIsNone(snap["igpu_percent"])
             self.assertIsNone(snap["battery_percent"])
             self.assertEqual(snap["uptime_sec"], 0)
             self.assertTrue(all(snap[f"{k}_temp_c"] is None for k in THERMAL_CONSUMER_KEYS))
@@ -231,7 +234,7 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
             collector = TelemetryCollector()
             with patch("core.telemetry_collector.collect_system_metrics") as sys_spy:
                 feats = {**DEFAULT_MONITORING_FEATURES, "ram": False, "disk": False, "gpu": False,
-                         "battery": False, "mobo": False, "uptime": False, "thermals": False}
+                         "igpu": False, "battery": False, "mobo": False, "uptime": False, "thermals": False}
                 snap = collector.sample(SettingsConfig(monitoring_features=feats))
                 sys_spy.assert_not_called()
                 self.assertEqual(snap["cpu_percent"], 24.5)
@@ -244,6 +247,7 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
                 ("ram", ("ram_fn", "vm")),
                 ("disk", ("disk_fn", "du")),
                 ("gpu", ("gpu",)),
+                ("igpu", ("igpu",)),
                 ("battery", ("bat_fn", "bat")),
                 ("uptime", ("uptime_fn", "boot")),
                 ("thermals", ("therm_fn", "therm")),
@@ -259,18 +263,19 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
                         self.assertTrue(all(res[f"{k}_temp_c"] is None for k in THERMAL_CONSUMER_KEYS))
 
             _reset_spies(spies)
-            partial = {**DEFAULT_MONITORING_FEATURES, "disk": False, "gpu": False, "battery": False, "mobo": False}
+            partial = {**DEFAULT_MONITORING_FEATURES, "disk": False, "gpu": False, "igpu": False, "battery": False, "mobo": False}
             res = collect_system_metrics(enabled_features=partial)
             spies["therm"].assert_called_once()
             self.assertIsNotNone(res["cpu_temp_c"])
-            for hidden_owner in ("disk", "gpu", "battery", "mobo"):
+            for hidden_owner in ("disk", "gpu", "igpu", "battery", "mobo"):
                 self.assertIsNone(res[f"{hidden_owner}_temp_c"])
 
     def test_should_poll_thermals_and_all_consumers_disabled_zero_calls(self) -> None:
         self.assertFalse(should_poll_thermals({"thermals": False, "cpu": True, "gpu": True}))
         no_consumers = {**DEFAULT_MONITORING_FEATURES, "thermals": True,
-                        "cpu": False, "disk": False, "gpu": False, "battery": False, "mobo": False}
+                        "cpu": False, "disk": False, "gpu": False, "igpu": False, "battery": False, "mobo": False}
         self.assertFalse(should_poll_thermals(no_consumers))
+        self.assertTrue(should_poll_thermals({**no_consumers, "igpu": True}))
         self.assertTrue(should_poll_thermals({**no_consumers, "mobo": True}))
 
         with ExitStack() as stack:
@@ -280,6 +285,10 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
             spies["therm_fn"].assert_not_called()
             spies["therm"].assert_not_called()
             self.assertTrue(all(res[f"{k}_temp_c"] is None for k in THERMAL_CONSUMER_KEYS))
+            igpu_only = {**no_consumers, "igpu": True}
+            res_igpu = collect_system_metrics(enabled_features=igpu_only)
+            spies["therm"].assert_not_called()
+            self.assertEqual(res_igpu["igpu_temp_c"], 51.0)
 
 
 class TestZeroInhibitionAndCoordinatorGating(unittest.TestCase):
@@ -357,9 +366,9 @@ class TestZeroInhibitionAndCoordinatorGating(unittest.TestCase):
                 "cpu_percent": 88.0, "net_rx_kbps": 120.0, "net_tx_kbps": 80.0, "net_total_kb": 200.0,
                 "audio_active": True, "audio_inhibit_enabled": True,
                 "worker_count": 4, "memory_mb": 512, "is_tree_busy": True, "active_pids": [1, 2],
-                "ram_percent": 75.0, "disk_percent": 65.0, "gpu_percent": 50.0,
+                "ram_percent": 75.0, "disk_percent": 65.0, "gpu_percent": 50.0, "igpu_percent": 30.0,
                 "battery_percent": 40.0, "battery_plugged": False, "uptime_sec": 3600,
-                "cpu_temp_c": 70.0, "disk_temp_c": 45.0, "gpu_temp_c": 65.0,
+                "cpu_temp_c": 70.0, "disk_temp_c": 45.0, "gpu_temp_c": 65.0, "igpu_temp_c": 49.0,
                 "battery_temp_c": 35.0, "mobo_temp_c": 42.0,
             }
             off_all = {k: False for k in MONITORING_KEYS if k != "inactivity"}
@@ -373,6 +382,7 @@ class TestZeroInhibitionAndCoordinatorGating(unittest.TestCase):
             self.assertFalse(hw["is_tree_busy"])
             self.assertEqual(hw["active_pids"], [])
             self.assertIsNone(hw["gpu_percent"])
+            self.assertIsNone(hw["igpu_percent"])
             self.assertIsNone(hw["battery_percent"])
             self.assertTrue(all(hw[f"{k}_temp_c"] is None for k in THERMAL_CONSUMER_KEYS))
 

@@ -22,7 +22,7 @@ from gui.components.status_formatter import resolve_eligibility_banner
 from gui.components.telemetry_thermal_specs import THERMAL_CARD_KEYS
 from gui.unified_app import UnifiedSentinelApp
 
-_VISIBLE_9 = ("cpu", "net", "ai", "audio", "tree", "inactivity", "ram", "disk", "uptime")
+_VISIBLE_10 = ("cpu", "net", "ai", "audio", "tree", "inactivity", "ram", "disk", "igpu", "uptime")
 _FULL = {
     "state": "AI_EVALUATION", "target_mode": "SIMULATION", "cpu_percent": 18.5, "cpu_threshold": 15.0,
     "cpu_temp_c": 62.0, "net_rx_kbps": 8.0, "net_tx_kbps": 4.0, "net_total_kb": 12.0, "net_threshold": 50.0,
@@ -30,8 +30,8 @@ _FULL = {
     "audio_inhibit_enabled": True, "audio_active": True, "is_tree_busy": True, "worker_count": 2, "memory_mb": 512,
     "idle_sec": 30, "inactivity_threshold_sec": 60, "ram_percent": 82.0, "ram_used_gb": 13.1, "ram_total_gb": 16.0,
     "disk_percent": 94.0, "disk_used_gb": 470.0, "disk_total_gb": 500.0, "disk_temp_c": 41.0,
-    "gpu_percent": 65.0, "gpu_temp_c": 70.0, "battery_percent": 75.0, "battery_plugged": True,
-    "battery_temp_c": 34.0, "mobo_temp_c": 44.6, "uptime_sec": 3720,
+    "gpu_percent": 65.0, "gpu_temp_c": 70.0, "igpu_percent": 42.0, "igpu_temp_c": 57.0,
+    "battery_percent": 75.0, "battery_plugged": True, "battery_temp_c": 34.0, "mobo_temp_c": 44.6, "uptime_sec": 3720,
 }
 
 
@@ -63,8 +63,9 @@ def _enter_patches(stack: ExitStack, mock_sys: bool = True) -> dict:
     if mock_sys:
         sys_m = {
             "ram_percent": 40.0, "ram_used_gb": 6.4, "ram_total_gb": 16.0, "disk_percent": 50.0, "disk_used_gb": 250.0,
-            "disk_total_gb": 500.0, "gpu_percent": None, "gpu_temp_c": None, "cpu_temp_c": None, "disk_temp_c": None,
-            "battery_temp_c": None, "mobo_temp_c": None, "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
+            "disk_total_gb": 500.0, "gpu_percent": None, "gpu_temp_c": None, "igpu_percent": None, "igpu_temp_c": None,
+            "cpu_temp_c": None, "disk_temp_c": None, "battery_temp_c": None, "mobo_temp_c": None,
+            "battery_percent": None, "battery_plugged": None, "uptime_sec": 300,
         }
         mocks["sys"] = stack.enter_context(patch("core.telemetry_collector.collect_system_metrics", return_value=sys_m))
         return mocks
@@ -82,6 +83,7 @@ def _enter_sys_probe_spies(stack: ExitStack, mocks: dict) -> None:
         ("vm", "core.system_metrics.psutil.virtual_memory", vm),
         ("du", "core.system_metrics.psutil.disk_usage", du),
         ("gpu", "core.system_metrics.GpuProbe.probe", {"gpu_percent": 33.0, "gpu_temp_c": 58.0}),
+        ("igpu", "core.system_metrics.IGpuProbe.probe", {"igpu_percent": 22.0, "igpu_temp_c": 51.0}),
         ("bat", "core.system_metrics.psutil.sensors_battery", bat),
         ("boot", "core.system_metrics.psutil.boot_time", 1000.0),
         ("therm", "core.thermal_sensors.ThermalProbe.probe", therm_vals),
@@ -144,25 +146,26 @@ class TestDualSurfaceHideAndReflow(unittest.TestCase):
             dv, tv = app.dashboard_view, app.telemetry_view
             self.assertTrue(all(f.winfo_manager() == "pack" for f in dv._health_frames.values()))
             self.assertTrue(all(c.winfo_manager() == "grid" for c, *_ in tv.telemetry_cards.values()))
-            self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (12 Metrics)")
+            self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (13 Metrics)")
+            self.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 2)
 
             app.switch_tab("telemetry"); app.update_idletasks(); app.update()
             _save_via_settings(app, {"gpu": False, "battery": False, "mobo": False})
             self.assertEqual((dv._health_frames["gpu"].winfo_manager(), dv._health_frames["battery"].winfo_manager()), ("", ""))
             self.assertEqual((tv.card_gpu.winfo_manager(), tv.card_battery.winfo_manager(), tv.card_mobo.winfo_manager()), ("", "", ""))
-            self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (9/12 Active)")
+            self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (10/13 Active)")
 
             u_info = tv.card_uptime.grid_info()
-            self.assertEqual((int(u_info["row"]), int(u_info["column"]), int(u_info["columnspan"])), (4, 0, 2))
-            _assert_tv_layout(self, tv, _VISIBLE_9, "grid")
+            self.assertEqual((int(u_info["row"]), int(u_info["column"]), int(u_info["columnspan"])), (4, 1, 1))
+            _assert_tv_layout(self, tv, _VISIBLE_10, "grid")
             tv.set_compact_view(); app.update_idletasks(); app.update()
-            _assert_tv_layout(self, tv, _VISIBLE_9, "pack")
+            _assert_tv_layout(self, tv, _VISIBLE_10, "pack")
 
             app.geometry("720x500+-2500+-2500"); app.update_idletasks(); app.update()
-            _assert_tv_layout(self, tv, _VISIBLE_9, "pack")
+            _assert_tv_layout(self, tv, _VISIBLE_10, "pack")
             tv.set_studio_view(True); app.update_idletasks(); app.update()
-            _assert_tv_layout(self, tv, _VISIBLE_9, "grid")
-            self.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 2)
+            _assert_tv_layout(self, tv, _VISIBLE_10, "grid")
+            self.assertEqual(int(tv.card_uptime.grid_info()["columnspan"]), 1)
 
     def test_empty_state_labels_and_filtered_tooltip(self) -> None:
         with ExitStack() as stack:
@@ -179,14 +182,14 @@ class TestDualSurfaceHideAndReflow(unittest.TestCase):
             all_off = {k: False for k in MONITORING_KEYS}
             dv.apply_monitoring_visibility(all_off); tv.apply_monitoring_visibility(all_off)
             self.assertEqual(dv._health_frames["inactivity"].winfo_manager(), "pack")
-            self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (1/12 Active)")
+            self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (1/13 Active)")
 
             with patch("gui.components.dashboard_view.resolve_view_enabled_map", return_value=all_off), \
                  patch("gui.components.telemetry_view.resolve_view_enabled_map", return_value=all_off):
                 dv.apply_monitoring_visibility({}); tv.apply_monitoring_visibility({})
                 self.assertEqual(dv.lbl_empty_health.winfo_manager(), "pack")
                 self.assertEqual(tv.lbl_empty_monitors.winfo_manager(), "pack")
-                self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (0/12 Active)")
+                self.assertEqual(tv.lbl_header.cget("text"), "📊 Real-Time Telemetry Deck (0/13 Active)")
 
 
 class TestThermalsToggleAndTraceSuppression(unittest.TestCase):
@@ -226,7 +229,7 @@ class TestThermalsToggleAndTraceSuppression(unittest.TestCase):
     def test_thermals_on_with_all_consumers_off_skips_probe(self) -> None:
         with ExitStack() as stack:
             mocks = _enter_patches(stack, mock_sys=False)
-            feats = {**DEFAULT_MONITORING_FEATURES, "thermals": True, "cpu": False, "disk": False, "gpu": False, "battery": False, "mobo": False}
+            feats = {**DEFAULT_MONITORING_FEATURES, "thermals": True, "cpu": False, "disk": False, "gpu": False, "igpu": False, "battery": False, "mobo": False}
             collector = TelemetryCollector()
             mocks["therm_fn"].reset_mock(); mocks["therm"].reset_mock()
             snap = collector.sample(SettingsConfig(monitoring_features=feats))

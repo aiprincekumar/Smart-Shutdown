@@ -73,7 +73,7 @@ class DashboardView(tk.Frame):
         self.lbl_subtitle = self.gauge_card.lbl_subtitle
 
     def _build_health_card(self) -> None:
-        """Construct pinned health summary header, scrollable viewport, and 11 floating cards."""
+        """Construct pinned health summary header, scrollable viewport, and 12 floating cards."""
         self.health_header = tk.Label(self.right_col, text="Informative Live Health Summary", font=FONT_HEALTH_HEADER, fg=TEXT_PRIMARY, bg=BG_BASE)
         self.health_viewport = SlimScrollableFrame(self.right_col, bg=BG_BASE, canvas_height=240)
         self.health_canvas = self.health_viewport.canvas
@@ -274,7 +274,7 @@ class DashboardView(tk.Frame):
             self.chip_tree.config(text=tree_txt, fg=tree_col); self._update_status_pill(self.bar_tree, tree_active, tree_col)
 
     def _update_system_telemetry(self, data: Dict[str, Any]) -> None:
-        """Update enabled RAM, Disk, GPU, Battery, and Uptime floating health cards."""
+        """Update enabled RAM, Disk, GPU, iGPU, Battery, and Uptime floating health cards."""
         for key, formatter in SYSTEM_CARD_FORMATTERS.items():
             if not self._enabled_monitors.get(key, True):
                 continue

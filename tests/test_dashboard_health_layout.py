@@ -39,6 +39,8 @@ _WORST_CASE_TELEMETRY = {
     "disk_total_gb": 500.0,
     "gpu_percent": 94.0,
     "gpu_temp_c": 88.0,
+    "igpu_percent": 38.0,
+    "igpu_temp_c": None,
     "battery_percent": 14.0,
     "battery_plugged": False,
     "uptime_sec": 90061,
@@ -94,7 +96,7 @@ def _assert_studio_geometry(case: unittest.TestCase, app: UnifiedSentinelApp) ->
     case.assertTrue(4 <= sb_w <= 6, f"Scrollbar width {sb_w} out of 4-6px range")
 
     cards = [w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]
-    case.assertEqual(len(cards), 11)
+    case.assertEqual(len(cards), 12)
     hc_h = dv.health_card.winfo_height()
     for card in cards:
         case.assertLessEqual(card.winfo_reqwidth(), rc_w)
@@ -170,7 +172,7 @@ class TestDashboardHealthLayout(unittest.TestCase):
                 self.assertEqual(dv.left_col.winfo_manager(), "pack")
                 self.assertEqual(dv.right_col.winfo_manager(), "pack")
                 cards = [w for w in dv.health_card.winfo_children() if isinstance(w, tk.Frame)]
-                self.assertEqual(len(cards), 11)
+                self.assertEqual(len(cards), 12)
                 self.assertGreater(dv.health_canvas.winfo_height(), 0)
                 self.assertTrue(4 <= int(dv.health_scrollbar.cget("width")) <= 6)
                 for card in cards:

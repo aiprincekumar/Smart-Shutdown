@@ -44,7 +44,7 @@ class UnifiedSentinelApp(tk.Tk):
         "is_tree_busy", "worker_count", "active_pids", "memory_mb", "reason", "target_mode",
         "cpu_threshold", "net_threshold", "monitoring_features",
         "ram_percent", "ram_used_gb", "ram_total_gb", "disk_percent", "disk_used_gb", "disk_total_gb",
-        "gpu_percent", "gpu_temp_c", "battery_percent", "battery_plugged", "uptime_sec",
+        "gpu_percent", "gpu_temp_c", "igpu_percent", "igpu_temp_c", "battery_percent", "battery_plugged", "uptime_sec",
         "cpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c",
     )
 

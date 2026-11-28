@@ -47,7 +47,7 @@ def build_monitoring_toolbar(view: Any) -> None:
 
 
 def build_monitoring_cards(view: Any) -> None:
-    """Create Required (6) and Optional (7) monitoring sections in 2-column grids."""
+    """Create Required (6) and Optional (8) monitoring sections in 2-column grids."""
     view._monitoring_sections = []
     view._monitoring_badges = {}
     _build_monitoring_section(view, "required", "🔒 Required — Core Triggers & Safety Inhibitors")
@@ -120,7 +120,7 @@ def _on_monitor_toggled(view: Any, key: str) -> None:
 
 
 def set_optional_monitors(view: Any, enabled: bool) -> None:
-    """Enable or disable all 7 Optional monitors without altering Required monitors."""
+    """Enable or disable all 8 Optional monitors without altering Required monitors."""
     for key in OPTIONAL_MONITOR_KEYS:
         if key in view.var_monitoring:
             view.var_monitoring[key].set(bool(enabled))
@@ -128,7 +128,7 @@ def set_optional_monitors(view: Any, enabled: bool) -> None:
 
 
 def set_recommended_monitors(view: Any) -> None:
-    """Restore all 13 canonical monitors to recommended active state."""
+    """Restore all 14 canonical monitors to recommended active state."""
     for key in MONITORING_KEYS:
         if key in view.var_monitoring:
             view.var_monitoring[key].set(True)

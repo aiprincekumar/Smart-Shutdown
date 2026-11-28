@@ -13,6 +13,7 @@ from core.config import SettingsConfig
 import core.audio as core_audio
 import core.process_tree as process_tree
 from core.coordinator_monitoring import clear_disabled_hw_telemetry, should_run_system_metrics
+from core.igpu_probe import IGpuProbe
 from core.monitoring_registry import resolve_enabled_monitors
 from core.system_metrics import GpuProbe, collect_system_metrics
 from core.thermal_sensors import ThermalProbe
@@ -20,7 +21,7 @@ from core.thermal_sensors import ThermalProbe
 _SYSTEM_METRIC_DEFAULTS = (
     ("ram_percent", 0.0), ("ram_used_gb", 0.0), ("ram_total_gb", 0.0),
     ("disk_percent", 0.0), ("disk_used_gb", 0.0), ("disk_total_gb", 0.0),
-    ("gpu_percent", None), ("gpu_temp_c", None), ("cpu_temp_c", None),
+    ("gpu_percent", None), ("gpu_temp_c", None), ("igpu_percent", None), ("igpu_temp_c", None), ("cpu_temp_c", None),
     ("disk_temp_c", None), ("battery_temp_c", None), ("mobo_temp_c", None),
     ("battery_percent", None), ("battery_plugged", None), ("uptime_sec", 0),
 )
@@ -43,6 +44,7 @@ class TelemetryCollector:
         self._last_tx_kbps: float = 0.0
         self._last_total_kb: float = 0.0
         self._gpu_probe: GpuProbe = GpuProbe()
+        self._igpu_probe: IGpuProbe = IGpuProbe()
         self._thermal_probe: ThermalProbe = ThermalProbe()
 
     def _sample_cpu(self) -> float:
@@ -116,9 +118,12 @@ class TelemetryCollector:
         if not should_run_system_metrics(enabled):
             return dict(_SYSTEM_METRIC_DEFAULTS)
         try:
-            data = collect_system_metrics(self._gpu_probe, self._thermal_probe, enabled_features=enabled)
+            data = collect_system_metrics(self._gpu_probe, self._thermal_probe, enabled_features=enabled, igpu_probe=self._igpu_probe)
         except TypeError:
-            data = collect_system_metrics(self._gpu_probe, self._thermal_probe)
+            try:
+                data = collect_system_metrics(self._gpu_probe, self._thermal_probe, enabled_features=enabled)
+            except TypeError:
+                data = collect_system_metrics(self._gpu_probe, self._thermal_probe)
         return clear_disabled_hw_telemetry(data, enabled)
 
     def sample(self, config: SettingsConfig) -> Dict[str, Any]:
