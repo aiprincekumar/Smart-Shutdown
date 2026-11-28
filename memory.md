@@ -17,14 +17,14 @@
 > **Current Gate State:** `COMPLETED`  
 > **Phase:** Live Process Reload, 15-Rule Parity, Memory/Changes Sync & Isolated Local Micro-Commit (`COMPLETED` — Certified Grade A+)  
 > **Test Status:** QA (`3e94b9ff`) functional, dual-interpreter E2E (`uv` + `.venv`), `gitleaks` (`0`), & Rule 28 AST checks PASS; `npm run rules:check` **15/15 PASS** (`exit 0`); `gitleaks` **0** leaks (`--redact` & `--no-git`)  
-> **Status:** `COMPLETED` (Stale `PID 3988` replaced by live daemon `PID 9064` in `data/smart_shutdown.lock`; `data/`, `logs/`, `installer/`, & `temp_prompt/README.md` preserved)  
-> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 9064` active running `smart_shutdown.py --gui`, clean `memory.md` `< 20 KB`)
+> **Status:** `COMPLETED` (Stale `PID 3988` replaced by live daemon `PID 13844` in `data/smart_shutdown.lock`; `data/`, `logs/`, `installer/`, & `temp_prompt/README.md` preserved)  
+> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 13844` active running `smart_shutdown.py --gui`, clean `memory.md` `< 20 KB`)
 
 ### 0.0 Completed Task: Decoupled PDH Thermal Fallback, COM Guard & 15-Rule Parity (`TASK-THERMAL-UV-PDH-FALLBACK-001`)
 1. **PDH Decoupling, COM GC Cleanup, Live Daemon Reload & 15-Rule Parity (`AUTH-MGR-20261128-THERMAL-UV-PDH-REL`, `CHG-20261128-008`):**
    - Decoupled `_query_pdh()` from `wmi` import inside `core/thermal_sensors.py` (`129` L; added `_merge_thermal_src()`, narrowed `wmi` import inside `wmi_com_scope()`, and gated PDH skip when `cpu_temp_c` is already populated) and added `gc.collect()` before `CoUninitialize()` in `wmi_com_scope()` (`core/windows_thermal_fallback.py`, `149` L).
    - Updated `tests/test_windows_thermal_fallback.py` (`375` L) & `tests/test_multi_thermal_dual_sparklines.py` (`338` L; `_assert_zero_tk_and_self_ast()`); synced `.agents/rules/` to **15/15** canonical rules (incl. `mcp_commander.md`) via `check-rules-health.js --fix`.
-   - Replaced stale daemon `PID 3988` with live `PID 9064` (`smart_shutdown.py --gui`), updated `memory.md` (`S.No 035`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`, and committed locally via isolated `GIT_INDEX_FILE`.
+   - Replaced stale daemon `PID 3988` with live `PID 13844` (`smart_shutdown.py --gui`), updated `memory.md` (`S.No 035`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`, and committed locally via isolated `GIT_INDEX_FILE`.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
 1. **Thermal Live Readings & 14-Rule Parity (`TASK-THERMAL-LIVE-READINGS-001`, `CHG-20261128-007`):** Enabled `PyLibreHardwareMonitor`/`wmi`, extracted `windows_thermal_fallback.py` & `thermal_tier_readers.py`, added PDH/COM/PyLHM guards; **27/27** + **16/16** `pytest`, **14/14** `rules:check`, **0** `gitleaks`.
@@ -149,7 +149,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 032 | Runtime Cache & `slash_commander` | `__pycache__` dirs, missing `slash_commander.md` | Cleaned `8/8` `__pycache__` + `.pytest_cache`; `check-rules-health.js --fix` (`10/10`) | Clean tree, `10/10` rules, `PID 9080` live | Cleanup & Rel | `rules:check` **10/10 PASS**, `pytest`/`unittest` **88/88**, `gitleaks` **0** |
 | 033 | Live Monitoring Settings Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`) | Unconditional backend probes, no Monitoring sub-tab, static cards/AI pills | `monitoring_registry.py`, `coordinator_monitoring.py`, `monitoring_visibility.py`, `settings_{card_builders,monitoring_grid}.py`, gated collectors/views/AI pills | 13 categorized monitors, zero-exec bypass, dual-surface reflow, Grade A+ | Phases 1-4 | `pytest` **115/115** (+19 subtests), `unittest` **115/115**, `rules:check` **10/10**, `gitleaks` **0** |
 | 034 | Thermal Live Readings & 14-Rule Parity (`CHG-20261128-007`) | Non-admin PyLHM ZLibNative crash, missing WMI COM/PDH fallback, stale 10-rule list | `requirements.txt`, `windows_thermal_fallback.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, `test_windows_thermal_fallback.py`, `check-rules-health.js` | Live `29.9°C`/`'🌡 30°C'`, non-admin PDH + safe PyLHM, `14/14` rules parity | Phases 1-3 & Rel | `27/27` + `16/16` `pytest`, `14/14` `rules:check`, `gitleaks` **0** |
-| 035 | Decoupled PDH Fallback, COM GC & 15-Rule Parity (`CHG-20261128-008`) | PDH coupled to `wmi` import, COM uninit w/o `gc.collect()`, stale `PID 3988` & missing `mcp_commander.md` | `_query_pdh()` & `_merge_thermal_src()`, `gc.collect()` in `wmi_com_scope()`, `check-rules-health.js --fix`, daemon reload `PID 9064` | `uv`/`.venv` PDH fallback without `wmi`, safe COM teardown, `15/15` rules | QA & Rel | QA (`3e94b9ff`) PASS, `15/15` `rules:check`, `gitleaks` **0** |
+| 035 | Decoupled PDH Fallback, COM GC & 15-Rule Parity (`CHG-20261128-008`) | PDH coupled to `wmi` import, COM uninit w/o `gc.collect()`, stale `PID 3988` & missing `mcp_commander.md` | `_query_pdh()` & `_merge_thermal_src()`, `gc.collect()` in `wmi_com_scope()`, `check-rules-health.js --fix`, daemon reload `PID 13844` | `uv`/`.venv` PDH fallback without `wmi`, safe COM teardown, `15/15` rules | QA & Rel | QA (`3e94b9ff`) PASS, `15/15` `rules:check`, `gitleaks` **0** |
 
 ---
 
