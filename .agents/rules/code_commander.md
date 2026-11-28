@@ -1,11 +1,9 @@
-﻿# Code Modularity and Scalable Architecture Standard
+﻿# Code Commander Architecture & Level 3D Modularity Governance
 
-> **Authoritative Specification & Governance:**
-> - **Specialist Role:** Level 3D Code Modularity & Scalable Architecture Specialist (`code_modularity_specialist`)
-> - **System Architecture:** [`architecture_recommendation.md`](architecture_recommendation.md)
-> - **Foundation Operating Rules:** [`foundation_core.md`](foundation_core.md)
-> - **Master Rules Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
-> - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md)
+> **Authoritative Specification & Governance (Universal Rule 28, Level 3D SSOT):**
+> - **Specialist Role:** Level 3D Code Commander Specialist (`code_modularity_specialist`)
+> - **5-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md)
+> - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
@@ -14,7 +12,7 @@
 
 ## 🏛️ 1. Executive Authority & 4-Level Command Hierarchy Integration
 
-This document establishes the authoritative system architecture, quantitative constraints, and operational governance for the **Level 3D: Code Modularity & Scalable Architecture Specialist** (`code_modularity_specialist`). Within the 4-Level Command Hierarchy, the Code Modularity Specialist operates as a co-equal advisory specialist alongside the Level 3A Skill Manager, Level 3B Slash Commander Specialist, and Level 3C Prompt Generation Specialist within the Mandatory Parallel Specialist Decision Gate.
+This document establishes the authoritative system architecture, quantitative constraints, and operational governance for the **Level 3D: Code Commander Specialist** (`code_modularity_specialist`). Within the 4-Level Command Hierarchy, the Code Commander operates as a co-equal advisory specialist alongside the Level 3A Skill Manager ([`skill_commander.md`](skill_commander.md)), Level 3B Slash Commander Specialist ([`slash_commander.md`](slash_commander.md)), and Level 3C Prompt Commander Specialist ([`prompt_commander.md`](prompt_commander.md)) within the Mandatory Parallel Specialist Decision Gate.
 
 ```mermaid
 flowchart TD
@@ -22,8 +20,8 @@ flowchart TD
     subgraph DecisionGate ["Parallel Specialist Decision Gate"]
         Manager -->|Simultaneous Brief| L3A["Level 3A: Skill Manager"]
         Manager -->|Simultaneous Brief| L3B["Level 3B: Slash Commander Specialist"]
-        Manager -->|Simultaneous Brief| L3C["Level 3C: Prompt Gen Specialist"]
-        Manager -->|Simultaneous Brief| L3D["Level 3D: Code Modularity Specialist"]
+        Manager -->|Simultaneous Brief| L3C["Level 3C: Prompt Commander"]
+        Manager -->|Simultaneous Brief| L3D["Level 3D: Code Commander"]
         L3A -->|Skill Allocation Report| Barrier{"Manager Verification Barrier"}
         L3B -->|Governance & Clarification Report| Barrier
         L3C -->|Prompt & Strategy Report| Barrier
@@ -123,7 +121,7 @@ src/features/<feature_name>/
 ## ⚡ 5. Proactive Autonomous Modularity Action & Notification Standard
 
 ### 5.1 Proactive Autonomous Momentum
-In accordance with Rule 7 (Autonomous Forward Momentum) and Rule 15, AI agents must take proactive architectural action when encountering files exceeding thresholds or designing complex multi-module systems. Agents autonomously choose and execute the optimal industry pattern without pausing to ask for permission.
+In accordance with Rule 7 (Autonomous Forward Momentum) and Rule 15 ([`git_commander.md`](git_commander.md)), AI agents must take proactive architectural action when encountering files exceeding thresholds or designing complex multi-module systems. Agents autonomously choose and execute the optimal industry pattern without pausing to ask for permission.
 
 ### 5.2 Mandatory User Notification Standard
 Immediately upon initiating a modular decomposition or directory restructuring, the agent must inform the user with a standardized, non-blocking notification:

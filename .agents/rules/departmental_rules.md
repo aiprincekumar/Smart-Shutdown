@@ -5,7 +5,7 @@
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
-> - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
+> - **5-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -20,7 +20,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 ## Dept 01: Product Requirements
 
 - **PRD & Stories:** Include Problem/KPIs, `In-Scope` vs `Out-of-Scope`, Functional (`FR-XX`), Non-Functional (`NFR`: `< 2.0s` load, `p95 < 200ms`, `10k` DAU, OWASP/RBAC), and `Given-When-Then` contracts. Stories follow `INVEST` + `MoSCoW` (`Must`/`Should`/`Could`/`Won't`).
-- **Rule 22 Ephemeral Prompts:** Per [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md), Level 3C (`prompt_generation_specialist`) sets `PROMPT_FILES_REQUIRED` (`YES`/`NO`); complex work generates `temp_prompt/<task>/` (`INDEX.md` + 7-col matrix, `SUMMARY.md`, `PRD.md`, `TRD.md`, `DESIGN.md`, self-contained `phase_XX_*.md`), pauses Level 4 subagents during generation, picks Strategy A (`1.0`), B (`0.8`), or C (`0.3-0.5`), syncs to `memory.md`/`changes_log/` post-QA, and prunes.
+- **Rule 22 Ephemeral Prompts:** Per [`prompt_commander.md`](prompt_commander.md), Level 3C (`prompt_generation_specialist`) sets `PROMPT_FILES_REQUIRED` (`YES`/`NO`); complex work generates `temp_prompt/<task>/` (`INDEX.md` + 7-col matrix, `SUMMARY.md`, `PRD.md`, `TRD.md`, `DESIGN.md`, self-contained `phase_XX_*.md`), pauses Level 4 subagents during generation, picks Strategy A (`1.0`), B (`0.8`), or C (`0.3-0.5`), syncs to `memory.md`/`changes_log/` post-QA, and prunes.
 - **Rule 24 & i18n:** Clarify ambiguities per [`slash_commander.md`](slash_commander.md) (Rule 24). Extract UI strings to translation keys (no hardcoded text); support Unicode, RTL, and locale date/number/currency formats.
 - **Gates & Handoff:** `Gate 1-A` (0 unresolved `TODO`s/assumptions); `Gate 1-B` (`>= 2` positive + `>= 1` negative `Given-When-Then` scenarios/story) -> **Dept 02**.
 
@@ -29,7 +29,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 ## Dept 02: Solution Architecture
 
 - **Modularity & Layers:** Enforce SRP, DDD bounded contexts/aggregates, ACLs, and 4 Clean layers (Presentation, Business/Domain, Data, Infrastructure). Modular Monolith default; microservices only when scaling, stack, or team autonomy justifies overhead.
-- **Rule 28 Thresholds:** Per [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md): file target `< 500 L` (`< 16 KB`), warning `500–700 L`, mandatory split `> 700 L` or `> 24 KB`; fn `<= 50 L`, nesting `<= 4`, complexity `<= 10`, params `<= 4`. Feature slices (`api/components/hooks/services/types/utils/index.ts` barrel) scale `+1,000 L`.
+- **Rule 28 Thresholds:** Per [`code_commander.md`](code_commander.md): file target `< 500 L` (`< 16 KB`), warning `500–700 L`, mandatory split `> 700 L` or `> 24 KB`; fn `<= 50 L`, nesting `<= 4`, complexity `<= 10`, params `<= 4`. Feature slices (`api/components/hooks/services/types/utils/index.ts` barrel) scale `+1,000 L`.
 - **ADRs & Resilience:** Author ADRs in `docs/adr/` (`Status`/`Context`/`Options`/`Decision`/`Consequences`) + quoted Mermaid diagrams. Design for `10x` traffic, offload heavy jobs (`RabbitMQ`/`Kafka`), and apply Circuit Breakers + exponential backoff.
 - **Gates & Handoff:** `Gate 2-A` (explicit DTOs/schemas); `Gate 2-B` (accepted ADR in `docs/adr/`) -> **Dept 03** & **Dept 04**.
 
@@ -100,7 +100,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 
 ## Dept 10: AppSec & InfoSec
 
-- **Secrets & Scanners:** Ban hardcoded credentials/keys/URIs in code, comments, tests, or history; use gitignored `.env`, `.env.example`, and KMS/Vault rotation. Run `gitleaks detect --redact` + `scripts/security/secret_scanner.py` (`task audit`) pre-commit/pre-push (findings block `exit 1`).
+- **Secrets & Scanners:** Ban hardcoded credentials/keys/URIs in code, comments, tests, or history; use gitignored `.env`, `.env.example`, and KMS/Vault rotation. Run `gitleaks detect --redact` (per [`git_commander.md`](git_commander.md)) + `scripts/security/secret_scanner.py` (`task audit`) pre-commit/pre-push (findings block `exit 1`).
 - **OWASP Top 10 & Headers:** Enforce IDOR checks (A01), `Argon2id`/`bcrypt >= 12` & `AES-256-GCM` (A02), parameterized SQL (A03), threat models/rate limits/fail-closed (A04), `helmet`/no prod stack traces (A05), MFA/`HttpOnly`/lockouts (A07), lockfiles & `npm audit` (A08). Set CSP (`default-src 'self'`), HSTS (`31536000`, `includeSubDomains`, `preload`), `frameguard: deny`, `noSniff`.
 - **Gates & Handoff:** `Gate 10-A` (`npm audit` 0 High/Crit prod CVEs); `Gate 10-B` (`gitleaks` 0 leaks) -> **Dept 11** & **Dept 12**.
 
@@ -117,8 +117,8 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 ## Dept 12: DevOps, Build & Release
 
 - **Local Gates & Automation:** Block release unless clean: `npm ci`, `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run build`, `npm test` (`task test`), `gitleaks detect --redact`, `npm run rules:check` (`task rules:check`). Standardize `Taskfile.yml` (`task test`/`sync`/`rules:check`/`audit`) and non-root multi-stage Dockerfiles.
-- **Rule 15/16 Git Engine:** SemVer `2.0.0`, Conventional Commits, author `Atul Verma` (`aiprincekumar` / `aiprincekumar010100@gmail.com`) via `github_operations_specialist`/`git_sync.ps1`: micro-commit every logical change + notice; check `git ls-remote --exit-code origin` (local-only stays offline); online `<= 2` files local, `>= 3` files autonomous push + `gitleaks` + 3-pt proof (`git log -1`, `git push`, `git status`).
-- **Rule 6 Changes Log:** Atomic micro-entries via `scripts/audit/changes_log_engine.py` across `summary/`, `master/`, `daily/`, `entries/`, `recent_10/` (UTF-8 BOM) + `git-cliff` (`0.02s`).
+- **Rules 15 & 16 Git Engine (SSOT):** Follow [`git_commander.md`](git_commander.md) for author identity (`Atul Verma` / `aiprincekumar`), SemVer `2.0.0`, Conventional Commits, autonomous micro-commits/push engine, pre-push `gitleaks`, `git-cliff` changelogs, and `Gate 12-B` 3-point proof.
+- **Rule 6 Changes Log:** Atomic micro-entries via `scripts/audit/changes_log_engine.py` across `summary/`, `master/`, `daily/`, `entries/`, `recent_10/` (UTF-8 BOM), paired with `git-cliff` (`0.02s`, [`git_commander.md`](git_commander.md)).
 - **Gates & Handoff:** `Gate 12-A` (build/test); `Gate 12-B` (`gitleaks`); `Gate 12-C` (`changes_log/`/`git-cliff`); `Gate 12-D` (`npm run rules:check`) -> **Dept 13** & **Dept 14**.
 
 ---

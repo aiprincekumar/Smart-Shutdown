@@ -3,9 +3,13 @@
 > **Universal System Architecture Reference:**
 > - **Master Rules Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Foundation Operating Rules:** [`foundation_core.md`](foundation_core.md)
-> - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md)
-> - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
+> - **Prompt Commander:** [`prompt_commander.md`](prompt_commander.md)
+> - **Code Commander:** [`code_commander.md`](code_commander.md)
 > - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
+> - **Skill Commander:** [`skill_commander.md`](skill_commander.md)
+> - **Git Commander:** [`git_commander.md`](git_commander.md)
+> - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
+> - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
@@ -24,8 +28,8 @@ flowchart TD
     subgraph ParallelSpecialistGate ["Mandatory Parallel Specialist Decision Gate"]
         Manager -->|Simultaneous Dispatch| SkillMgr["Level 3A: Skill Manager (Discovery & Allocation)"]
         Manager -->|Simultaneous Dispatch| SlashCmdr["Level 3B: Slash Commander Specialist (Slash Cmds, Decisions & Clarification)"]
-        Manager -->|Simultaneous Dispatch| PromptGen["Level 3C: Prompt Gen Specialist (Phased Architecture)"]
-        Manager -->|Simultaneous Dispatch| Modularity["Level 3D: Code Modularity Specialist (Architecture & Modularity)"]
+        Manager -->|Simultaneous Dispatch| PromptGen["Level 3C: Prompt Commander Specialist (Phased Architecture)"]
+        Manager -->|Simultaneous Dispatch| Modularity["Level 3D: Code Commander Specialist (Modularity & Architecture)"]
         SkillMgr -->|Skill Audit Report| GateBarrier{"Manager Gate Barrier (Wait for All)"}
         SlashCmdr -->|Governance & Clarification Report| GateBarrier
         PromptGen -->|Prompt & Strategy Report| GateBarrier
@@ -55,7 +59,7 @@ flowchart TD
   - **Zero-Code Prohibition:** Strictly prohibited from mutating application code, editing files, applying patches, or writing test suites directly.
   - **Mandatory Subagent Delegation:** For ANY code writing, file editing, refactoring, bug fixing, test execution, or verification, Level 2 **MUST DELEGATE** to dedicated Level 4 Execution Sub-Agents via `invoke_subagent`. Direct code mutation by Level 2 is a fatal constitutional breach.
 - **Absolute Anti-Bypass Hard Lock (Zero-Skip Level 3):**
-  - Constitutionally prohibited from skipping ANY Level 3 Specialist (Skill Manager, Slash Commander, Prompt Gen, Code Modularity).
+  - Constitutionally prohibited from skipping ANY Level 3 Specialist (Skill Manager, Slash Commander, Prompt Commander, Code Commander).
   - MUST simultaneously dispatch to all four specialists and wait for all reports before issuing an authorization token (`AUTH-MGR-*`).
 - **Operational Boundaries:**
   - Enforces the **Mandatory Parallel Specialist Decision Gate**: dispatches task simultaneously to Level 3 specialists and waits for all reports.
@@ -67,18 +71,18 @@ flowchart TD
 Level 3 specialists advise the Manager before any code or file mutation occurs. They do not execute project implementation tasks directly.
 
 #### A. Skill Manager (Skill Discovery, Verification & Allocation)
-- **Primary Scope:** Audits capabilities, discovers skills, enforces security verification, and allocates optimal skills using `skill-scout` and `find-skills`.
-- **Output:** Submits formal Skill Allocation Report to Manager.
+- **Primary Scope:** Governed by [`skill_commander.md`](skill_commander.md) (Tier-1 SSOT for Rules 3 & 4, Anti-Skip Pillar B). Audits capabilities, discovers skills exclusively via `skill-scout` and `find-skills`, binds mandatory `context7-mcp`, enforces SAST & Rule 4 duplicate checks, and allocates domain packs.
+- **Output:** Submits formal `Skill Allocation Report` to Manager (`02 SKILL_MANAGER_COMPLETED`).
 
 #### B. Slash Commander Specialist (User Clarification, Decision & Governance Manager)
 - **Primary Scope:** Governed by [`slash_commander.md`](slash_commander.md) (Rule 24 & Anti-Skip Pillar A).
 - **Output:** Submits Governance Report to Manager (user clarifications route Manager -> CEO only).
 
-#### C. Phase-wise Prompt Generation Specialist (Phased Architecture & Strategy Governance)
-- **Primary Scope:** Governed by [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md). Assesses prompt requirements (`PROMPT_FILES_REQUIRED` = `YES`/`NO`), architectures self-contained phase prompts in `temp_prompt/<task_name>/`, pauses execution subagents during generation, evaluates 3 implementation strategies (A: Autonomous, B: Single Consultation, C: Phase-by-Phase), and delivers Prompt & Strategy Report to Manager.
+#### C. Prompt Commander Specialist (Phased Architecture & Strategy Governance)
+- **Primary Scope:** Governed by [`prompt_commander.md`](prompt_commander.md) (`prompt_generation_specialist`, Rule 22). Assesses prompt requirements (`PROMPT_FILES_REQUIRED` = `YES`/`NO`), architects self-contained phase prompts in `temp_prompt/<task_name>/`, pauses execution subagents during generation, evaluates 3 implementation strategies (A: Autonomous, B: Single Consultation, C: Phase-by-Phase), and delivers Prompt & Strategy Report to Manager.
 
-#### D. Code Modularity & Scalable Architecture Specialist (Modularity & File Thresholds)
-- **Primary Scope:** Governed by [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md) and Universal Rule 28. Audits codebases against file length thresholds (target < 500 lines, warning 500–700 lines, mandatory hard split > 700 lines or > 24 KB), enforces function length <= 50 lines and nesting depth <= 4, evaluates architectural modularity (Clean Architecture, DDD, Feature-Sliced modularity), and designs scalable directory topologies for +1,000 future lines.
+#### D. Code Commander Specialist (Modularity & File Thresholds)
+- **Primary Scope:** Governed by [`code_commander.md`](code_commander.md) (`code_modularity_specialist`, Rule 28). Audits codebases against file length thresholds (target < 500 lines, warning 500–700 lines, mandatory hard split > 700 lines or > 24 KB), enforces function length <= 50 lines and nesting depth <= 4, evaluates architectural modularity (Clean Architecture, DDD, Feature-Sliced modularity), and designs scalable directory topologies for +1,000 future lines.
 - **Output:** Submits formal Modularity & Architecture Assessment Report to Manager before subagent execution.
 
 ### 2.4 Level 4: Execution Sub Agents (Actual Task Execution)
@@ -112,8 +116,8 @@ sequenceDiagram
     participant MGR as Level 2: Manager
     participant SKILL as Level 3A: Skill Manager
     participant SLASH as Level 3B: Slash Commander Specialist
-    participant PROMPT as Level 3C: Prompt Gen Specialist
-    participant MODULAR as Level 3D: Code Modularity Specialist
+    participant PROMPT as Level 3C: Prompt Commander Specialist
+    participant MODULAR as Level 3D: Code Commander Specialist
     participant SUB as Level 4: Sub Agents
 
     CEO->>MGR: Task Brief & Context
@@ -163,110 +167,21 @@ Deterministic state machine persisted in `.agents/state/decision_gate_state.json
 
 ---
 
-## 🗄️ 4. Central Skill Registry Architecture
+## 🗄️ 4. Central Skill Architecture & Blueprints SSOT
 
-Single Source of Truth (SSOT) for all capabilities within Antigravity:
-1. **Project-Local Skills (`<workspace>/.gemini/skills/`):** Highest priority; specialized project patterns.
-2. **User Global Skills (`config/skills/` and `agent-skills/`):** Medium priority; ecosystem workflows and standards.
-3. **Built-in System Skills (`builtin/skills/`):** Base fallback runtime capabilities.
-
-### 4.1 Central Skill Manifest Schema
-Skill index tracking schema:
-```json
-{"registryVersion": "1.0.0", "skills": {"skill-scout": {"name": "skill-scout", "version": "1.2.0", "scope": "global", "verified": true}}}
-```
+Skill governance, 3-tier registry, discovery, SAST, SemVer/rollback, Rule 4 duplicate checks, Rule 25 allocation, and roadmap (Rules 3–4, Pillar B) live exclusively in [`skill_commander.md`](skill_commander.md):
+- **Exclusive Discovery & Rule 4:** Discover/install **exclusively** via `skill-scout` & `find-skills` (no scrapers or recursive scans); audit both `config/skills/` and `config/plugins/*/skills/` pre-creation.
+- **Mandatory `context7-mcp`:** Foundational skill bound across **all** library/framework/SDK tasks for live docs/source lookup.
+- **Level 4 Injection Contract:** On `APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`), Manager injects exact `SKILL.md` paths (`"Mandatory Skill Activated: Read and follow instructions in <SKILL.md path> before execution."`) and logs in [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) Sec 0 & `changes_log/`.
+- **Blueprints:** Route SaaS via [`saas_skills_blueprint.md`](saas_skills_blueprint.md), Desktop via [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md), and general depts via [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md).
 
 ---
 
-## 🔎 5. Skill Discovery Architecture & Tool Integration
+## 📋 5. Mandatory Future Prompt Generation Standard
 
-### 5.1 Discovery Workflow Cascade
-When tasks require capabilities beyond base runtime tools, Skill Manager executes a 3-tier cascade:
-
-```mermaid
-flowchart TD
-    Req["Capability Requirement"] --> LocalAudit{"Installed in Registry?"}
-    LocalAudit -->|Yes| Allocate["Verify & Allocate Skill"]
-    LocalAudit -->|No| ToolSearch["Invoke skill-scout & find-skills"]
-    ToolSearch --> FoundInMarket{"Found in Local or Market?"}
-    FoundInMarket -->|Yes| InstallLocal["Install to Global / Workspace"]
-    FoundInMarket -->|No| GitHubFallback["GitHub Discovery Fallback"]
-    GitHubFallback --> AuditSecurity{"Security & SAST Verification"}
-    AuditSecurity -->|Passed| InstallExternal["Install & Register in Registry"]
-    AuditSecurity -->|Failed| Reject["Reject & Report Fallback"]
-    InstallLocal --> Allocate
-    InstallExternal --> Allocate
-```
-
-### 5.2 Deep `skill-scout` and `find-skills` Integration
-- Queries local registries, Agent Marketplace, and community hubs via `skill-scout`.
-- Correlates keywords, tags, and semantics against installed capabilities via `find-skills`.
-- Inspects `SKILL.md` frontmatter for token-efficient discovery before loading full body content.
-
----
-
-## 🔒 6. Skill Verification, Security & Governance
-
-1. **SAST Code Inspection:** Audit bundled scripts for remote execution and unpinned downloads.
-2. **Credential & Secret Scan:** Zero hardcoded tokens, API keys, or telemetry endpoints.
-3. **Least Privilege & Sandbox:** Request only necessary capabilities; operate within workspace bounds and Rule 0.
-
----
-
-## 📦 7. Versioning, Rollback & Lifecycle Governance
-
-### 7.1 Semantic Versioning & Immutability
-All custom and installed skills maintain Semantic Versioning (`MAJOR.MINOR.PATCH`) in `SKILL.md`. Breaking changes mandate a MAJOR version bump and Manager review.
-
-### 7.2 Rollback Policy
-When an installed skill causes regressions, Manager unloads the faulty skill, restores the stable version from backup, logs the incident in `project_feature_memory.md`, and alerts Level 1 CEO.
-
----
-
-## ⚙️ 8. Dynamic Skill Allocation & Subagent Compatibility
-
-### 8.1 Model Tier and Capability Matrix
-Skills are matched dynamically based on task complexity and model performance tiers (Rule 25):
-
-| Task Complexity | Target Model Tier | Skill Type Mapped | Allocation Directives |
-| :--- | :--- | :--- | :--- |
-| **Low / Routine** | `flash_lite` | Text formatting, changelogs, git sync | Lightweight, deterministic runner scripts |
-| **Medium / Feature** | `flash` | Framework engineering, TDD, UI styling | Domain skills (e.g. `react-patterns`, `shadcn-ui`) |
-| **High / Complex** | `pro` | Architecture, security SAST, deep debugging | Comprehensive analysis skills, full audit suites |
-
-### 8.2 Subagent Invocation Injection
-The Manager injects allocated skills directly into subagent dispatch prompts:
-`"Mandatory Skill Activated: Read and follow instructions in C:\Users\Atul Verma\.gemini\config\skills\<skill_name>\SKILL.md before execution."`
-
-### 8.3 Anti-Skip Skill Verification Invariant
-Level 4 Sub Agents cannot be invoked with unverified skills; Level 3A audit cannot be bypassed. Unverified execution triggers an immediate hold.
-
----
-
-## 📝 9. Skill Assignment Tracking & Duplicate Prevention
-
-### 9.1 Mandatory Audit Logging
-Allocated skills are recorded in Section 0 of [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) and project `changes_log/`, logging skill name, version, source, and invoking role.
-
-### 9.2 Zero-Duplicate Creation Guard
-Skill Manager verifies global and local directories before creating any skill. If an equivalent capability exists, creation is rejected and existing skill is allocated.
-
----
-
-## 🔮 10. Future Skill Architecture Recommendations
-
-1. **Semantic Vector Indexing:** SQLite-vector embeddings for fast intent matching.
-2. **Automated Eval Harnesses:** Synthetic eval suites executing test prompts against newly installed skills.
-3. **Autonomous Garbage Collection:** 30-day LRU skill pruner to archive unused experimental skills.
-4. **Agent Compatibility Contracts:** JSON schema contracts for subagent tool inputs/outputs.
-
----
-
-## 📋 11. Mandatory Future Prompt Generation Standard
-
-Whenever generating prompts or phase execution decks, agents must strictly uphold:
-1. **4-Level Hierarchy & Anti-Bypass Invariants:** Level 1 CEO (Zero-Code) -> Level 2 Manager (Zero-Code) -> Level 3 Specialists (Mandatory Zero-Skip Gate across all 4 specialists) -> Level 4 Sub Agents (Exclusive Code Execution), with Sub Manager monitor.
-2. **Parallel Specialist Decision Gate:** Simultaneous dispatch to all 4 specialists, manager barrier wait, and subagent lockout until certified. Bypassing any specialist is strictly prohibited.
-3. **Level 4 Exclusive Execution & Independent QA:** Exclusive codebase modification by Level 4 Subagents; mandatory independent QA signoff with exit code 0.
-4. **Rule 15 GitHub Push Intelligence:** Autonomous local commits; autonomous push logic for online repos (minor <= 2 files local, significant >= 3 files push) with pre-push secret scans.
-5. **Architectural Separation:** Adherence to `memory.md` (State), [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md) (Prompts), [`slash_commander.md`](slash_commander.md) (Slash Commands & /grill-me), and `architecture_recommendation.md` (Topology).
+All generated prompts and phase decks must uphold:
+1. **4-Level Hierarchy:** L1 CEO (Zero-Code) -> L2 Manager (Zero-Code) -> L3 Specialists (Zero-Skip Gate across all 4) -> L4 Sub Agents (Exclusive Code Execution) + Sub Manager monitor.
+2. **Parallel Decision Gate:** Simultaneous 4-specialist dispatch, barrier wait, and L4 lockout until certified.
+3. **Exclusive L4 Execution & QA:** Code edits by L4 only; independent L4 QA signoff (`exit 0`).
+4. **Rule 15 & 16 Git Engine:** Governed by Tier-1 SSOT [`git_commander.md`](git_commander.md) (autonomous local commits, `git ls-remote` upstream pre-check, online push thresholds, `gitleaks` & 3-pt proof).
+5. **Architectural Separation:** `memory.md` (State), [`prompt_commander.md`](prompt_commander.md) (Prompts), [`code_commander.md`](code_commander.md) (Modularity), [`slash_commander.md`](slash_commander.md) (Slash Cmds), [`skill_commander.md`](skill_commander.md) (Skills/Blueprints), [`git_commander.md`](git_commander.md) (VCS/Git), `architecture_recommendation.md` (Topology).

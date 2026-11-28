@@ -1,94 +1,14 @@
 ﻿# -*- coding: utf-8 -*-
 """core.thermal_sensors: Non-blocking TTL-cached 5-component thermal sensor probe."""
 
-import math, time
+import time, psutil
 from typing import Any, Dict, Optional, Tuple
-import psutil
+from core.windows_thermal_fallback import can_init_pylhm_computer, parse_temp_c, read_windows_thermal_fallback, refresh_lhm_computer, sanitize_pylhm_atexit, wmi_com_scope
 
-THERMAL_KEYS: Tuple[str, ...] = ("cpu_temp_c", "gpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c")
-_LHM_ATTRS: Tuple[Tuple[str, str], ...] = (("cpu_temp_c", "cpu"), ("gpu_temp_c", "gpu"), ("disk_temp_c", "storage"), ("battery_temp_c", "battery"), ("mobo_temp_c", "motherboard"))
-_WMI_RULES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
-    ("gpu_temp_c", ("/gpu", "gpu", "nvidia", "radeon", "geforce")),
-    ("disk_temp_c", ("/nvme", "/hdd", "/ssd", "/ata", "nvme", "ssd", "hdd", "disk", "drive", "storage")),
-    ("battery_temp_c", ("/battery", "battery", "bat0", "bat1")), ("cpu_temp_c", ("intelcpu", "amdcpu", "/cpu")),
-    ("mobo_temp_c", ("/lpc", "/mainboard", "/motherboard", "motherboard", "mainboard", "superio", "mobo", "chipset", "pch", "vrm", "system")),
-    ("cpu_temp_c", ("cpu", "package", "core", "tctl", "tdie")),
+from core.thermal_tier_readers import (
+    THERMAL_KEYS, _LHM_ATTRS, _PSUTIL_RULES, _WMI_RULES,
+    _empty_thermals, _extract_lhm_temp, _match_sensor_key, _read_wmi_ohm, _safe_attr, _set_max, read_wmi_acpi,
 )
-_PSUTIL_RULES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
-    ("cpu_temp_c", ("coretemp", "k10temp", "zenpower", "cpu_thermal", "cpu")), ("disk_temp_c", ("nvme", "drivetemp")),
-    ("gpu_temp_c", ("amdgpu", "nouveau", "nvidia", "radeon")), ("battery_temp_c", ("bat",)),
-    ("mobo_temp_c", ("acpitz", "asus", "dell_smm", "it87", "nct", "thinkpad")),
-)
-
-def _empty_thermals() -> Dict[str, Optional[float]]:
-    """Return a clean thermal snapshot dict with all 5 keys set to None."""
-    return {key: None for key in THERMAL_KEYS}
-
-def _parse_finite(raw: Any) -> Optional[float]:
-    """Convert raw numeric value to a finite float, rejecting bool and invalid inputs."""
-    if raw is None or isinstance(raw, bool):
-        return None
-    try:
-        val = float(raw)
-        return val if math.isfinite(val) else None
-    except (TypeError, ValueError):
-        return None
-
-def parse_temp_c(raw: Any) -> Optional[float]:
-    """Parse plausible Celsius reading, rejecting bool, non-finite, or out-of-range values."""
-    val = _parse_finite(raw)
-    return round(val, 1) if val is not None and -30.0 < val <= 150.0 else None
-
-def _match_sensor_key(text: str, rules: Tuple[Tuple[str, Tuple[str, ...]], ...]) -> Optional[str]:
-    """Classify sensor metadata against ordered keyword matching rules."""
-    low = text.strip().lower()
-    return next((key for key, tokens in rules if any(tok in low for tok in tokens)), None)
-
-def _safe_attr(obj: Any, attr: str) -> Any:
-    """Safely read an attribute or property from an external hardware object."""
-    try:
-        return getattr(obj, attr, None)
-    except Exception:
-        return None
-
-def _set_max(out: Dict[str, Optional[float]], key: Optional[str], val: Optional[float]) -> None:
-    """Record the highest non-None temperature reading for key."""
-    if key is not None and val is not None:
-        out[key] = val if out[key] is None else max(out[key], val)
-
-def _extract_lhm_temp(hw_map: Any) -> Optional[float]:
-    """Extract highest plausible Temperature reading from a PyLHM hardware dict."""
-    vals = []
-    for sensors in (hw_map.values() if isinstance(hw_map, dict) else ()):
-        tmap = (sensors.get("Temperature") or next((v for k, v in sensors.items() if str(k).lower() == "temperature"), None)) if isinstance(sensors, dict) else None
-        if isinstance(tmap, dict):
-            vals.extend(v for v in (parse_temp_c(r) for r in tmap.values()) if v is not None)
-    return max(vals) if vals else None
-
-def _read_wmi_ohm(wmi_mod: Any, out: Dict[str, Optional[float]]) -> None:
-    """Query LibreHardwareMonitor or OpenHardwareMonitor WMI Temperature sensors."""
-    for ns in ("root\\LibreHardwareMonitor", "root\\OpenHardwareMonitor"):
-        try:
-            sensors = wmi_mod.WMI(namespace=ns).Sensor(SensorType="Temperature")
-        except Exception:
-            continue
-        for s in (sensors or ()):
-            meta = f"{_safe_attr(s, 'Identifier') or ''} {_safe_attr(s, 'Parent') or ''} {_safe_attr(s, 'Name') or ''}"
-            _set_max(out, _match_sensor_key(meta, _WMI_RULES), parse_temp_c(_safe_attr(s, "Value")))
-        if any(out[k] is not None for k in THERMAL_KEYS):
-            return
-
-def _read_wmi_acpi(wmi_mod: Any, out: Dict[str, Optional[float]]) -> None:
-    """Fallback to Windows MSAcpi_ThermalZoneTemperature when CPU temp is absent."""
-    try:
-        zones = wmi_mod.WMI(namespace="root\\WMI").MSAcpi_ThermalZoneTemperature()
-    except Exception:
-        return
-    for zone in (zones or ()):
-        raw = _parse_finite(_safe_attr(zone, "CurrentTemperature"))
-        c = (raw / 10.0) - 273.15 if raw is not None else None
-        if c is not None and 0.0 < c < 130.0:
-            _set_max(out, "cpu_temp_c", round(c, 1))
 
 class ThermalProbe:
     """TTL-cached non-blocking multi-component hardware temperature probe."""
@@ -97,31 +17,50 @@ class ThermalProbe:
         self._cache_ttl_sec, self._negative_ttl_sec = float(cache_ttl_sec), float(negative_ttl_sec)
         self._cached, self._next_probe_ts = _empty_thermals(), None
         self._lhm_unavailable, self._wmi_unavailable, self._lhm_computer = False, False, None
+        self._tier_cooldowns: Dict[str, float] = {}
+
+    def _run_subtier(self, tier: str, now: float, fn: Any) -> bool:
+        """Run a sub-tier outside cooldown and latch cooldown when it returns falsy."""
+        if now < self._tier_cooldowns.get(tier, 0.0): return False
+        if fn(): return True
+        self._tier_cooldowns[tier] = now + self._negative_ttl_sec
+        return False
+
+    def _init_lhm_computer(self, now: float) -> Any:
+        """Import and initialize PyLibreHardwareMonitor.Computer lazily with non-admin & atexit guards."""
+        if self._lhm_computer is not None:
+            return self._lhm_computer
+        try: from PyLibreHardwareMonitor import Computer  # type: ignore
+        except (ImportError, AttributeError):
+            self._lhm_unavailable = True
+            return None
+        if not can_init_pylhm_computer(Computer):
+            self._tier_cooldowns["lhm"] = now + self._negative_ttl_sec
+            return None
+        try: comp = Computer(IsCpuEnabled=True, IsGpuEnabled=True, IsMotherboardEnabled=True, IsControllerEnabled=True, IsStorageEnabled=True)
+        except Exception: comp = None
+        sanitize_pylhm_atexit(comp)
+        if comp is None or not getattr(comp, "load_sucess", getattr(comp, "load_success", True)):
+            self._tier_cooldowns["lhm"] = now + self._negative_ttl_sec
+            return None
+        self._lhm_computer = comp
+        return comp
 
     def _query_pylhm(self) -> Optional[Dict[str, Optional[float]]]:
         """Try reading component temperatures via optional PyLibreHardwareMonitor."""
-        if self._lhm_unavailable:
+        now = time.monotonic()
+        if self._lhm_unavailable or now < self._tier_cooldowns.get("lhm", 0.0): return None
+        comp = self._init_lhm_computer(now)
+        if comp is None:
             return None
-        if self._lhm_computer is None:
-            try:
-                from PyLibreHardwareMonitor import Computer  # type: ignore
-            except (ImportError, AttributeError):
-                self._lhm_unavailable = True
-                return None
-            try:
-                comp = Computer(IsCpuEnabled=True, IsGpuEnabled=True, IsMotherboardEnabled=True, IsControllerEnabled=True, IsStorageEnabled=True)
-            except Exception:
-                return None
-            if not getattr(comp, "load_sucess", getattr(comp, "load_success", True)):
-                return None
-            self._lhm_computer = comp
-        out = {key: _extract_lhm_temp(_safe_attr(self._lhm_computer, attr)) for key, attr in _LHM_ATTRS}
-        if out["mobo_temp_c"] is None:
-            out["mobo_temp_c"] = _extract_lhm_temp(_safe_attr(self._lhm_computer, "controller"))
+        refresh_lhm_computer(comp)
+        out = {key: _extract_lhm_temp(_safe_attr(comp, attr), exclude_igpu=(key == "gpu_temp_c")) for key, attr in _LHM_ATTRS}
+        if out["mobo_temp_c"] is None: out["mobo_temp_c"] = _extract_lhm_temp(_safe_attr(comp, "controller"))
+        if not any(out[k] is not None for k in THERMAL_KEYS): self._tier_cooldowns["lhm"] = now + self._negative_ttl_sec
         return out
 
     def _query_wmi(self) -> Optional[Dict[str, Optional[float]]]:
-        """Try reading thermal sensors via optional WMI Libre/OpenHardwareMonitor or ACPI."""
+        """Try WMI OHM/ACPI inside COM scope and non-admin Windows PDH fallback."""
         if self._wmi_unavailable:
             return None
         try:
@@ -129,10 +68,13 @@ class ThermalProbe:
         except (ImportError, AttributeError):
             self._wmi_unavailable = True
             return None
-        out = _empty_thermals()
-        _read_wmi_ohm(wmi, out)
+        now, out = time.monotonic(), _empty_thermals()
+        with wmi_com_scope():
+            self._run_subtier("ohm", now, lambda: _read_wmi_ohm(wmi, out))
+            if out["cpu_temp_c"] is None:
+                self._run_subtier("acpi", now, lambda: read_wmi_acpi(wmi, out))
         if out["cpu_temp_c"] is None:
-            _read_wmi_acpi(wmi, out)
+            self._run_subtier("pdh", now, lambda: read_windows_thermal_fallback(out))
         return out
 
     def _query_psutil(self) -> Optional[Dict[str, Optional[float]]]:

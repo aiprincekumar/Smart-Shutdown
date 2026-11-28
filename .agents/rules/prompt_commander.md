@@ -1,19 +1,18 @@
-﻿# Phase-wise Prompt Generation Architecture
+﻿# Prompt Commander Architecture & Level 3C Governance
 
-> **Authoritative Specification & Governance:**
-> - **Specialist Role:** Level 3C Phase-wise Prompt Generation Specialist (`prompt_generation_specialist`)
-> - **System Architecture:** [`architecture_recommendation.md`](architecture_recommendation.md)
-> - **Foundation Operating Rules:** [`foundation_core.md`](foundation_core.md)
-> - **Master Rules Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
-> - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
+> **Authoritative Specification & Governance (Universal Rule 22, Level 3C SSOT):**
+> - **Specialist Role:** Level 3C Prompt Commander Specialist (`prompt_generation_specialist`)
+> - **5-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Code Commander** [`code_commander.md`](code_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md)
+> - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
+> - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
 ---
 
 ## 🏛️ 1. Executive Authority & Specialist Role
 
-This document establishes the authoritative system architecture and governance protocol for the **Level 3C: Phase-wise Prompt Generation Specialist** (`prompt_generation_specialist`). In accordance with the 4-Level Command Hierarchy, the Prompt Generation Specialist operates as a co-equal specialized advisory agent alongside the Level 3A Skill Manager, Level 3B Slash Commander Specialist, and Level 3D Code Modularity Specialist within the Mandatory Parallel Specialist Decision Gate.
+This document establishes the authoritative system architecture and governance protocol for the **Level 3C: Prompt Commander Specialist** (`prompt_generation_specialist`). In accordance with the 4-Level Command Hierarchy, the Prompt Commander operates as a co-equal specialized advisory agent alongside the Level 3A Skill Manager ([`skill_commander.md`](skill_commander.md)), Level 3B Slash Commander Specialist ([`slash_commander.md`](slash_commander.md)), and Level 3D Code Commander Specialist ([`code_commander.md`](code_commander.md)) within the Mandatory Parallel Specialist Decision Gate.
 
 ```mermaid
 flowchart TD
@@ -21,8 +20,8 @@ flowchart TD
     subgraph DecisionGate ["Parallel Specialist Decision Gate"]
         Manager -->|Simultaneous Brief| L3A["Level 3A: Skill Manager"]
         Manager -->|Simultaneous Brief| L3B["Level 3B: Slash Commander Specialist"]
-        Manager -->|Simultaneous Brief| L3C["Level 3C: Prompt Gen Specialist"]
-        Manager -->|Simultaneous Brief| L3D["Level 3D: Code Modularity Specialist"]
+        Manager -->|Simultaneous Brief| L3C["Level 3C: Prompt Commander"]
+        Manager -->|Simultaneous Brief| L3D["Level 3D: Code Commander"]
         L3A -->|Skill Allocation Report| Barrier{"Manager Verification Barrier"}
         L3B -->|Governance & Clarification Report| Barrier
         L3C -->|Prompt & Strategy Report| Barrier
@@ -214,7 +213,7 @@ The background **Sub Manager** continuously inspects the active process table an
 Upon successful completion of all phases and independent QA Grade A+ certification:
 1. Architectural decisions, schema changes, and defect resolutions are crystallized into [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) and `project_feature_memory.md`.
 2. All modifications are logged to the 5-tier changes log per Rule 6.
-3. Commits are recorded locally per Rule 15.
+3. Commits and upstream pushes are executed per Rule 15 ([`git_commander.md`](git_commander.md)).
 
 ### 8.2 Safe Pruning of Ephemeral Workspaces
 Once all permanent records are anchored, the temporary workspace `temp_prompt/<task_name>/` is safely pruned to maintain a clean repository root and eliminate workspace clutter.

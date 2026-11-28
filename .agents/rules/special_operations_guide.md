@@ -5,6 +5,7 @@
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
+> - **5-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -33,11 +34,7 @@ Every engineering change across the ecosystem is recorded in a standardized 5-ti
 4. **`entries/YYYY-MM-DD/change_<ID>_<Timestamp>.md`:** Granular forensic change entries.
 5. **`recent_10/`:** Rolling 10 most recent change records for fast agent inspection.
 
-- **Token-Free Changelog Automation (`git-cliff`):**
-  Integrate `git-cliff` for instantaneous (0.02s) token-free Conventional Commit changelog generation:
-  ```bash
-  git-cliff --output CHANGELOG.md
-  ```
+- **Token-Free Changelog Pairing (`git-cliff`):** Conventional Commit changelog generation (`git-cliff`) is governed by [`git_commander.md`](git_commander.md) (Section 5.4) alongside Rule 6 operational audit trails.
 - **Changes Log Engine:** Governed by `scripts/audit/changes_log_engine.py` for automated change recording, diff capture, and audit validation.
 
 ---
@@ -50,15 +47,11 @@ Every engineering change across the ecosystem is recorded in a standardized 5-ti
 
 ---
 
-## 🔒 4. Secret Scanning & Credential Governance (Rule 10 & 12)
+## 🔒 4. Secret Scanning & Credential Governance (Rules 10 & 12)
 
-- **Mandatory Pre-Commit & Pre-Push Audits:**
-  No commit or remote push is permitted without passing `gitleaks` secret detection:
-  ```bash
-  gitleaks detect --redact
-  ```
+- **Git Pre-Commit & Pre-Push Gate:** Repository commit/push `gitleaks` enforcement (`0` leaks tolerated) is governed by Tier-1 SSOT [`git_commander.md`](git_commander.md) (Section 4).
 - **Target Patterns:** GitHub tokens (`ghp_*`, `github_pat_*`), AWS access keys (`AKIA*`), private keys (`BEGIN PRIVATE KEY`), and provider API keys (`sk-*`, `AIzaSy*`).
-- **Standalone Detector:** `scripts/security/secret_scanner.py` provides regex classification and false-positive suppression.
+- **Standalone Detector:** `scripts/security/secret_scanner.py` provides regex classification, non-Git SAST hygiene, and false-positive suppression across workspaces.
 
 ---
 
@@ -86,7 +79,7 @@ Maintain active diagnostic records inside `project_feature_memory.md` and synchr
 
 - **Changes Log Automation:** `scripts/audit/changes_log_engine.py` (Rule 6 & Dept 12)
 - **Antigravity Backup Automation:** `scripts/backup/backup_manager.ps1` (Rule 5 & Dept 13)
-- **Pre-Commit Secret Scanner:** `scripts/security/secret_scanner.py` (Rule 10, 12, 15 & Dept 10)
+- **Pre-Commit Secret Scanner:** `scripts/security/secret_scanner.py` (Rule 10, 12, 15 [`git_commander.md`](git_commander.md) & Dept 10)
 - **Rules Health Sentinel:** `scripts/check-rules-health.js` (Rule 27)
 - **Decision Gate Validator:** `scripts/test_decision_gate.mjs` (Rule 1 & Architecture)
 

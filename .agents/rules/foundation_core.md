@@ -3,9 +3,13 @@
 > **Universal Constitutional Foundation:**
 > - **Master Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **System Architecture:** [`architecture_recommendation.md`](architecture_recommendation.md)
-> - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md)
-> - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
+> - **Prompt Commander:** [`prompt_commander.md`](prompt_commander.md)
+> - **Code Commander:** [`code_commander.md`](code_commander.md)
 > - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
+> - **Skill Commander:** [`skill_commander.md`](skill_commander.md)
+> - **Git Commander:** [`git_commander.md`](git_commander.md)
+> - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
+> - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
@@ -45,7 +49,7 @@
   ```
 
 ### 1.3 Absolute Anti-Bypass Hard Lock for Level 3 Specialists & Level 4 Execution Subagents
-- **Level 3 Specialist Decision Gate Hard Lock (Zero-Skip Level 3 across 3A, 3B, 3C, 3D):** Manager is constitutionally prohibited from skipping ANY Level 3 Specialist. Manager MUST simultaneously dispatch briefs to: Level 3A Skill Manager, Level 3B Slash Commander Specialist, Level 3C Prompt Generation Specialist, and Level 3D Code Modularity Specialist. Manager MUST WAIT for all four validated reports before issuing an authorization token (`AUTH-MGR-*`). Level 4 Subagents remain locked in PAUSED. Premature execution or bypass triggers an immediate `BLOCKED` state.
+- **Level 3 Specialist Decision Gate Hard Lock (Zero-Skip Level 3 across 3A, 3B, 3C, 3D):** Manager is constitutionally prohibited from skipping ANY Level 3 Specialist. Manager MUST simultaneously dispatch briefs to: Level 3A Skill Manager, Level 3B Slash Commander Specialist, Level 3C Prompt Commander Specialist, and Level 3D Code Commander Specialist. Manager MUST WAIT for all four validated reports before issuing an authorization token (`AUTH-MGR-*`). Level 4 Subagents remain locked in PAUSED. Premature execution or bypass triggers an immediate `BLOCKED` state.
 - **Level 4 Subagents Exclusive Execution Authority (Zero-Code for Level 1 CEO & Level 2 Manager):** Direct file edits or code authoring by Level 1 CEO or Level 2 Manager is a fatal constitutional violation. Sole execution authority belongs to dedicated Level 4 Execution Subagents operating under allocated dynamic skills and departmental rules.
 - **Level 4 Independent QA Verification Hard Lock:** Under no circumstances may any task be marked `COMPLETED` without an independent Level 4 QA Verification Subagent executing test suites and verifying exit code 0 with raw terminal proof. Grade A+ signoff requires explicit test passage and zero unhandled errors.
 
@@ -53,12 +57,12 @@
 Codified in [`architecture_recommendation.md`](architecture_recommendation.md):
 1. **Level 1 (CEO):** Direct user interface only. Strategy and delegation to Manager. Never writes code or assigns tasks to Level 4 Sub Agents.
 2. **Level 2 (Manager):** Tactical commander enforcing Zero-Code Hard Lock. Enforces Decision Gate, allocates dynamic skills, and dispatches Level 4 Sub Agents.
-3. **Level 3 (Specialists):** Advisory specialists (`Skill Manager`, `Slash Commander`, `Prompt Gen`, `Code Modularity`) evaluating capabilities, clarifications, phased prompts, and modularity thresholds. Report exclusively to Manager; never execute code.
+3. **Level 3 (Specialists):** Advisory specialists (`Skill Manager` per [`skill_commander.md`](skill_commander.md), `Slash Commander` per [`slash_commander.md`](slash_commander.md), `Prompt Commander` per [`prompt_commander.md`](prompt_commander.md), `Code Commander` per [`code_commander.md`](code_commander.md)) evaluating capabilities, clarifications, phased prompts, and modularity thresholds. Report exclusively to Manager; never execute code.
 4. **Level 4 (Execution Sub Agents):** Exclusive codebase mutation authority under allocated dynamic skills. Dispatched ONLY after Manager issues authorization token.
 5. **Sub Manager (Monitor):** Passive monitor detecting zombie processes, stalled tasks, and port lockups via `manage_task`.
 
 ### 1.5 Mandatory Parallel Specialist Decision Gate
-When CEO delegates a task, Manager simultaneously dispatches briefs to Skill Manager, Slash Commander, Prompt Gen, and Code Modularity specialists. All Level 4 Sub Agents remain strictly **PAUSED / UNASSIGNED** until all four reports are evaluated and certified.
+When CEO delegates a task, Manager simultaneously dispatches briefs to Skill Manager ([`skill_commander.md`](skill_commander.md)), Slash Commander ([`slash_commander.md`](slash_commander.md)), Prompt Commander ([`prompt_commander.md`](prompt_commander.md)), and Code Commander ([`code_commander.md`](code_commander.md)) specialists. All Level 4 Sub Agents remain strictly **PAUSED / UNASSIGNED** until all four reports are evaluated and certified.
 - **Enforceable 10-State Lifecycle:** Governed by state machine in `.agents/state/decision_gate_state.json` and verified via `npm run test:decision-gate`.
 - **Authorization Barrier:** Sub Agents MUST verify state is `APPROVED_FOR_EXECUTION` with an active Manager token (`AUTH-MGR-*`) before touching code.
 
@@ -71,8 +75,8 @@ An independent Level 4 QA Subagent must certify test suite passage (exit code 0)
 
 ### 1.8 The 4 Anti-Skip Ironclad Pillars (Zero-Assumption & Zero-Skip Framework)
 1. **Anti-Skip Pillar A: Mandatory Slash Commander Specialist Gate (Rule 24 & Zero-Assumption Protocol):** Governed exclusively by [`slash_commander.md`](slash_commander.md) (Rule 24). Skipping Level 3B is strictly forbidden.
-2. **Anti-Skip Pillar B: Mandatory Skill Manager Audit Gate (Zero-Blind-Coding Protocol):** Audit capabilities against existing local/marketplace/external skills (`skill-scout`, `find-skills`) before coding. Skipping Skill Manager is strictly forbidden.
-3. **Anti-Skip Pillar C: Mandatory Phased Architecture Gate (Zero-Unphased-Monolith Protocol):** Complex multi-module tasks mandate phased prompt architecture in `temp_prompt/<task_name>/` per Rule 22. Skipping Prompt Generation Specialist is strictly forbidden.
+2. **Anti-Skip Pillar B: Mandatory Skill Manager Audit Gate (Zero-Blind-Coding Protocol):** Governed by [`skill_commander.md`](skill_commander.md) (Rules 3 & 4); discover skills exclusively via `skill-scout` and `find-skills`, bind mandatory `context7-mcp` for library/SDK tasks, and enforce SAST + duplicate audits before coding. Skipping Skill Manager is strictly forbidden.
+3. **Anti-Skip Pillar C: Mandatory Phased Architecture Gate (Zero-Unphased-Monolith Protocol):** Complex multi-module tasks mandate phased prompt architecture in `temp_prompt/<task_name>/` per Rule 22 ([`prompt_commander.md`](prompt_commander.md)). Skipping Level 3C Prompt Commander Specialist is strictly forbidden.
 4. **Anti-Skip Pillar D: Mandatory Independent QA Verification Gate (Zero-Unverified-Completion Protocol):** Never declare task completion without passing project test suites with exit code 0 and raw terminal proof via an independent Level 4 QA Subagent. Skipping QA verification is strictly forbidden.
 - **Absolute Anti-Bypass Enforcement:** Any attempt by Level 1 or Level 2 to bypass Level 3 Specialists, skip the Decision Gate barrier, or directly edit codebase files without dispatching Level 4 Subagents triggers an immediate `BLOCKED` state.
 
@@ -85,7 +89,7 @@ Universal Rules represent the supreme constitution of the entire Antigravity eco
 1. **Supreme CEO Model & Mandatory Delegation:** CEO and Manager never write code; Level 2 coordinates; Level 3 Specialists cannot be skipped; Level 4 executes; independent QA signoff.
 2. **The 4 Anti-Skip Ironclad Pillars:** Pillar A (Slash Commander), Pillar B (Skill Audit), Pillar C (Phased Architecture), and Pillar D (Independent QA).
 3. **Zero-Scan Bootstrap & memory.md Anchoring (Rule 0 & 21):** Ban on blind recursive scans (`dir /s`, `find`); continuous memory sync; `repomix` for context bundling.
-4. **Developer Identity & Autonomous Git Engine (Rule 15 & 16):** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`). Autonomous micro-commits. Autonomous push: `<= 2` files stay local; `>= 3` files push online with pre-push `gitleaks` audit.
+4. **Developer Identity & Autonomous Git Engine (Rules 15 & 16):** Governed exclusively by Tier-1 SSOT [`git_commander.md`](git_commander.md) (Atul Verma / `aiprincekumar`, micro-commits, upstream pre-check, push thresholds & pre-push `gitleaks`).
 5. **Application Security & Credentials (Rule 10 & 20):** Zero hardcoded secrets, mandatory SAST scanning, `gitleaks` blocker.
 6. **Rules Health Sentinel (Rule 27):** Verification gatekeeper via `npm run rules:check`.
 7. **Deterministic Script Automation:** Standardized 1-word task runners (`task test`, `task sync`, `task rules:check`).
@@ -105,24 +109,15 @@ Project rules govern local tech stack (React vs Vue), design system (`DESIGN.md`
 
 ## 👤 4. Developer Identity & Global Git Profile (Rule 16)
 
-- **Primary Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar)).
-- **Mandatory Commit & Author Configuration:**
-  ```bash
-  git config --global user.name "Atul Verma"
-  git config --global user.email "aiprincekumar010100@gmail.com"
-  ```
+Universal Rule 16 developer identity (`Atul Verma` / `aiprincekumar` / `aiprincekumar010100@gmail.com`) and mandatory global Git/Windows NTFS profile settings are governed exclusively by [`git_commander.md`](git_commander.md).
+Refer to [`git_commander.md`](git_commander.md) (Section 2) for exact author configuration and transfer resilience flags.
 
 ---
 
-## 🚀 5. Autonomous Local Micro-Commit Cadence & Autonomous Remote Push Decision Engine (Rule 15)
+## 🚀 5. Autonomous Micro-Commit Cadence & Push Engine (Rule 15)
 
-- **Canonical Rules Repository (`antigravity-universal-rules`):** The global constitutional rule architecture is codified in the private canonical repository `antigravity-universal-rules` (`https://github.com/aiprincekumar/antigravity-universal-rules.git` hosted in `C:\Users\Atul Verma\.gemini\config\rules\`). All constitutional modifications are committed locally and pushed upstream to `antigravity-universal-rules` under Autonomous Push Intelligence.
-- **Autonomous Local Micro-Commit Cadence:** On every single logical change, autonomously execute a local `git commit` immediately without prompting the user, notifying: "Haan, local me commit ho chuka hai [hash/message]".
-- **Online Upstream Pre-Check:** Verify repository online existence (`git ls-remote --exit-code origin`). If local-only or never pushed online: strictly keep changes offline local, zero remote push.
-- **Autonomous Push Intelligence (Zero User Interruption):**
-  - Minor / Incremental Changes (`<= 2` files, bug fixes, config tweaks): strictly keep offline local commit.
-  - Significant / Architectural Changes (`>= 3` files, new features, rule updates, refactors): autonomously push to GitHub online.
-- **Pre-Push Safety Gate:** Mandatory `gitleaks detect --redact` secret audit (zero leaks tolerated), clean working tree verification, and 3-point terminal proof (commit hash, remote push response, clean `git status`).
+Universal Rule 15, the canonical `antigravity-universal-rules` sync contract, local micro-commit cadence, `git ls-remote` upstream pre-check, autonomous push thresholds, pre-push `gitleaks` safety gate, and 3-point terminal proof are governed exclusively by [`git_commander.md`](git_commander.md).
+Refer to [`git_commander.md`](git_commander.md) (Sections 1, 3–5) for the complete decision workflow, `GIT_INDEX_FILE` isolation, and `git-cliff` integration.
 
 ---
 
@@ -159,14 +154,14 @@ Whenever a server restart, connection interruption, or session reload occurs, ad
 
 ---
 
-## 📐 9. Code Modularity, File Length Thresholds & Scalable Architecture Standard (Rule 28)
+## 📐 9. Code Commander, File Length Thresholds & Scalable Architecture Standard (Rule 28)
 
-Universal Rule 28 establishes non-negotiable quantitative boundaries and scalable architectural standards codified in [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md):
+Universal Rule 28 establishes non-negotiable quantitative boundaries and scalable architectural standards codified in Code Commander ([`code_commander.md`](code_commander.md)):
 
 - **Quantitative Boundaries:** File target `< 500 lines` (`< 16 KB`), warning `500–700 lines` (`16–24 KB`), mandatory hard split `> 700 lines` OR `> 24 KB`. Function length `≤ 50 lines`, nesting depth `≤ 4`, complexity `≤ 10`, parameters `≤ 4`.
 - **Architectural Standards:** Enforce Clean Architecture (Presentation, Application, Domain, Infrastructure) and Feature-Sliced modularity (`api/`, `components/`, `hooks/`, `services/`, `types/`, `utils/`, `index.ts`) designed for `+1,000` future lines without architectural degradation.
-- **Proactive Autonomous Action:** Agents proactively modularize code without permission pauses, notifying: "Haan, hum is file ko modular architecture me split kar rahe hain aur ye method/directory pattern use kar rahe hain...". Exception escalations follow [`slash_commander.md`](slash_commander.md) and [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md).
-- **Authoritative Specification:** Complete system architecture, Level 3D specialist role, report schema, and compliance checklist are codified in [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md).
+- **Proactive Autonomous Action:** Agents proactively modularize code without permission pauses, notifying: "Haan, hum is file ko modular architecture me split kar rahe hain aur ye method/directory pattern use kar rahe hain...". Exception escalations follow [`slash_commander.md`](slash_commander.md) and Code Commander ([`code_commander.md`](code_commander.md)).
+- **Authoritative Specification:** Complete Code Commander architecture, Level 3D specialist role, report schema, and compliance checklist are codified in [`code_commander.md`](code_commander.md).
 
 ---
 
@@ -174,3 +169,10 @@ Universal Rule 28 establishes non-negotiable quantitative boundaries and scalabl
 
 Universal Rule 24 and all 10 Antigravity slash commands are governed exclusively by [`slash_commander.md`](slash_commander.md).
 Refer to [`slash_commander.md`](slash_commander.md) for the central routing registry, `/grill-me` lifecycle, `ask_question` governance, and command extension slots.
+
+---
+
+## 🧩 11. Skill Governance & Domain Blueprints (Rules 3 & 4)
+
+Universal Rules 3 & 4, Level 3A Skill Manager (`skill_manager`), exclusive `skill-scout`/`find-skills` discovery, mandatory `context7-mcp` usage, SAST checks, and Level 4 injection contracts are governed exclusively by [`skill_commander.md`](skill_commander.md).
+Route full-lifecycle SaaS stacks via [`saas_skills_blueprint.md`](saas_skills_blueprint.md) and desktop stacks via [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md).

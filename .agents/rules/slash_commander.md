@@ -3,7 +3,7 @@
 > **Universal Slash Command SSOT (Rule 24 & Command Governance):**
 > - **Core & Hierarchy:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md)
 > - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
-> - **Specialists (3C & 3D):** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md) | [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md)
+> - **5-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`)
 > - **Depts & Ops:** [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
@@ -23,8 +23,8 @@ flowchart TD
   subgraph Gate ["Specialist Decision Gate"]
     Mgr --> L3A["3A Skill"]
     Mgr --> L3B["3B Slash Commander"]
-    Mgr --> L3C["3C Prompt"]
-    Mgr --> L3D["3D Modular"]
+    Mgr --> L3C["3C Prompt Commander"]
+    Mgr --> L3D["3D Code Commander"]
   end
   L3A & L3B & L3C & L3D --> Bar{"Barrier (AUTH-MGR-*)"}
   Bar -->|Clarify| CEO
@@ -38,7 +38,7 @@ flowchart TD
 | Command | Activation | Owner | Key Tools / Skills | Anchor | Slot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`/grill-me`** | Default | L3B -> Mgr -> CEO | `ask_question`, `interview-me`, `git ls-remote` | Rule 24 / Pillar A | `DEEP_SPEC_ACTIVE` |
-| **`/plan`** | On-Demand | L3C Prompt Gen | `temp_prompt/`, `phase-prompt-architect` | Rule 22 / Pillar C | `EXTENSION_SLOT_READY` |
+| **`/plan`** | On-Demand | L3C Prompt Commander | `temp_prompt/`, `phase-prompt-architect` | Rule 22 / Pillar C | `EXTENSION_SLOT_READY` |
 | **`/teamwork`** | Per-Task | L1 -> L2 -> L4 | `invoke_subagent`, `team-agent-orchestration` | Rule 1, 2, 24 | `EXTENSION_SLOT_READY` |
 | **`/swarm`** | Explicit Only | Swarm Coordinator | `swarm`, `swarm_pane`, `swarm_monitor` | Explicit Guard | `EXTENSION_SLOT_READY` |
 | **`/boost`** | Complex | L1 -> L2 (`pro`) | `Model: "pro"`, `3C`+`3D`, Independent QA | Rule 25 / Pillar D | `EXTENSION_SLOT_READY` |
@@ -106,9 +106,9 @@ sequenceDiagram
   ```
 - **Contract:** Put recommended option **FIRST** prefixed strictly `"(Recommended) "`; omit numbering (`1.`, `A)`), `'Other'`, and `'select all that apply'`; attach concise rationale (`interview-me`); **ban `ask_question` on trivial yes/no checks** (plain text if needed, else act via Rule 7).
 
-### 3.4 Rule 15 Upstream Git Pre-Check & Zero-Interruption Rules
-- **Upstream Pre-Check (`git ls-remote --exit-code origin`):** Local-only repos commit offline only (never prompt to push). Online repos use Autonomous Push Intelligence without `ask_question` unless target is unclear (`<= 2` files stay offline local; `>= 3` files run `gitleaks detect --redact` + push autonomously with 3-pt proof: `git log -1`, `git push`, `git status`).
-- **Zero-Interruption (Rule 7 & 28):** NEVER interrupt via `ask_question` for micro-commits (`"Haan, local me commit ho chuka hai [hash/message]"`), safe checks, or routine Rule 28 splits (`"Haan, hum is file ko modular architecture me split kar rahe hain..."`). Escalate Rule 28 splits **ONLY** on: (1) mutually exclusive architectures, (2) public API breaks, or (3) new dependency/framework migrations.
+### 3.4 Zero-Interruption UX Rules (Rules 7, 15 & 28)
+- **Rule 15 Git Operations ([`git_commander.md`](git_commander.md)):** NEVER interrupt via `ask_question` for routine local micro-commits (`"Haan, local me commit ho chuka hai [hash/message]"`), `git ls-remote` upstream checks, or deterministic single-remote pushes governed by [`git_commander.md`](git_commander.md); escalate **ONLY** if target remote/branch is ambiguous or `gitleaks` fails.
+- **Rule 7 & 28 Modularity Splits ([`code_commander.md`](code_commander.md)):** NEVER interrupt via `ask_question` for safe checks or routine Rule 28 splits (`"Haan, hum is file ko modular architecture me split kar rahe hain..."`). Escalate Rule 28 splits **ONLY** on: (1) mutually exclusive architectures, (2) public API breaks, or (3) new dependency/framework migrations.
 
 ### 3.5 95% Confidence Stop, Restate & State Machine Contract
 - **95% Stop & Restate:** Stop once able to predict the next 3 user reactions. Restate **Outcome**, **Constraints**, **Out-of-Scope**, and **Verification Gate** for `"yes"`. Narrow hollow `"whatever you think"` / `"sounds good"` replies on real forks to 2 choices; ask missing foundations if stalled.
@@ -129,10 +129,10 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 ### 5.1 /plan
 - **Status:** `EXTENSION_SLOT_READY`
 - **Hierarchy Owner & Gate:** L3C `prompt_generation_specialist` (Rule 22) in Gate.
-- **Tools & Skills:** `PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`, `planning-and-task-breakdown`, `phase-prompt-architect`, `temp_prompt/<task>/`.
+- **Tools & Skills:** `prompt_commander.md`, `planning-and-task-breakdown`, `phase-prompt-architect`, `temp_prompt/<task>/`.
 - **Guardrails & Pre-Conditions:** Set `PROMPT_FILES_REQUIRED`; lock L4 while drafting; pick Strategy A (`1.0`), B (`0.8`), or C (`0.3-0.5`).
 - **Execution Contract:** Author `INDEX.md` (7-col matrix), `SUMMARY.md`, `PRD.md`, `TRD.md`, `phase_XX_*.md`; prune post-QA Grade A+.
-- **Rule 28 Split Trigger:** > 40 L -> `PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md` / `phase-prompt-architect/SKILL.md`.
+- **Rule 28 Split Trigger:** > 40 L -> `prompt_commander.md` / `phase-prompt-architect/SKILL.md`.
 
 ### 5.2 /teamwork
 - **Status:** `EXTENSION_SLOT_READY`
@@ -195,7 +195,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Hierarchy Owner & Gate:** L2 -> L3A Skill Manager / Dept 07 Docs.
 - **Tools & Skills:** `rules-distill`, `continuous-learning-v2`, `memory-sync-sentinel`, `npm run rules:check`, `gitleaks`.
 - **Guardrails & Pre-Conditions:** 3-layer filter (2+ cases, actionable, violation risk); user approval pre-edit; BOM, English, `< 20 KB`.
-- **Execution Contract:** Distill lessons (`What` in rules, `How` in skills), pass `npm run rules:check`, Rule 15 sync.
+- **Execution Contract:** Distill lessons (`What` in rules, `How` in skills), pass `npm run rules:check`, Rule 15 sync ([`git_commander.md`](git_commander.md)).
 - **Rule 28 Split Trigger:** > 40 L -> `config/skills/rules-distill/SKILL.md`.
 
 ---
@@ -203,5 +203,5 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 ## ✅ 6. Verification & Compliance Checklist
 
 - [ ] **Encoding & Size:** Single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), LF (`CRLF=0`), `< 500 L`, `< 16 KB` optimal (`< 20 KB` Rule 27).
-- [ ] **Syntax & Purity:** Pure English (`0` Devanagari), even ` ``` ` fences, quoted Mermaid `id["..."]` (0 HTML), underscored tools (`ask_question`, `invoke_subagent`, `send_message`, `manage_task`).
+- [ ] **Syntax & Purity:** Pure English (`0` Devanagari), even triple-backtick fences, quoted Mermaid `id["..."]` (0 HTML), underscored tools (`ask_question`, `invoke_subagent`, `send_message`, `manage_task`).
 - [ ] **SSOT Parity:** 10 cmds (Sec 2), `/grill-me` (Sec 3), 6-field schema (Sec 4), 9 `EXTENSION_SLOT_READY` slots (Sec 5), valid links, `0` `gitleaks`, `npm run rules:check`.

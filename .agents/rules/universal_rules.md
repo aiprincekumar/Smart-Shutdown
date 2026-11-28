@@ -1,16 +1,21 @@
 ﻿# Universal Engineering & Development Rules Index
 
-> **Canonical 9-Document Active Rules Architecture:**
-> This top-level pointer directs agents to the 9 modular active rule documents governing the entire Antigravity ecosystem:
+> **Canonical 13-Document Active Rules Architecture:**
+> This top-level pointer directs agents to the 13 modular active rule documents (14 top-level files + 8 global-only archive blueprints = 22 total) governing the entire Antigravity ecosystem:
 >
 > - **Master Navigator:** [`master_rules_navigator.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/master_rules_navigator.md) (Enterprise navigation & 68-role roster)
-> - **Foundation Core Rules:** [`foundation_core.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/foundation_core.md) (Supreme CEO, Zero-Scan, 4-Level Hierarchy, Rule 15/27/28)
+> - **Foundation Core Rules:** [`foundation_core.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/foundation_core.md) (Supreme CEO, Zero-Scan, 4-Level Hierarchy, Rules 27 & 28)
 > - **Special Operations Guide:** [`special_operations_guide.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/special_operations_guide.md) (SRE backup, 5-tier changes log, BOM & security)
 > - **Architecture Recommendation:** [`architecture_recommendation.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/architecture_recommendation.md) (4-Level Command Hierarchy & Decision Gate)
 > - **Dynamic Departments Matrix:** [`dynamic_departments_matrix.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/dynamic_departments_matrix.md) (14 Enterprise Departments skill router)
 > - **Departmental Rules:** [`departmental_rules.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/departmental_rules.md) (Consolidated Dept 01–14 rules, thresholds & gates)
-> - **Prompt Architecture:** [`PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md) (Level 3C Phase-wise Prompt Generation & Rule 22)
-> - **Code Modularity Architecture:** [`CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md) (Level 3D Code Modularity & Rule 28)
+> - **Prompt Commander Architecture:** [`prompt_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/prompt_commander.md) (Level 3C Prompt Commander Specialist & Rule 22)
+> - **Code Commander Architecture:** [`code_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/code_commander.md) (Level 3D Code Commander Specialist & Rule 28)
 > - **Slash Commander Architecture:** [`slash_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/slash_commander.md) (SSOT for all 10 slash commands, /grill-me lifecycle & Rule 24)
+> - **Skill Commander Architecture:** [`skill_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/skill_commander.md) (Tier-1 SSOT for Level 3A Skill Manager, Rules 3 & 4, Pillar B & `context7-mcp`)
+> - **Git Commander Architecture:** [`git_commander.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/git_commander.md) (Tier-1 SSOT for Rules 15 & 16, Autonomous Push Engine, pre-push `gitleaks`, Branching & `git-cliff`)
+> - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/saas_skills_blueprint.md) (9-phase Idea-to-Production SaaS skill directory & gap routing)
+> - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/desktop_skills_blueprint.md) (8-phase Windows/macOS/cross-platform desktop skill directory & guardrails)
+> - **Archived Domain Skill Blueprints (8, Global-Only):** [`planning_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/planning_skills_blueprint.md) | [`research_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/research_skills_blueprint.md) | [`marketing_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/marketing_skills_blueprint.md) | [`advertising_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/advertising_skills_blueprint.md) | [`security_compliance_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/security_compliance_blueprint.md) | [`devops_infra_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/devops_infra_blueprint.md) | [`qa_testing_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/qa_testing_blueprint.md) | [`data_ai_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/data_ai_blueprint.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))

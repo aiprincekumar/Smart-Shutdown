@@ -6,6 +6,17 @@
 
 ---
 
+## [CHG-20261128-007] - 2026-11-28 23:00:00
+- **Change ID:** `CHG-20261128-007`
+- **Timestamp:** `2026-11-28 23:00:00`
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261128-007_23-00-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-28/change_CHG-20261128-007_23-00-00.md)
+- **Target Files:** `requirements.txt`, `core/windows_thermal_fallback.py`, `core/thermal_tier_readers.py`, `core/thermal_sensors.py`, `tests/test_windows_thermal_fallback.py`, `scripts/check-rules-health.js`, `.agents/rules/*`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary Reason:** Executed `TASK-THERMAL-LIVE-READINGS-001` (`AUTH-MGR-20261128-THERMAL-LIVE-P3QA-FINAL` / `-P4REL`): enabled `PyLibreHardwareMonitor>=0.2.0` & `wmi>=1.5.1` in `requirements.txt`, extracted `core/windows_thermal_fallback.py` (`147` L) & `core/thermal_tier_readers.py` (`110` L), compacted `core/thermal_sensors.py` (`116` L), added non-admin Windows PDH thermal fallback, COM `wmi_com_scope()`, `can_init_pylhm_computer()` admin guard, and `sanitize_pylhm_atexit()` ZLibNative guard, added `tests/test_windows_thermal_fallback.py` (`345` L), updated `scripts/check-rules-health.js` (`225` L) & `.agents/rules/` to `14/14` parity, and synced `memory.md` (`S.No 034`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`.
+- **Verification Proof:** Telemetry `pytest` **27/27 PASSED**, fallback/system `pytest` **16/16 PASSED**, `npm run rules:check` **14/14 PASSED** (`exit 0`), `gitleaks` **0** leaks, live `ThermalProbe`/`collect_system_metrics()` `29.9°C` & `TelemetryView` `'🌡 30°C'`, `PID 14060` preserved.
+
+---
+
 ## [CHG-20261128-006] - 2026-11-28 07:48:00
 - **Change ID:** `CHG-20261128-006`
 - **Timestamp:** `2026-11-28 07:48:00`

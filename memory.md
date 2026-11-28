@@ -12,28 +12,29 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-SETTINGS-LIVE-MONITORING-001` (Settings Monitoring Sub-Tab, Required/Optional Gating & Dual-Surface Reflow)  
-> **Authorization Token:** `AUTH-MGR-20261128-MONITORING-P4QA`  
+> **Active Task ID:** `TASK-THERMAL-LIVE-READINGS-001` (PyLHM/WMI Deps, Non-Admin PDH Fallback, PyLHM Crash Guard & 14-Rule Parity)  
+> **Authorization Token:** `AUTH-MGR-20261128-THERMAL-LIVE-P3QA-FINAL`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Phase 4 Independent QA & Release (`COMPLETED` — Certified Grade A+)  
-> **Test Status:** **115/115** `pytest` (+ 19 subtests, `25.87s`) & **115/115** `unittest` (`30.719s`, `exit 0`), `npm run rules:check` **10/10 PASS** (`exit 0`), `gitleaks` **0** leaks  
-> **Status:** `COMPLETED` (Live daemon `PID 11972` active in `data/smart_shutdown.lock`; `data/`, `logs/`, `installer/`, & `temp_prompt/README.md` preserved; `temp_prompt/settings_live_monitoring_tab/` pruned)  
-> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 11972` active, zero bytecode caches, clean `memory.md` `< 20 KB`)
+> **Phase:** Phase 3 Final QA & Rule 15 Micro-Commit (`COMPLETED` — Certified Grade A+)  
+> **Test Status:** **27/27** telemetry `pytest` & **16/16** fallback/system `pytest` (`exit 0`), `npm run rules:check` **14/14 PASS** (`exit 0`), `gitleaks` **0** leaks, live `ThermalProbe`/`collect_system_metrics()` `29.9°C` & `TelemetryView` `'🌡 30°C'`  
+> **Status:** `COMPLETED` (Live daemon `PID 14060` active in `data/smart_shutdown.lock`; `data/`, `logs/`, `installer/`, & `temp_prompt/README.md` preserved)  
+> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 14060` active, clean `memory.md` `< 20 KB`)
 
-### 0.0 Completed Task: Settings Live Monitoring Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`)
-1. **SSOT Registry, Backend Gating & Multi-Surface UI (`AUTH-MGR-20261128-MONITORING-P4QA` / `-P4REL`, `CHG-20261128-006`):**
-   - Added `core/monitoring_registry.py` (`124` L; 13 monitors: 6 Required w/ locked `inactivity` `[🔒 Core Trigger]` + 5 toggleable `⚠️ Safety Inhibitor` monitors `ai`/`tree`/`cpu`/`net`/`audio`, 7 Optional incl. `thermals`), persisted `monitoring_features` in `SettingsConfig` (`core/config.py`, `settings_window.py`, `settings_deck.py`), and extracted `core/coordinator_monitoring.py` (`134` L) short-circuiting disabled `ThermalProbe`/`GpuProbe`/`process_tree`/`TranscriptSentinel`/`WASAPI`/`psutil` calls & inhibitions.
-   - Inserted 3rd Settings sub-tab `("monitoring", "📡 Monitoring")` (`settings_view.py`, `settings_monitoring_grid.py` `213` L, `settings_card_builders.py` `209` L), moved `WASAPI Audio` out of `Limits`, and added `monitoring_visibility.py` (`91` L) driving `DashboardView`/`TelemetryView` dynamic reflow, `thermals=False` `temp_pill_*` & Trace-2 suppression, and `TitleBarComponent`/`FloatingMiniOverlay` `set_ai_visible()`.
-   - Added 3 test suites (`381` L, `360` L, `299` L), repaired 6 `.agents/rules/` parity drifts (`check-rules-health.js --fix`, `10/10`), synced `memory.md` (`S.No 033`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/` (`CHG-20261128-006`), and pruned `temp_prompt/settings_live_monitoring_tab/`.
+### 0.0 Completed Task: Thermal Live Readings & 14-Rule Parity (`TASK-THERMAL-LIVE-READINGS-001`)
+1. **Dependencies, Non-Admin PDH Fallback, PyLHM Crash Guard & Rules Parity (`AUTH-MGR-20261128-THERMAL-LIVE-P3QA-FINAL` / `-P4REL`, `CHG-20261128-007`):**
+   - Enabled `PyLibreHardwareMonitor>=0.2.0` & `wmi>=1.5.1` in `requirements.txt` (`18` L); extracted `core/windows_thermal_fallback.py` (`147` L) and `core/thermal_tier_readers.py` (`110` L), compacting `core/thermal_sensors.py` (`116` L).
+   - Added non-admin Windows PDH thermal fallback (`High Precision Temperature` / `Temperature`), COM `wmi_com_scope()`, `can_init_pylhm_computer()` admin guard, `sanitize_pylhm_atexit()` ZLibNative crash guard, and per-subtier negative TTL cooldowns (`29.9°C` live & `'🌡 30°C'` `TelemetryView`).
+   - Added `tests/test_windows_thermal_fallback.py` (`345` L), synced `.agents/rules/` & `scripts/check-rules-health.js` (`225` L) to **14/14** canonical rules parity, and updated `memory.md` (`S.No 034`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Runtime Cache Cleanup & Rules Parity (`TASK-RUNTIME-CACHE-CLEANUP-001`, `CHG-20261128-005`):** Removed `__pycache__` dirs (`8/8` + `.pytest_cache` `False`), mirrored `slash_commander.md` (`10/10` `rules:check`), preserved `data/` (`116` DB rows), `logs/`, & daemon (`PID 9080`), certified **88/88** tests & **0** `gitleaks`.
-2. **Project Structure Reorganization (`TASK-PROJECT-STRUCTURE-REORG-001`, `CHG-20261128-004`):** Extracted `paths.py`/`instance_lock.py`/`data_migration.py` (`data/` runtime DB/settings/lock, `logs/` at root); moved `build_optimized.bat` -> `installer/`; dropped `slim_dist.ps1` & `output/`; added `pyproject.toml`; certified **88/88** tests, **9/9** `rules:check`, **0** `gitleaks`.
-3. **Rules Sync & Governance (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`, `CHG-20261128-003`):** Mirrored canonical rules into `.agents/rules/`, removed `dept_index.md` & `departments_archive/`, refactored `check-rules-health.js` (`214` L), certified `rules:check` **9/9 PASS**, `gitleaks` 0.
-4. **Lifetime History & HistoryView (`TASK-LIFETIME-HISTORY-001`, `CHG-20261128-002`):** Added SQLite WAL `core/history/`, log backfill, `HistoryView` UI, and 10 `test_history_*.py` suites; certified **78/78** `pytest` + 8 subtests, `rules:check` **22/22**, Grade A+ (`815f86a1`).
-5. **Thermal Sensors, Sparklines & 11-Metric Telemetry (`CHG-20261128-001`, `CHG-20261126-015`/`016`):** Added `core/thermal_sensors.py`, `telemetry_thermal_specs.py`, 12th `mobo` card, dual-trace `telemetry_sparklines.py`, & `telemetry_specs.py` (**43/43**..**45/45** PASS).
-6. **Dashboard Health Cards, Scrollbar & Tactile UI (`CHG-20261126-005`..`014`):** Added `core/system_metrics.py`, `health_summary.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards, `40px` tactile pills, `268x268` gauge, `README.md`, `--gui` `.bat`, & orphan git reset.
-7. **Timing, 3-State, Persistence & Rename (`CHG-20261125-001`..`005`, `CHG-20261126-001`..`004`):** Aligned Live `15m`/`60s` & Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, atomic `core/settings_store.py`, Smart Shutdown rename & health audit (**302..346 PASS**).
+1. **Settings Live Monitoring Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`, `CHG-20261128-006`):** Added `monitoring_registry.py` (13 monitors), `coordinator_monitoring.py`, 3rd `📡 Monitoring` sub-tab, & `monitoring_visibility.py`; **115/115** tests, **10/10** `rules:check`, **0** `gitleaks`.
+2. **Runtime Cache Cleanup & Rules Parity (`TASK-RUNTIME-CACHE-CLEANUP-001`, `CHG-20261128-005`):** Removed `__pycache__` (`8/8` + `.pytest_cache` `False`), mirrored `slash_commander.md`, preserved `data/` & daemon; **88/88** tests, **0** `gitleaks`.
+3. **Project Structure Reorganization (`TASK-PROJECT-STRUCTURE-REORG-001`, `CHG-20261128-004`):** Extracted `paths.py`/`instance_lock.py`/`data_migration.py` (`data/`, root `logs/`), moved `build_optimized.bat` -> `installer/`, added `pyproject.toml`; **88/88** tests, **9/9** `rules:check`.
+4. **Rules Sync & Governance (`TASK-SMART-SHUTDOWN-RULES-SYNC-001`, `CHG-20261128-003`):** Mirrored canonical rules into `.agents/rules/`, removed legacy `dept_index.md` & `departments_archive/`, refactored `check-rules-health.js`; **9/9** `rules:check`, **0** `gitleaks`.
+5. **Lifetime History & HistoryView (`TASK-LIFETIME-HISTORY-001`, `CHG-20261128-002`):** Added SQLite WAL `core/history/`, log backfill, `HistoryView` UI, and 10 `test_history_*.py` suites; **78/78** tests, **22/22** `rules:check`, Grade A+.
+6. **Thermal Sensors, Sparklines & 11-Metric Telemetry (`CHG-20261128-001`, `CHG-20261126-015`/`016`):** Added `thermal_sensors.py`, `telemetry_thermal_specs.py`, 12th `mobo` card, dual-trace `telemetry_sparklines.py`, & `telemetry_specs.py` (**43/43**..**45/45** PASS).
+7. **Dashboard Health Cards, Scrollbar & Tactile UI (`CHG-20261126-005`..`014`):** Added `system_metrics.py`, `health_summary.py`, `health_system_cards.py`, `slim_scrollbar.py`, 11 health cards, `40px` pills, `268x268` gauge, `README.md`, & `--gui` `.bat`.
+8. **Timing, 3-State, Persistence & Rename (`CHG-20261125-001`..`005`, `CHG-20261126-001`..`004`):** Aligned Live `15m`/`60s` & Sim `5m`/`60s`, `RUNNING` vs `Idle`/`Active`/`Away`, `settings_store.py`, Smart Shutdown rename & health audit (**302..346 PASS**).
 
 ---
 
@@ -51,7 +52,7 @@
 
 ```
 Smart Shutdown/ (Product: Smart Shutdown)
-├── .agents/rules/                      # Mirrored canonical rules (10 active: 9 core incl. slash_commander.md + universal_rules.md)
+├── .agents/rules/                      # Mirrored canonical rules (14 active: 5-Commander Suite, core/dept/matrix/ops, 2 blueprints + universal_rules.md)
 ├── assets/                             # Application & installer icon (smart_shutdown.ico)
 ├── core/                               # Modular backend engine & legacy countdown dialog (38 .py files incl. history/)
 │   ├── __init__.py                     # Package exports & public API (DATA_DIR, APP_DIR, DEFAULT_HISTORY_FILE, monitoring SSOT)
@@ -81,10 +82,12 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── system_metrics.py               # Gated RAM, SystemDrive Disk, cached GPU/Thermal, Battery & Uptime
 │   ├── system_tray.py                  # Detached pystray system tray controller
 │   ├── telemetry_collector.py          # Gated CPU/Net/Disk/Audio/Process/System/Thermal collector
-│   ├── thermal_sensors.py              # TTL-cached 5-component thermal probe (PyLHM/WMI/psutil, 174 L)
+│   ├── thermal_sensors.py              # TTL-cached 5-component thermal probe (PyLHM/WMI/PDH/psutil, 116 L)
+│   ├── thermal_tier_readers.py         # Stateless thermal rules & WMI/PyLHM helpers (110 L)
 │   ├── transcript_sentinel.py          # External Antigravity transcript watcher
 │   ├── waiting_gate.py                 # User prompt / subagent waiting gate evaluator
-│   └── win32_window.py                 # Win32 window enumeration & graceful close helpers
+│   ├── win32_window.py                 # Win32 window enumeration & graceful close helpers
+│   └── windows_thermal_fallback.py     # Non-admin Windows PDH thermal fallback, COM scope & PyLHM guards (147 L)
 ├── gui/                                # Unified Fluent Dark Tkinter App & Mini HUD (39 .py files; 30 in components/)
 │   ├── __init__.py                     # PEP 562 lazy barrel exports
 │   ├── app_event_bridge.py             # Extracted coordinator-to-GUI event bridge
@@ -146,6 +149,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 031 | Runtime `data/`, Build & Docs | Root DB/settings/lock, broken `.bat` | `paths.py`/`instance_lock.py`/`data_migration.py`; `installer/`; `pyproject.toml` | Clean root, lossless `data/` (`112` rows) | Phases 1-4 | `pytest`/`unittest` **88/88 PASS**, `rules:check` **9/9**, `gitleaks` **0** |
 | 032 | Runtime Cache & `slash_commander` | `__pycache__` dirs, missing `slash_commander.md` | Cleaned `8/8` `__pycache__` + `.pytest_cache`; `check-rules-health.js --fix` (`10/10`) | Clean tree, `10/10` rules, `PID 9080` live | Cleanup & Rel | `rules:check` **10/10 PASS**, `pytest`/`unittest` **88/88**, `gitleaks` **0** |
 | 033 | Live Monitoring Settings Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`) | Unconditional backend probes, no Monitoring sub-tab, static cards/AI pills | `monitoring_registry.py`, `coordinator_monitoring.py`, `monitoring_visibility.py`, `settings_{card_builders,monitoring_grid}.py`, gated collectors/views/AI pills | 13 categorized monitors, zero-exec bypass, dual-surface reflow, Grade A+ | Phases 1-4 | `pytest` **115/115** (+19 subtests), `unittest` **115/115**, `rules:check` **10/10**, `gitleaks` **0** |
+| 034 | Thermal Live Readings & 14-Rule Parity (`CHG-20261128-007`) | Non-admin PyLHM ZLibNative crash, missing WMI COM/PDH fallback, stale 10-rule list | `requirements.txt`, `windows_thermal_fallback.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, `test_windows_thermal_fallback.py`, `check-rules-health.js` | Live `29.9°C`/`'🌡 30°C'`, non-admin PDH + safe PyLHM, `14/14` rules parity | Phases 1-3 & Rel | `27/27` + `16/16` `pytest`, `14/14` `rules:check`, `gitleaks` **0** |
 
 ---
 
