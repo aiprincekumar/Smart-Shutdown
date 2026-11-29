@@ -5,7 +5,7 @@
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
-> - **6-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md)
+> - **8-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -80,38 +80,15 @@ Maintain active diagnostic records inside `project_feature_memory.md` and synchr
 - **Changes Log Automation:** `scripts/audit/changes_log_engine.py` (Rule 6 & Dept 12)
 - **Antigravity Backup Automation:** `scripts/backup/backup_manager.ps1` (Rule 5 & Dept 13)
 - **Pre-Commit Secret Scanner:** `scripts/security/secret_scanner.py` (Rule 10, 12, 15 [`git_commander.md`](git_commander.md) & Dept 10)
-- **Rules Health Sentinel:** `scripts/check-rules-health.js` (Rule 27)
+- **Rules Health Sentinel:** `scripts/check-rules-health.js` (Rule 27 & [`qa_commander.md`](qa_commander.md) Battery 7)
 - **Decision Gate Validator:** `scripts/test_decision_gate.mjs` (Rule 1 & Architecture)
 
 ---
 
-## 🔄 8. SRE Operational Runbook: Server Restart Recovery & Port Hygiene (Rule 26)
+## 🔄 8. SRE Operational Runbook: Port Hygiene & Lockfile Cleanup (Rule 26)
 
-Operational procedures for recovering from server restarts, system reloads, and background process interruptions:
+OS-level host port defense and lockfile cleanup executed alongside runtime recovery:
 
-### 8.1 Restart Detection & Diagnostics
-1. **Notice Ingestion:** When the system emits a `[Notice]` indicating background tasks were stopped or disconnected, immediately execute `manage_task` with action `list`.
-2. **Process Health Matrix:**
-   - `waiting`: Process is idle on board (healthy; no action needed).
-   - `working`: Active execution in turn (healthy).
-   - `stopped`: Process not loaded due to restart; requires revival.
-   - `killed`: Permanently terminated; do not attempt revival.
-
-### 8.2 Zero-Scan State Reconstruction Procedure
-- **Anchor Working Memory:** Immediately read Section 0 of [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (`0. Live Agent State & Stateful Handoff Ledger`).
-- **Load Gate Ledger:** Inspect `.agents/state/decision_gate_state.json` to identify:
-  - Active `taskId` and milestone in progress.
-  - State machine phase (`currentState`).
-  - Active authorization token (`AUTH-MGR-*`).
-- **Zero-Scan Prohibition:** Do NOT execute blind scans (`dir /s`, `find`) across the workspace.
-
-### 8.3 Port Conflict Defense & Zombie Clearance
-Before restarting any service or dev server (e.g., Vite on port 5173):
-1. **Check Port State:** Verify whether target ports are occupied by orphaned PIDs.
-2. **Clean Dead Locks:** Terminate stale server processes gracefully before re-binding to prevent `EADDRINUSE` failures.
-3. **PID Lockfile Clearance:** Remove orphaned `.pid` files or lockfiles left in `.agents/state/` or project temp directories.
-
-### 8.4 Deterministic Execution Resumption
-1. **Token Re-Verification:** Verify if existing `AUTH-MGR-*` token remains valid for the uncompleted phase.
-2. **Targeted Subagent Dispatch:** Re-dispatch only the specific subagent responsible for the interrupted phase milestone.
-3. **No Duplicate Execution:** Never re-run already verified milestones or re-execute specialist gates if already recorded as clean.
+- **Runtime Recovery SSOT:** Sub Manager (`sub_manager_monitor`) process states (`waiting`/`working`/`stopped`/`killed`), `manage_task` (`list`) diagnostics, zero-scan `memory.md` Sec 0 / `decision_gate_state.json` reconstruction, and the **5-Step Server Restart Resumption Protocol** are governed exclusively by [`agent_commander.md`](agent_commander.md) (Section 4).
+- **OS Port Conflict Defense (`EADDRINUSE`):** Before re-binding any dev server or local service (e.g., Vite on port `5173`), verify whether target ports/sockets are occupied by orphaned host PIDs and gracefully terminate stale listeners to prevent `EADDRINUSE` failures.
+- **Orphaned `.pid` & Lockfile Clearance:** Audit and remove dead `.pid` or `.lock` files left in `.agents/state/` or project runtime/temp directories only after confirming the recorded PID is no longer active.

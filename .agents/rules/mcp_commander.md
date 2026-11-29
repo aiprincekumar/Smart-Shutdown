@@ -1,7 +1,7 @@
 ﻿# MCP Commander Architecture, Schema & Plugin Governance
 
-> **Universal MCP, Plugin Account & Config SSOT (6-Commander Tier-1 SSOT Suite):**
-> - **6-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Git** [`git_commander.md`](git_commander.md) (`VCS`)
+> **Universal MCP, Plugin Account & Config SSOT (8-Commander Tier-1 SSOT Suite):**
+> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Git** [`git_commander.md`](git_commander.md) (`VCS`) | **QA** [`qa_commander.md`](qa_commander.md) (`QA`) | **Agent** [`agent_commander.md`](agent_commander.md) (`Runtime`)
 > - **Core & Ops:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Nav & Matrix:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Lead Depts (02, 06, 10):** [`departmental_rules.md`](departmental_rules.md) ([Dept 02](departmental_rules.md#dept-02-solution-architecture) | [Dept 06](departmental_rules.md#dept-06-backend-api-engineering) | [Dept 10](departmental_rules.md#dept-10-appsec-infosec))
@@ -12,7 +12,7 @@
 
 ## 🧭 1. Executive SSOT Mandate & MCP Lifecycle
 
-`mcp_commander.md` is the **Tier-1 Single Source of Truth (SSOT)** governing Model Context Protocol (MCP) servers, `<appDataDir>\mcp\` schema registries, plugin accounts (`list_plugin_accounts`, `AGY_ACCOUNT`), marketplace discovery (`search_marketplace`), and read-only `mcp_config.json` secret discipline across the **6-Commander Tier-1 SSOT Suite**. Sibling rules and Level 4 subagents reference this SSOT instead of duplicating MCP or auth rules inline.
+`mcp_commander.md` is the **Tier-1 Single Source of Truth (SSOT)** governing Model Context Protocol (MCP) servers, `<appDataDir>\mcp\` schema registries, plugin accounts (`list_plugin_accounts`, `AGY_ACCOUNT`), marketplace discovery (`search_marketplace`), and read-only `mcp_config.json` secret discipline across the **8-Commander Tier-1 SSOT Suite**. Sibling rules and Level 4 subagents reference this SSOT instead of duplicating MCP or auth rules inline.
 
 ```mermaid
 flowchart TD
@@ -149,7 +149,7 @@ MCP usage operates under read-only config locks, zero-secret scanning, determini
 ### 5.3 Level 3A Pre-Gate & Level 4 `AUTH-MGR-*` Execution Integration
 
 - **Level 3A Pre-Gate:** Within the Specialist Decision Gate ([`architecture_recommendation.md`](architecture_recommendation.md)), Level 3A (`skill_commander.md`) checks MCP/plugin dependencies (`list_plugin_accounts`, `search_marketplace`), binds `context7-mcp` + domain skills, and escalates disconnected OAuth/sign-in gaps to Level 2 -> Level 1 CEO before execution tokens issue.
-- **Level 4 `AUTH-MGR-*` & QA Gate:** Level 4 subagents receive allocated `SKILL.md` paths and scoped `<serverName>` targets from Level 2, enforce schema-first reads (`instructions.md` + `<toolName>.json`), preserve read-only `mcp_config.json`, and pass Dept 08 (`verification-loop`) + Dept 10 (`gitleaks`, `security-review`) QA before completion.
+- **Level 4 `AUTH-MGR-*` & QA Gate:** Level 4 subagents ([`agent_commander.md`](agent_commander.md)) receive allocated `SKILL.md` paths and scoped `<serverName>` targets from Level 2, enforce schema-first reads (`instructions.md` + `<toolName>.json`), preserve read-only `mcp_config.json`, pass Dept 08 (`verification-loop` via [`qa_commander.md`](qa_commander.md)) + Dept 10 (`gitleaks`, `security-review`) QA, and clear `manage_task` (Rule 26) before completion.
 
 ---
 

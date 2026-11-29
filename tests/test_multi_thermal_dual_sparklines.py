@@ -150,7 +150,11 @@ class TestThermalSensorsCascade(unittest.TestCase):
         probe2._wmi_unavailable = True
         with patch.dict(sys.modules, {"PyLibreHardwareMonitor": SimpleNamespace(Computer=lambda **_kw: _BadLoad())}), patch(
             "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
-        ), patch("core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True):
+        ), patch("core.thermal_sensors.read_windows_storage_temp_c", return_value=None), patch(
+            "core.thermal_sensors.read_windows_board_temp_c", return_value=None
+        ), patch("core.thermal_sensors.read_windows_battery_temp_c", return_value=None), patch(
+            "core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True
+        ):
             self.assertEqual(probe2.probe(), {k: None for k in THERMAL_KEYS})
 
     def test_wmi_ohm_acpi_psutil_cascade_and_error_caching(self) -> None:
@@ -187,7 +191,11 @@ class TestThermalSensorsCascade(unittest.TestCase):
         err_probe = ThermalProbe()
         with patch("builtins.__import__", side_effect=_deny), patch(
             "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
-        ), patch("core.thermal_sensors.psutil.sensors_temperatures", side_effect=PermissionError("denied"), create=True):
+        ), patch("core.thermal_sensors.read_windows_storage_temp_c", return_value=None), patch(
+            "core.thermal_sensors.read_windows_board_temp_c", return_value=None
+        ), patch("core.thermal_sensors.read_windows_battery_temp_c", return_value=None), patch(
+            "core.thermal_sensors.psutil.sensors_temperatures", side_effect=PermissionError("denied"), create=True
+        ):
             self.assertEqual(err_probe.probe(), {k: None for k in THERMAL_KEYS})
         self.assertTrue(err_probe._lhm_unavailable and err_probe._wmi_unavailable)
 
@@ -215,7 +223,11 @@ class TestThermalSensorsCascade(unittest.TestCase):
         neg._wmi_unavailable = True
         with patch("core.thermal_sensors.time.monotonic", side_effect=lambda: clock[0]), patch(
             "core.thermal_sensors.read_windows_thermal_fallback", return_value=False
-        ), patch("core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True) as neg_mock:
+        ), patch("core.thermal_sensors.read_windows_storage_temp_c", return_value=None), patch(
+            "core.thermal_sensors.read_windows_board_temp_c", return_value=None
+        ), patch("core.thermal_sensors.read_windows_battery_temp_c", return_value=None), patch(
+            "core.thermal_sensors.psutil.sensors_temperatures", return_value={}, create=True
+        ) as neg_mock:
             self.assertIsNone(neg.probe()["cpu_temp_c"])
             clock[0] = 130.0
             neg.probe()

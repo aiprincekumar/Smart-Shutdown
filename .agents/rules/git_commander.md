@@ -1,7 +1,7 @@
 ﻿# Git Commander Architecture & VCS Governance (Rules 15 & 16)
 
 > **Universal Version Control & Release SSOT (Rules 15 & 16):**
-> - **6-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash Commander** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code Commander** [`code_commander.md`](code_commander.md) (`3D`) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) (`MCP`)
+> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash Commander** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code Commander** [`code_commander.md`](code_commander.md) (`3D`) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) (`MCP`) | **QA Commander** [`qa_commander.md`](qa_commander.md) (`QA`) | **Agent Commander** [`agent_commander.md`](agent_commander.md) (`Runtime`)
 > - **Core & Operations:** [`foundation_core.md`](foundation_core.md) | [`special_operations_guide.md`](special_operations_guide.md) | [`architecture_recommendation.md`](architecture_recommendation.md)
 > - **Navigation & Depts:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
@@ -25,7 +25,7 @@
 
 ## 👤 2. Developer Identity & Global Git Profile (Rule 16)
 
-Every agent, Level 4 execution subagent, release script, and local CLI transaction across all workspaces **MUST** bind exclusively to the verified developer identity and Windows NTFS resilience flags recorded in [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Section 2):
+Every agent, Level 4 execution subagent ([`agent_commander.md`](agent_commander.md) — `github_operations_specialist`), release script, and local CLI transaction across all workspaces **MUST** bind exclusively to the verified developer identity and Windows NTFS resilience flags recorded in [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Section 2):
 
 - **Developer Full Name:** Atul Verma
 - **GitHub Handle / Username:** `aiprincekumar`
@@ -100,7 +100,7 @@ gitleaks detect --no-git --redact
 - **Cross-Cutting AppSec Boundary:** Deep regex classification, false-positive suppression (`scripts/security/secret_scanner.py`), and Rules 10 & 12 credential hygiene are governed by [`special_operations_guide.md`](special_operations_guide.md) (Section 4) and [`departmental_rules.md#dept-10-appsec-infosec`](departmental_rules.md#dept-10-appsec-infosec) (`Gate 10-B`).
 
 ### 4.2 Mandatory 3-Point Terminal Proof & Clean Tree Check
-Before declaring any online push complete (Rule 15 & [`departmental_rules.md#dept-12-devops-build-release`](departmental_rules.md#dept-12-devops-build-release) `Gate 12-B`), inspect and preserve raw terminal output for all three proofs:
+Before declaring any online push complete (Rule 15, [`qa_commander.md`](qa_commander.md) Grade A+ / `npm run rules:check`, and [`departmental_rules.md#dept-12-devops-build-release`](departmental_rules.md#dept-12-devops-build-release) `Gate 12-B`), inspect and preserve raw terminal output for all three proofs:
 1. **Commit Record (`git log -1`):** Exact short/full commit SHA, Rule 16 author metadata, and Conventional Commit header.
 2. **Remote Transfer (`git push`):** Explicit upstream push confirmation showing pushed ref range (`<old>..<new> main -> main`).
 3. **Post-Push Tree State (`git status`):** Clean working tree confirmation (`nothing to commit, working tree clean`) or explicitly accounted sibling dirty paths.
@@ -128,7 +128,7 @@ Keep feature/fix branches short-lived (`feature/<slug>`, `fix/<slug>`, `refactor
 | **SemVer Library Releases** | `github-release` | `C:\Users\Atul Verma\.gemini\config\skills\github-release\SKILL.md` |
 
 ### 5.3 Concurrent Dirty-Tree Isolation (`GIT_INDEX_FILE`) & Destructive Action Bans
-- **Isolated Staging for Concurrent Workspaces:** When unrelated uncommitted work from parallel tasks exists in the same working tree, isolate task commits using a temporary index file rather than `git add -A`:
+- **Isolated Staging for Concurrent Workspaces:** When unrelated uncommitted work from parallel Level 4 subagents ([`agent_commander.md`](agent_commander.md)) exists in the same working tree, isolate task commits using a temporary index file rather than `git add -A`:
   ```powershell
   Copy-Item .git\index .git\index.task.tmp -Force
   $env:GIT_INDEX_FILE = ".git\index.task.tmp"
@@ -150,4 +150,4 @@ Keep feature/fix branches short-lived (`feature/<slug>`, `fix/<slug>`, `refactor
 - [ ] **Encoding & Size:** Single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), pure LF (`CRLF=0`), `< 500` lines, `< 16 KB` optimal (`< 20,480 B` Rule 27 ceiling).
 - [ ] **Syntax & Purity:** Pure English (`0` Devanagari `\u0900-\u097F`; Roman Hindi commit notice string only), balanced triple-backtick code fences, quoted Mermaid nodes `id["..."]` (`0` HTML tags), valid Markdown links.
 - [ ] **Identity & Resilience (Rule 16):** Verified `Atul Verma` / `aiprincekumar` / `aiprincekumar010100@gmail.com` and Windows NTFS Git flags configured cleanly.
-- [ ] **Safety & Proof (Rule 15):** Verified `git ls-remote --exit-code origin`, `gitleaks detect --redact` + `--no-git --redact` (`0` leaks), `npm run rules:check` parity on rule updates, and 3-point terminal proof (`git log -1`, `git push`, `git status`).
+- [ ] **Safety & Proof (Rule 15):** Verified `git ls-remote --exit-code origin`, `gitleaks detect --redact` + `--no-git --redact` (`0` leaks), `npm run rules:check` & Grade A+ QA ([`qa_commander.md`](qa_commander.md)), and 3-point terminal proof (`git log -1`, `git push`, `git status`).

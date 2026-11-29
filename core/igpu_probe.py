@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Sequence
 import psutil
 from core.igpu_win32_dxgi import PdhGpuEngineSampler, aggregate_gpu_engine_samples, discover_dxgi_adapters, extract_luid_token, query_d3dkmt_temp_c
 from core.thermal_tier_readers import _safe_attr
+from core.windows_board_battery_thermals import read_lhm_clr_igpu_temp
 from core.windows_thermal_fallback import can_init_pylhm_computer, parse_temp_c, refresh_lhm_computer, sanitize_pylhm_atexit, wmi_com_scope
 
 _SOFTWARE_TOKENS = ("microsoft basic render", "remote display", "indirect display", "virtual", "basic display", "vmware", "vbox")
@@ -70,6 +71,17 @@ def _matches_igpu_thermal(meta: str, igpu_names: Sequence[str]) -> bool:
         return False
     return any(tok in low for tok in _IGPU_THERMAL_TOKENS) or any(name in low for name in igpu_names if name)
 
+def _collect_igpu_dict_temps(sensors: Dict[str, Any], vals: List[float], depth: int = 0) -> None:
+    """Collect non-CPU temperature values from a PyLHM iGPU sensor dict and nested SubHardware."""
+    if not isinstance(sensors, dict) or depth > 3:
+        return
+    for key, val in sensors.items():
+        if str(key).lower() == "temperature" and isinstance(val, dict):
+            vals.extend(t for s_name, raw in val.items() if not any(tok in str(s_name).lower() for tok in _BLOCKED_THERMAL_TOKENS) for t in (parse_temp_c(raw),) if t is not None)
+        elif isinstance(val, dict) and str(key).lower() in ("subhardware", "sub_hardware") or (depth > 0 and isinstance(val, dict)):
+            _collect_igpu_dict_temps(val, vals, depth + 1)
+
+
 def _extract_pylhm_igpu_temp(comp: Any, igpu_names: Sequence[str]) -> Optional[float]:
     """Read dedicated integrated GPU temperature from a PyLibreHardwareMonitor instance."""
     gpu_map = _safe_attr(comp, "gpu")
@@ -77,11 +89,8 @@ def _extract_pylhm_igpu_temp(comp: Any, igpu_names: Sequence[str]) -> Optional[f
         return None
     vals: List[float] = []
     for hw_name, sensors in gpu_map.items():
-        if not isinstance(sensors, dict) or not _matches_igpu_thermal(str(hw_name), igpu_names):
-            continue
-        tmap = sensors.get("Temperature") or next((v for k, v in sensors.items() if str(k).lower() == "temperature"), None)
-        if isinstance(tmap, dict):
-            vals.extend(v for v in (parse_temp_c(r) for r in tmap.values()) if v is not None)
+        if isinstance(sensors, dict) and _matches_igpu_thermal(str(hw_name), igpu_names):
+            _collect_igpu_dict_temps(sensors, vals)
     return max(vals) if vals else None
 
 def _sensor_igpu_temp(sensor: Any, igpu_names: Sequence[str]) -> Optional[float]:
@@ -134,22 +143,33 @@ class IGpuProbe:
             igpus = [a for a in _discover_wmi_adapters() if classify_integrated_adapter(a)]
         return igpus, [str(a["luid"]) for a in igpus if a.get("luid")], [str(a.get("name") or "").strip().lower() for a in igpus if a.get("name")]
 
+    def _init_lhm_igpu(self) -> Any:
+        """Lazily initialize PyLHM Computer with IsCpuEnabled+IsGpuEnabled and mock fallback."""
+        try: from PyLibreHardwareMonitor import Computer  # type: ignore
+        except (ImportError, AttributeError): self._lhm_unavailable = True; return None
+        if not can_init_pylhm_computer(Computer): return None
+        try: comp = Computer(IsCpuEnabled=True, IsGpuEnabled=True)
+        except TypeError: comp = Computer(IsGpuEnabled=True)
+        sanitize_pylhm_atexit(comp)
+        if not getattr(comp, "load_sucess", getattr(comp, "load_success", True)): return None
+        gpu_mon = getattr(comp, "_gpu_monitor", None)
+        if gpu_mon is not None and hasattr(gpu_mon, "IsCpuEnabled") and not getattr(gpu_mon, "IsCpuEnabled", False):
+            try: gpu_mon.IsCpuEnabled = True
+            except Exception: pass
+        self._lhm_computer = comp
+        return comp
+
     def _query_lhm_temp(self, igpu_names: Sequence[str], now: float) -> Optional[float]:
         """Try reading integrated GPU temp via PyLibreHardwareMonitor with cooldown."""
         if self._lhm_unavailable or now < self._tier_cooldowns.get("lhm", 0.0):
             return None
         if self._lhm_computer is None:
-            try:
-                from PyLibreHardwareMonitor import Computer  # type: ignore
-                if can_init_pylhm_computer(Computer):
-                    comp = Computer(IsGpuEnabled=True)
-                    sanitize_pylhm_atexit(comp)
-                    if getattr(comp, "load_sucess", getattr(comp, "load_success", True)): self._lhm_computer = comp
-            except (ImportError, AttributeError): self._lhm_unavailable = True; return None
+            try: self._init_lhm_igpu()
             except Exception: pass
         if self._lhm_computer is not None:
             refresh_lhm_computer(self._lhm_computer)
             val = _extract_pylhm_igpu_temp(self._lhm_computer, igpu_names)
+            if val is None: val = read_lhm_clr_igpu_temp(self._lhm_computer, igpu_names, _matches_igpu_thermal)
             if val is not None: return val
         self._tier_cooldowns["lhm"] = now + self._negative_ttl_sec
         return None

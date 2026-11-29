@@ -3,7 +3,7 @@
 > **Universal Slash Command SSOT (Rule 24 & Command Governance):**
 > - **Core & Hierarchy:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md)
 > - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
-> - **6-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`)
+> - **8-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
 > - **Depts & Ops:** [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
@@ -39,13 +39,13 @@ flowchart TD
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`/grill-me`** | Default | L3B -> Mgr -> CEO | `ask_question`, `interview-me`, `git ls-remote` | Rule 24 / Pillar A | `DEEP_SPEC_ACTIVE` |
 | **`/plan`** | On-Demand | L3C Prompt Commander | `temp_prompt/`, `phase-prompt-architect` | Rule 22 / Pillar C | `EXTENSION_SLOT_READY` |
-| **`/teamwork`** | Per-Task | L1 -> L2 -> L4 | `invoke_subagent`, `team-agent-orchestration` | Rule 1, 2, 24 | `EXTENSION_SLOT_READY` |
+| **`/teamwork`** | Per-Task | L1 -> L2 -> L4 | `invoke_subagent`, `team-agent-orchestration`, [`agent_commander.md`](agent_commander.md) | Rule 1, 2, 24 | `EXTENSION_SLOT_READY` |
 | **`/swarm`** | Explicit Only | Swarm Coordinator | `swarm`, `swarm_pane`, `swarm_monitor` | Explicit Guard | `EXTENSION_SLOT_READY` |
-| **`/boost`** | Complex | L1 -> L2 (`pro`) | `Model: "pro"`, `3C`+`3D`, Independent QA | Rule 25 / Pillar D | `EXTENSION_SLOT_READY` |
+| **`/boost`** | Complex | L1 -> L2 (`pro`) | `Model: "pro"`, `3C`+`3D`, [`qa_commander.md`](qa_commander.md) | Rule 25 / Pillar D | `EXTENSION_SLOT_READY` |
 | **`/browser`** | Web UI / App | `browser` (`flash`) | `invoke_subagent`, `BROWSER_HOST_FACTS` | Subagent Mandate | `EXTENSION_SLOT_READY` |
-| **`/goal`** | Long-Run | L1 -> L2 + Monitor | `continuous-agent-loop`, `manage_task` | Rule 1, 26 | `EXTENSION_SLOT_READY` |
+| **`/goal`** | Long-Run | L1 -> L2 + Monitor | `continuous-agent-loop`, `manage_task`, [`agent_commander.md`](agent_commander.md), [`qa_commander.md`](qa_commander.md) | Rule 1, 26 | `EXTENSION_SLOT_READY` |
 | **`/compact`** | Phase End | Session + Sentinel | `strategic-compact`, `memory-sync-sentinel` | Rule 23 | `EXTENSION_SLOT_READY` |
-| **`/schedule`** | Cron / Timer | Scheduler + SubMgr | `schedule`, `manage_task` | Rule 26 | `EXTENSION_SLOT_READY` |
+| **`/schedule`** | Cron / Timer | Scheduler + SubMgr | `schedule`, `manage_task`, [`agent_commander.md`](agent_commander.md) | Rule 26 | `EXTENSION_SLOT_READY` |
 | **`/learn`** | Post-Fix | L2 -> L3A / Dept 07 | `rules-distill`, `npm run rules:check` | Rule 6, 27 | `EXTENSION_SLOT_READY` |
 
 **Routing Invariants:**
@@ -139,7 +139,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Hierarchy Owner & Gate:** L1 CEO -> L2 Manager -> Gate (`3A`–`3D`) -> L4.
 - **Tools & Skills:** `invoke_subagent`, `send_message`, `team-agent-orchestration`, `parallel-execution-optimizer`, `dynamic_departments_matrix.md`.
 - **Guardrails & Pre-Conditions:** Enforce L1/L2 Zero-Code Locks, Zero-Skip L3, `AUTH-MGR-*`, independent QA Exit 0.
-- **Execution Contract:** Run parallel L4 bursts; monitor via `manage_task: list`; sync `memory.md` (Rule 23).
+- **Execution Contract:** Run parallel L4 bursts ([`agent_commander.md`](agent_commander.md)); monitor via `manage_task: list`; sync `memory.md` (Rule 23).
 - **Rule 28 Split Trigger:** > 40 L -> `architecture_recommendation.md` / `team-agent-orchestration/SKILL.md`.
 
 ### 5.3 /swarm
@@ -154,7 +154,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Status:** `EXTENSION_SLOT_READY`
 - **Hierarchy Owner & Gate:** L1 CEO -> L2 (`Model: "pro"`) -> Gate (`3A`–`3D`).
 - **Tools & Skills:** `Model: "pro"` (Rule 25), `architecture-decision-records`, `doubt-driven-development`, `security-review`.
-- **Guardrails & Pre-Conditions:** High-rigor complex mode; never skip L3C/L3D audits or independent QA verification.
+- **Guardrails & Pre-Conditions:** High-rigor complex mode; never skip L3C/L3D audits or independent QA verification ([`qa_commander.md`](qa_commander.md)).
 - **Execution Contract:** Pair deep reasoning with `3C` phases, `3D` modularity, Dept 08/10 review, `gitleaks`, Exit 0.
 - **Rule 28 Split Trigger:** > 40 L -> `config/skills/boost-workflow/SKILL.md`.
 
@@ -170,8 +170,8 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Status:** `EXTENSION_SLOT_READY`
 - **Hierarchy Owner & Gate:** L1 CEO -> L2 -> L4 + Sub Manager.
 - **Tools & Skills:** `continuous-agent-loop`, `ralphinho-rfc-pipeline`, `verification-loop`, `manage_task`, `memory.md`.
-- **Guardrails & Pre-Conditions:** Long-horizon mode; checkpoint `memory.md` Sec 0 (Rule 23); halt identical-error loops; obey Rule 26.
-- **Execution Contract:** Iterate milestones until independent QA passes 100% (Exit 0) with 0 `gitleaks` leaks.
+- **Guardrails & Pre-Conditions:** Long-horizon mode; checkpoint `memory.md` Sec 0 (Rule 23); halt identical-error loops; obey Rule 26 ([`agent_commander.md`](agent_commander.md)).
+- **Execution Contract:** Iterate milestones until independent QA ([`qa_commander.md`](qa_commander.md)) passes 100% (Exit 0) with 0 `gitleaks` leaks.
 - **Rule 28 Split Trigger:** > 40 L -> `config/skills/continuous-agent-loop/SKILL.md`.
 
 ### 5.7 /compact
@@ -185,7 +185,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 ### 5.8 /schedule
 - **Status:** `EXTENSION_SLOT_READY`
 - **Hierarchy Owner & Gate:** Scheduler + Sub Manager (Rule 26).
-- **Tools & Skills:** `schedule` (`DurationSeconds`, `CronExpression`, `IsDaemon`, `ExactTiming`, `TimerCondition`), `manage_task` (`list`/`status`/`kill`).
+- **Tools & Skills:** `schedule` (`DurationSeconds`, `CronExpression`, `IsDaemon`, `ExactTiming`, `TimerCondition`), `manage_task` (`list`/`status`/`kill`) per [`agent_commander.md`](agent_commander.md).
 - **Guardrails & Pre-Conditions:** Ban shell `sleep`; default `ExactTiming: false`; `IsDaemon: true` standing crons only; kill done timers.
 - **Execution Contract:** Register timer/cron, end turn reactively (0 polling), handle `Prompt`, audit `manage_task: list`.
 - **Rule 28 Split Trigger:** > 40 L -> `config/rules/SCHEDULER_ARCHITECTURE.md`.
@@ -204,4 +204,4 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 
 - [ ] **Encoding & Size:** Single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), LF (`CRLF=0`), `< 500 L`, `< 16 KB` optimal (`< 20 KB` Rule 27).
 - [ ] **Syntax & Purity:** Pure English (`0` Devanagari), even triple-backtick fences, quoted Mermaid `id["..."]` (0 HTML), underscored tools (`ask_question`, `invoke_subagent`, `send_message`, `manage_task`).
-- [ ] **SSOT Parity:** 10 cmds (Sec 2), `/grill-me` (Sec 3), 6-field schema (Sec 4), 9 `EXTENSION_SLOT_READY` slots (Sec 5), valid links, `0` `gitleaks`, `npm run rules:check`.
+- [ ] **SSOT Parity:** 10 cmds (Sec 2), `/grill-me` (Sec 3), 6-field schema (Sec 4), 9 `EXTENSION_SLOT_READY` slots (Sec 5), valid links, `0` `gitleaks`, `npm run rules:check` ([`qa_commander.md`](qa_commander.md)).

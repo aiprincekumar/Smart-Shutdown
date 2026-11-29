@@ -1,4 +1,13 @@
-﻿## [CHG-20261129-001] - 2026-11-29 00:31:00
+﻿## [CHG-20261129-002] - 2026-11-30 00:25:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261129-002_00-25-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-29/change_CHG-20261129-002_00-25-00.md)
+- **Target Scope:** `core/windows_storage_thermals.py`, `core/windows_board_battery_thermals.py`, `core/thermal_sensors.py`, `core/thermal_tier_readers.py`, `core/igpu_probe.py`, `tests/test_windows_native_thermals.py`, `tests/test_multi_thermal_dual_sparklines.py`, `.agents/rules/*` (`17/17`), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Resolved PyLHM `SubHardware`/Intel iGPU enablement flags and added native Windows NVMe/SATA/Board/Battery thermal probes (`TASK-PYLHM-THERMAL-SENSOR-FIX-001` / `AUTH-MGR-20261130-PYLHM-P4REL`): updated `core/igpu_probe.py` (`253` L, `IsCpuEnabled=True, IsGpuEnabled=True` w/ mock fallback) and `core/thermal_tier_readers.py` (`121` L, recursive `SubHardware`); added `core/windows_storage_thermals.py` (`161` L; non-admin 64-bit `HANDLE` NVMe IOCTL `pid=51` + Admin SATA WMI), `core/windows_board_battery_thermals.py` (`191` L; ACPI `is_verified_board_zone`, Battery `0x294044` `BatteryTemperature=2`, CLR `SubHardware` bridge), and `_query_native_win32` in `core/thermal_sensors.py` (`152` L); authored `tests/test_windows_native_thermals.py` (`386` L) & aligned `test_multi_thermal_dual_sparklines.py` (`350` L); repaired `.agents/rules/` to `17/17` parity, cleaned caches, pruned `temp_prompt/pylhm_thermal_sensor_fix/`, and synced dual `memory.md` (`S.No 037`, `< 20 KB`).
+- **Verification:** `.venv` `pytest` **138/138** (+ 21 subtests), `.local` `unittest` **138/138**, live NVMe `disk_temp_c` `45-46°C`, `cpu_temp_c` `29.9°C`, `igpu_temp_c`/`battery_temp_c`/`mobo_temp_c` `None` (zero fabrication), `py_compile` & `--help` `exit 0`, `npm run rules:check` **17/17 PASS**, `gitleaks` **0** leaks, live daemon `PID 12656` active.
+
+---
+
+## [CHG-20261129-001] - 2026-11-29 00:31:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261129-001_00-31-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-11-29/change_CHG-20261129-001_00-31-00.md)
 - **Target Scope:** `core/igpu_probe.py`, `core/igpu_win32_dxgi.py`, `core/{__init__,coordinator_monitoring,monitoring_registry,system_metrics,telemetry_collector}.py`, `gui/components/{dashboard_view,health_summary,health_system_cards,monitoring_visibility,settings_monitoring_grid,telemetry_sparklines,telemetry_specs,telemetry_thermal_specs,telemetry_view}.py`, `gui/unified_app.py`, `tests/conftest.py`, `tests/test_igpu_probe_and_cards.py`, 8 aligned `tests/test_*.py` suites, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`

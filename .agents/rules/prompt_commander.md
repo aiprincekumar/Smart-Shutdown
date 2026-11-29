@@ -2,7 +2,7 @@
 
 > **Authoritative Specification & Governance (Universal Rule 22, Level 3C SSOT):**
 > - **Specialist Role:** Level 3C Prompt Commander Specialist (`prompt_generation_specialist`)
-> - **6-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Code Commander** [`code_commander.md`](code_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md)
+> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Code Commander** [`code_commander.md`](code_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) | **QA Commander** [`qa_commander.md`](qa_commander.md) | **Agent Commander** [`agent_commander.md`](agent_commander.md)
 > - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
@@ -200,7 +200,7 @@ Sub Agents are constitutionally prohibited from executing instructions without a
 
 ## 📡 7. Sub Manager Compliance & Stalled-Task Monitoring
 
-The background **Sub Manager** continuously inspects the active process table and decision gate state:
+The background **Sub Manager** continuously inspects the active process table and decision gate state per [`agent_commander.md`](agent_commander.md) (Rule 26):
 - **Telemetry Inspection:** Regularly polls process states via `manage_task` with action `list`.
 - **Hang & Timeout Sentinel:** If prompt generation or specialist advisory remains in a waiting state for longer than the timeout threshold (default 600s), the Sub Manager raises an immediate alert to the Manager and trips the gate state to `BLOCKED`.
 - **Zero Zombie Guarantee:** Stalled, crashed, or unresponsive subagent processes are flagged for immediate termination.
@@ -210,7 +210,7 @@ The background **Sub Manager** continuously inspects the active process table an
 ## 🧹 8. Ephemeral Lifecycle & Post-QA Hygiene
 
 ### 8.1 Knowledge Crystallization
-Upon successful completion of all phases and independent QA Grade A+ certification:
+Upon successful completion of all phases and independent QA Grade A+ certification per [`qa_commander.md`](qa_commander.md):
 1. Architectural decisions, schema changes, and defect resolutions are crystallized into [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) and `project_feature_memory.md`.
 2. All modifications are logged to the 5-tier changes log per Rule 6.
 3. Commits and upstream pushes are executed per Rule 15 ([`git_commander.md`](git_commander.md)).

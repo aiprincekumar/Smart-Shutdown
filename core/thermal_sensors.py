@@ -3,6 +3,8 @@
 
 import time, psutil
 from typing import Any, Dict, Optional, Tuple
+from core.windows_board_battery_thermals import read_lhm_subhardware_thermals, read_windows_battery_temp_c, read_windows_board_temp_c
+from core.windows_storage_thermals import read_windows_storage_temp_c
 from core.windows_thermal_fallback import can_init_pylhm_computer, parse_temp_c, read_windows_thermal_fallback, refresh_lhm_computer, sanitize_pylhm_atexit, wmi_com_scope
 
 from core.thermal_tier_readers import (
@@ -65,6 +67,7 @@ class ThermalProbe:
         refresh_lhm_computer(comp)
         out = {key: _extract_lhm_temp(_safe_attr(comp, attr), exclude_igpu=(key == "gpu_temp_c")) for key, attr in _LHM_ATTRS}
         if out["mobo_temp_c"] is None: out["mobo_temp_c"] = _extract_lhm_temp(_safe_attr(comp, "controller"))
+        read_lhm_subhardware_thermals(comp, out)
         if not any(out[k] is not None for k in THERMAL_KEYS): self._tier_cooldowns["lhm"] = now + self._negative_ttl_sec
         return out
 
@@ -90,6 +93,22 @@ class ThermalProbe:
         self._run_subtier("pdh", now, lambda: read_windows_thermal_fallback(out))
         return out
 
+    def _query_native_win32(self, merged: Dict[str, Optional[float]]) -> None:
+        """Fill missing disk, mobo, and battery temps via native Win32 probes with cooldowns."""
+        now = time.monotonic()
+        slots = (
+            ("win_disk", "disk_temp_c", read_windows_storage_temp_c),
+            ("win_board", "mobo_temp_c", read_windows_board_temp_c),
+            ("win_batt", "battery_temp_c", read_windows_battery_temp_c),
+        )
+        for tier, key, reader in slots:
+            if merged[key] is None and now >= self._tier_cooldowns.get(tier, 0.0):
+                val = reader()
+                if val is not None:
+                    merged[key] = val
+                else:
+                    self._tier_cooldowns[tier] = now + self._negative_ttl_sec
+
     def _query_psutil(self) -> Optional[Dict[str, Optional[float]]]:
         """Query cross-platform psutil.sensors_temperatures() when supported."""
         try:
@@ -111,12 +130,16 @@ class ThermalProbe:
         if self._next_probe_ts is not None and now < self._next_probe_ts:
             return dict(self._cached)
         merged = _empty_thermals()
-        for query_fn in (self._query_pylhm, self._query_wmi, self._query_pdh, self._query_psutil):
+        for query_fn in (self._query_pylhm, self._query_wmi, self._query_pdh):
             if all(merged[k] is not None for k in THERMAL_KEYS):
                 break
             if query_fn == self._query_pdh and merged.get("cpu_temp_c") is not None:
                 continue
             _merge_thermal_src(merged, query_fn())
+        if any(merged[k] is None for k in ("disk_temp_c", "mobo_temp_c", "battery_temp_c")):
+            self._query_native_win32(merged)
+        if not all(merged[k] is not None for k in THERMAL_KEYS):
+            _merge_thermal_src(merged, self._query_psutil())
         has_any = any(merged[k] is not None for k in THERMAL_KEYS)
         ttl = self._cache_ttl_sec if has_any else self._negative_ttl_sec
         self._cached, self._next_probe_ts = merged, now + ttl

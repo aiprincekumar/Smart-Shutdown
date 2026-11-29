@@ -9,25 +9,27 @@
 > - **Skill Commander:** [`skill_commander.md`](skill_commander.md) (Level 3A, Rules 3–4, `context7-mcp`)
 > - **Git Commander:** [`git_commander.md`](git_commander.md) (Rules 15–16, `gitleaks`, `git-cliff`)
 > - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md) (MCP servers, schemas, plugin accounts)
+> - **QA Commander:** [`qa_commander.md`](qa_commander.md) (Rule 13, Pillar D, 8-Battery QA)
+> - **Agent Commander:** [`agent_commander.md`](agent_commander.md) (Rules 2, 17, 25, 26, SubMgr)
 > - **SaaS Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) (9-phase SaaS skills)
 > - **Desktop Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) (8-phase desktop skills)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md) (CEO Zero-Code Lock & governance)
 > - **Special Ops:** [`special_operations_guide.md`](special_operations_guide.md) (SRE backup, logs, BOM)
 > - **Dynamic Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) (14-dept skill router)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md) (Dept 01–14 thresholds & gates)
-> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (Active 14-document index, 23 files)
+> - **Universal Rules Pointer:** [`universal_rules.md`](universal_rules.md) (16-doc index, 25 files)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
 ---
 
 ## 🧭 1. Enterprise Departmental Architecture Overview
 
-Antigravity runs on the **4-Level Command Hierarchy** ([`architecture_recommendation.md`](architecture_recommendation.md)) and **6-Commander Tier-1 SSOT Suite**:
+Antigravity runs on the **4-Level Command Hierarchy** ([`architecture_recommendation.md`](architecture_recommendation.md)) and **8-Commander Tier-1 SSOT Suite**:
 - **Level 1 (CEO):** Sole user interface; strategy & delegation to Level 2 Manager (Zero-Code Hard Lock).
 - **Level 2 (Manager):** Tactical commander; enforces Zero-Code Hard Lock, Specialist Decision Gate (Zero-Skip Level 3), and delegates execution exclusively to Level 4 Sub Agents.
-- **Level 3 (Specialists):** `Skill Manager` ([`skill_commander.md`](skill_commander.md); Rules 3–4), `Slash Commander Specialist` ([`slash_commander.md`](slash_commander.md); Rule 24), `Prompt Commander Specialist` ([`prompt_commander.md`](prompt_commander.md); Rule 22), and `Code Commander Specialist` ([`code_commander.md`](code_commander.md); Rule 28), paired with `Git` ([`git_commander.md`](git_commander.md)) & `MCP` ([`mcp_commander.md`](mcp_commander.md)) SSOTs. Mandatory gate; cannot be bypassed.
-- **Level 4 (Execution Sub Agents):** Sole code mutation authority across 14 depts ([`departmental_rules.md`](departmental_rules.md)); requires independent QA signoff. Level 1/2 edits prohibited.
-- **Sub Manager (Monitor):** Passive monitor detecting hangs, stalled tasks, and port lockups.
+- **Level 3 (Specialists):** `Skill Manager` ([`skill_commander.md`](skill_commander.md); Rules 3–4), `Slash Commander Specialist` ([`slash_commander.md`](slash_commander.md); Rule 24), `Prompt Commander Specialist` ([`prompt_commander.md`](prompt_commander.md); Rule 22), and `Code Commander Specialist` ([`code_commander.md`](code_commander.md); Rule 28), paired with `Git` ([`git_commander.md`](git_commander.md)), `MCP` ([`mcp_commander.md`](mcp_commander.md)), `QA` ([`qa_commander.md`](qa_commander.md)), & `Agent` ([`agent_commander.md`](agent_commander.md)) SSOTs. Mandatory gate; cannot be bypassed.
+- **Level 4 (Execution Sub Agents):** Sole code mutation authority across 14 depts ([`departmental_rules.md`](departmental_rules.md)); requires independent QA signoff ([`qa_commander.md`](qa_commander.md)). Level 1/2 edits prohibited.
+- **Sub Manager (Monitor):** Passive monitor ([`agent_commander.md`](agent_commander.md)) detecting hangs, stalled tasks, and port lockups.
 - **Decision Gate:** 10-state machine (`.agents/state/decision_gate_state.json`), verified via `npm run test:decision-gate`.
 
 ---
@@ -35,7 +37,7 @@ Antigravity runs on the **4-Level Command Hierarchy** ([`architecture_recommenda
 ## ⚖️ 2. Rule Precedence Hierarchy & Operating Boundary
 
 Governed by the Two-Tier Precedence Matrix in [`foundation_core.md`](foundation_core.md):
-- **Tier 1 (Universal Rules ALWAYS WIN):** CEO/Manager Zero-Code delegation (Rule 1), Zero-Skip Level 3 Gate, Level 4 execution + QA Gate, Zero-Scan [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) anchoring (Rule 0/21), Atul Verma & Git Engine ([`git_commander.md`](git_commander.md); Rules 15–16), MCP/plugin SSOT ([`mcp_commander.md`](mcp_commander.md)), zero secrets/SAST (Rule 10/12), 10-day FIFO backup & Rule In Hindi (Rule 5), 5-Tier Changes Log (Rule 6), `npm run rules:check` (Rule 27), and Rule 24 ([`slash_commander.md`](slash_commander.md)).
+- **Tier 1 (Universal Rules ALWAYS WIN):** CEO/Manager Zero-Code delegation (Rule 1), Zero-Skip Level 3 Gate, Level 4 execution + QA Gate ([`qa_commander.md`](qa_commander.md); Rule 13/Pillar D), Agent runtime/recovery ([`agent_commander.md`](agent_commander.md); Rules 2, 17, 25, 26), Zero-Scan [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) anchoring (Rule 0/21), Atul Verma & Git Engine ([`git_commander.md`](git_commander.md); Rules 15–16), MCP/plugin SSOT ([`mcp_commander.md`](mcp_commander.md)), zero secrets/SAST (Rule 10/12), 10-day FIFO backup & Rule In Hindi (Rule 5), 5-Tier Changes Log (Rule 6), `npm run rules:check` (Rule 27), and Rule 24 ([`slash_commander.md`](slash_commander.md)).
 - **Tier 2 (Project-Level Rules WIN):** Tech stack (React/Vue), `DESIGN.md` tokens, and business schema within Tier 1 limits.
 
 ---
@@ -55,6 +57,8 @@ Governed by the Two-Tier Precedence Matrix in [`foundation_core.md`](foundation_
 | **Code Cmdr** | **Code Commander SSOT** | Level 3D Rule 28 thresholds & feature slices | `pro` | [`code_commander.md`](code_commander.md) |
 | **Git Cmdr** | **Git Commander SSOT** | Rules 15 & 16, push engine, `gitleaks` & `git-cliff` | `flash_lite` | [`git_commander.md`](git_commander.md) |
 | **MCP Cmdr** | **MCP Commander SSOT** | MCP servers, schema lookup, plugin accounts & config guard | `flash` | [`mcp_commander.md`](mcp_commander.md) |
+| **QA Cmdr** | **QA Commander SSOT** | Rule 13, Pillar D, 8-Battery QA & rules:check | `flash` / `pro` | [`qa_commander.md`](qa_commander.md) |
+| **Agent Cmdr** | **Agent Commander SSOT** | Rules 2, 17, 25, 26, SubMgr & Restart Recovery | `pro` | [`agent_commander.md`](agent_commander.md) |
 | **SaaS Skills** | **SaaS Skills Blueprint** | 9-phase SaaS lifecycle skills & gap routing | `flash` | [`saas_skills_blueprint.md`](saas_skills_blueprint.md) |
 | **Desktop Skills** | **Desktop Skills Blueprint** | 8-phase desktop skills, UIA E2E & native guards | `flash` | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) |
 | **Dept 01** | **Product Requirements** | PRD authoring, user stories, specs | `flash` | [Dept 01](departmental_rules.md#dept-01-product-requirements) |
@@ -122,7 +126,7 @@ Verify all 7 items before task completion:
 - [ ] **Memory Anchoring:** Continuous sync with [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) (Rule 23).
 - [ ] **Zero-Scan Compliance:** Zero-scan rule: zero blind recursive scans (`dir /s`, `find`) (Rule 0 / 21).
 - [ ] **Dynamic Skill Adherence:** Full compliance with assigned departmental skill bindings.
-- [ ] **Quality Gate Certification:** `npm run build` and `npm test` pass with zero errors (Rule 12/08).
+- [ ] **Quality Gate Certification:** `npm run build` & `npm test` pass (`exit 0`) via independent QA ([`qa_commander.md`](qa_commander.md); Rule 13/Pillar D).
 - [ ] **Security Audit:** Zero hardcoded credentials, API keys, or injection bugs (Rule 10).
 - [ ] **Changes Log Audit Entry:** Standardized 5-tier audit entry in `changes_log/` (Rule 6).
 - [ ] **Rules Health Sentinel:** Run `npm run rules:check` for truncation, links, purity, and MD5 parity (Rule 27).
@@ -135,7 +139,7 @@ Verify all 7 items before task completion:
 | :--- | :--- | :--- | :--- |
 | **Rule 0** | Zero-Scan Bootstrap & Memory Anchoring | Architecture | [`foundation_core.md`](foundation_core.md) |
 | **Rule 1** | CEO Orchestrator & Subagent Delegation | Delegation | [`foundation_core.md`](foundation_core.md) |
-| **Rule 2** | Pre-Task Parallel Dispatch Optimization | Parallelism | [`foundation_core.md`](foundation_core.md) |
+| **Rule 2** | Pre-Task Parallel Dispatch Optimization | Parallelism | [`agent_commander.md`](agent_commander.md) |
 | **Rule 3** | Skill Requirement Discovery & Sourcing | Tooling | [`skill_commander.md`](skill_commander.md) |
 | **Rule 4** | Mandatory Skill Duplication Verification | Tooling | [`skill_commander.md`](skill_commander.md) |
 | **Rule 5** | Antigravity Backup, 10-Day FIFO & Rule In Hindi | SRE & DR | [`special_operations_guide.md`](special_operations_guide.md) |
@@ -146,11 +150,11 @@ Verify all 7 items before task completion:
 | **Rule 10** | Surgical File Editing Safety & Regressions | Reliability | [`special_operations_guide.md`](special_operations_guide.md) |
 | **Rule 11** | Error Handling & Credential-Free Logging | Robustness | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) |
 | **Rule 12** | Security Best Practices, OWASP & SAST | InfoSec | [`special_operations_guide.md`](special_operations_guide.md) |
-| **Rule 13** | Test Verification Gates & Automated Quality | QA Gates | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) |
+| **Rule 13** | Test Verification Gates & Automated Quality | QA Gates | [`qa_commander.md`](qa_commander.md) |
 | **Rule 14** | Technical Documentation & Reporting | Documentation | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) |
 | **Rule 15** | Git Operations & Autonomous Push Engine | VCS Governance | [`git_commander.md`](git_commander.md) |
 | **Rule 16** | Developer Identity: Atul Verma (aiprincekumar) | Author Identity | [`git_commander.md`](git_commander.md) |
-| **Rule 17** | Dedicated Subagent per Language | Language | [`foundation_core.md`](foundation_core.md) |
+| **Rule 17** | Dedicated Subagent per Language | Language | [`agent_commander.md`](agent_commander.md) |
 | **Rule 18** | Project Rules Replication & Active Sync | Governance | [`master_rules_navigator.md`](master_rules_navigator.md) |
 | **Rule 19** | Single-Row Section Headings Standard | UI Design | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) |
 | **Rule 20** | Feature Memory & 7-Column Diagnostic Matrix | Forensics | [`special_operations_guide.md`](special_operations_guide.md) |
@@ -158,7 +162,7 @@ Verify all 7 items before task completion:
 | **Rule 22** | Prompt Commander & Phased Architecture Standard | Prompt Arch | [`prompt_commander.md`](prompt_commander.md) |
 | **Rule 23** | Stage-by-Stage Memory Synchronization | Continuity | [`special_operations_guide.md`](special_operations_guide.md) |
 | **Rule 24** | Slash Commands, /grill-me & /teamwork | Discovery | [`slash_commander.md`](slash_commander.md) |
-| **Rule 25** | Dynamic Model Selection & Thinking Budget | Cost & Model | [`foundation_core.md`](foundation_core.md) |
-| **Rule 26** | Subagent Task Hygiene & Zero-Hang Standard | Lifecycle | [`foundation_core.md`](foundation_core.md) |
-| **Rule 27** | Rules Health & Integrity Sentinel Standard | Governance | [`foundation_core.md`](foundation_core.md) |
+| **Rule 25** | Dynamic Model Selection & Thinking Budget | Cost & Model | [`agent_commander.md`](agent_commander.md) |
+| **Rule 26** | Subagent Task Hygiene & Zero-Hang Standard | Lifecycle | [`agent_commander.md`](agent_commander.md) |
+| **Rule 27** | Rules Health & Integrity Sentinel Standard ([`qa_commander.md`](qa_commander.md)) | Governance | [`foundation_core.md`](foundation_core.md) |
 | **Rule 28** | Code Commander & Modularity Standard | Modularity | [`code_commander.md`](code_commander.md) |

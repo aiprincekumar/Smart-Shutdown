@@ -12,25 +12,26 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-INTEGRATED-IGPU-CARD-001` (Universal Integrated GPU `iGPU & Temp` Probe, 14-Monitor Gating & Dual-Surface Cards)  
-> **Authorization Token:** `AUTH-MGR-20261128-IGPU-P4REL`  
+> **Active Task ID:** `TASK-PYLHM-THERMAL-SENSOR-FIX-001` (PyLHM `SubHardware`/iGPU Flags & Native Windows NVMe/Board/Battery Thermal Probes)  
+> **Authorization Token:** `AUTH-MGR-20261130-PYLHM-P4REL`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Independent 8-Battery QA (`Grade A+`), 5-Tier `changes_log/` + Memory Sync, Ephemeral Pruning & Rule 15 Release (`COMPLETED`)  
-> **Test Status:** `.venv` `pytest` **130/130** (+ `21` subtests), `.local` `unittest` **130/130** (`26.499s`), `py_compile` & `--help` `exit 0`, Rule 28 AST/BOM/Zero-Tk (`33` files) **PASS**, `npm run rules:check` **15/15 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git`)  
-> **Status:** `COMPLETED` (Live Intel UHD 630 `luid_0x00000000_0x00011b3f` `1.7%`, `igpu_temp_c: None`, `temp_prompt/integrated_igpu_card/` pruned keeping `README.md`, live daemon `PID 13844` in `data/smart_shutdown.lock` & `data/`/`logs/`/`installer/` preserved)  
-> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 13844` active running `smart_shutdown.py --gui`, clean `memory.md` `< 20 KB`)
+> **Phase:** Independent 8-Battery QA (`Grade A+`), `17/17` Rules Parity, 5-Tier `changes_log/` (`CHG-20261129-002`) & Memory Sync, Ephemeral Pruning & Rule 15 Release (`COMPLETED`)  
+> **Test Status:** `.venv` `pytest` **138/138** (+ `21` subtests), `.local` `unittest` **138/138**, `py_compile` & `--help` `exit 0`, `npm run rules:check` **17/17 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git`)  
+> **Status:** `COMPLETED` (Live NVMe `disk_temp_c` `45-46°C`, `cpu_temp_c` `29.9°C`, `igpu_temp_c`/`battery_temp_c`/`mobo_temp_c` `None` zero fabrication, `temp_prompt/pylhm_thermal_sensor_fix/` pruned keeping `README.md`, live daemon `PID 12656` in `data/smart_shutdown.lock` & `data/`/`logs/`/`installer/` preserved)  
+> **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 12656` active running `smart_shutdown.py --gui`, clean `memory.md` `< 20 KB`)
 
-### 0.0 Completed Task: Universal Integrated GPU (`iGPU & Temp`) Probe & Dual-Surface Cards (`TASK-INTEGRATED-IGPU-CARD-001`)
-1. **Universal `IGpuProbe`, 14-Monitor Registry & `tcl86t.dll` Test Hardening (`AUTH-MGR-20261128-IGPU-P4REL`, `CHG-20261129-001`):**
-   - Backend: Added `core/igpu_win32_dxgi.py` (`190` L; DXGI `EnumAdapters1`, D3DKMT adapter/perf temp, `PdhGpuEngineSampler`, `extract_luid_token`) & `core/igpu_probe.py` (`233` L; vendor-agnostic `classify_integrated_adapter`, `3s`/`60s` TTL `IGpuProbe`, WMI & `CREATE_NO_WINDOW` CIM fallbacks, dedicated-only `igpu_temp_c` returning `None` if absent); expanded `core/monitoring_registry.py` (`127` L) to `14` monitors (`6` Required + `8` Optional) & `6` `THERMAL_CONSUMER_KEYS`, gating via `core/coordinator_monitoring.py` (`163` L; `_sample_accelerator`), `system_metrics.py` (`169` L), `telemetry_collector.py` (`194` L), & `__init__.py` (`184` L).
-   - UI & Tests: Added 12th Dashboard card (`health_system_cards.py` `168` L `_format_accel_card`, `health_summary.py` `225` L), 13th Telemetry card (`telemetry_thermal_specs.py` `143` L, `telemetry_specs.py` `202` L, `telemetry_sparklines.py` `152` L `spark_igpu`, 7-row Studio `telemetry_view.py` `230` L w/ `uptime` `columnspan=2`, `monitoring_visibility.py` `91` L), 8th Settings card (`settings_monitoring_grid.py` `213` L), & `_TV_SYNC_KEYS` (`unified_app.py` `304` L); added `tests/conftest.py` (`37` L; `win32` `sys` capture fixing `tcl86t.dll` `TclError`) & `tests/test_igpu_probe_and_cards.py` (`325` L) + aligned 8 suites (`130/130` PASS).
+### 0.0 Completed Task: PyLHM `SubHardware`/iGPU Flags & Native Windows Thermal Probes (`TASK-PYLHM-THERMAL-SENSOR-FIX-001`)
+1. **Native NVMe/SATA/Board/Battery Probes & PyLHM Upgrades (`AUTH-MGR-20261130-PYLHM-P4REL`, `CHG-20261129-002`):**
+   - Core: Created `core/windows_storage_thermals.py` (`161` L; non-admin 64-bit `HANDLE` NVMe `IOCTL_STORAGE_QUERY_PROPERTY` `pid=51` + Admin SATA WMI/SMART) & `core/windows_board_battery_thermals.py` (`191` L; ACPI `is_verified_board_zone`, Battery `IOCTL_BATTERY_QUERY_INFORMATION` `BatteryTemperature=2`, CLR `SubHardware` bridge); updated `core/igpu_probe.py` (`253` L; `IsCpuEnabled=True, IsGpuEnabled=True` w/ mock fallback), `core/thermal_tier_readers.py` (`121` L; recursive `SubHardware`), & `core/thermal_sensors.py` (`152` L; `_query_native_win32` cooldowns).
+   - Tests & Governance: Added `tests/test_windows_native_thermals.py` (`386` L) & aligned `tests/test_multi_thermal_dual_sparklines.py` (`350` L); repaired `.agents/rules/` to `17/17` parity (`agent_commander.md`, `qa_commander.md`), cleaned `__pycache__`/`.pytest_cache`, & pruned `temp_prompt/pylhm_thermal_sensor_fix/`.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Decoupled PDH Fallback & 15-Rule Parity (`TASK-THERMAL-UV-PDH-FALLBACK-001`, `CHG-20261128-008`):** Decoupled `_query_pdh()` from `wmi` (`thermal_sensors.py` `129` L), added `gc.collect()` in `wmi_com_scope()` (`windows_thermal_fallback.py` `149` L), updated thermal tests (`375` L/`338` L), synced `15/15` rules (`mcp_commander.md`), reloaded live daemon `PID 13844`; QA & `gitleaks 0` PASS.
-2. **Thermal Live Readings & 14-Rule Parity (`CHG-20261128-007`):** Enabled `PyLibreHardwareMonitor`/`wmi`, extracted `windows_thermal_fallback.py` & `thermal_tier_readers.py`, added PDH/COM/PyLHM guards; **27/27** + **16/16** `pytest`, **14/14** `rules:check`, **0** `gitleaks`.
-3. **Settings Live Monitoring Sub-Tab (`CHG-20261128-006`):** Added `monitoring_registry.py`, `coordinator_monitoring.py`, 3rd `📡 Monitoring` sub-tab, & `monitoring_visibility.py`; **115/115** tests, **10/10** `rules:check`, **0** `gitleaks`.
-4. **Runtime Cache & Structure Reorg (`CHG-20261128-003`..`005`):** Cleaned `__pycache__`, isolated `data/` (`paths.py`/`instance_lock.py`/`data_migration.py`), moved `build_optimized.bat` -> `installer/`, added `pyproject.toml`, refactored `check-rules-health.js`; **88/88** tests, **0** `gitleaks`.
-5. **Lifetime History, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-002`):** Added SQLite WAL `core/history/` & `HistoryView` (**78/78**), `thermal_sensors.py` + `mobo` dual-trace sparklines (**43..45 PASS**), `system_metrics.py` + `slim_scrollbar.py` (**28..36 PASS**), Live `15m`/`60s` & Sim `5m`/`60s`, `settings_store.py`, and Smart Shutdown rename (**302..346 PASS**).
+1. **Universal Integrated GPU (`iGPU & Temp`) Probe (`TASK-INTEGRATED-IGPU-CARD-001`, `CHG-20261129-001`):** Added `core/igpu_win32_dxgi.py` (`190` L) & `core/igpu_probe.py` (`233` L), expanded `monitoring_registry.py` (`14` monitors, `6` thermal consumers), added 12th Dashboard/13th Telemetry (`spark_igpu`)/8th Settings cards, & `tests/conftest.py` (`sys` capture); **130/130** tests, **0** `gitleaks`.
+2. **Decoupled PDH Fallback & 15-Rule Parity (`TASK-THERMAL-UV-PDH-FALLBACK-001`, `CHG-20261128-008`):** Decoupled `_query_pdh()` from `wmi` (`thermal_sensors.py` `129` L), added `gc.collect()` in `wmi_com_scope()` (`windows_thermal_fallback.py` `149` L), updated thermal tests (`375` L/`338` L), synced `15/15` rules (`mcp_commander.md`), reloaded live daemon `PID 13844`; QA & `gitleaks 0` PASS.
+3. **Thermal Live Readings & 14-Rule Parity (`CHG-20261128-007`):** Enabled `PyLibreHardwareMonitor`/`wmi`, extracted `windows_thermal_fallback.py` & `thermal_tier_readers.py`, added PDH/COM/PyLHM guards; **27/27** + **16/16** `pytest`, **14/14** `rules:check`, **0** `gitleaks`.
+4. **Settings Live Monitoring Sub-Tab (`CHG-20261128-006`):** Added `monitoring_registry.py`, `coordinator_monitoring.py`, 3rd `📡 Monitoring` sub-tab, & `monitoring_visibility.py`; **115/115** tests, **10/10** `rules:check`, **0** `gitleaks`.
+5. **Runtime Cache & Structure Reorg (`CHG-20261128-003`..`005`):** Cleaned `__pycache__`, isolated `data/` (`paths.py`/`instance_lock.py`/`data_migration.py`), moved `build_optimized.bat` -> `installer/`, added `pyproject.toml`, refactored `check-rules-health.js`; **88/88** tests, **0** `gitleaks`.
+6. **Lifetime History, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-002`):** Added SQLite WAL `core/history/` & `HistoryView` (**78/78**), `thermal_sensors.py` + `mobo` dual-trace sparklines (**43..45 PASS**), `system_metrics.py` + `slim_scrollbar.py` (**28..36 PASS**), Live `15m`/`60s` & Sim `5m`/`60s`, `settings_store.py`, and Smart Shutdown rename (**302..346 PASS**).
 
 ---
 
@@ -48,9 +49,9 @@
 
 ```
 Smart Shutdown/ (Product: Smart Shutdown)
-├── .agents/rules/               # Mirrored canonical rules (15 active: 6-Commander Suite, core/dept/matrix/ops, 2 blueprints + universal_rules.md)
+├── .agents/rules/               # Mirrored canonical rules (17 active: 8-Commander Suite, core/dept/matrix/ops, 2 blueprints + universal_rules.md)
 ├── assets/                      # Application & installer icon (smart_shutdown.ico)
-├── core/                        # Modular backend engine & legacy dialog (42 .py files incl. history/)
+├── core/                        # Modular backend engine & legacy dialog (44 .py files incl. history/)
 │   ├── __init__.py              # Package facade & public API (DATA_DIR, APP_DIR, DEFAULT_HISTORY_FILE, IGpuProbe, monitoring SSOT)
 │   ├── analyzer.py / app_closer.py / app_targets.py / audio.py / console.py / input_hook.py / killer.py / models.py / process_tree.py / transcript_sentinel.py / waiting_gate.py / win32_window.py
 │   ├── config.py                # SettingsConfig (incl. monitoring_features) & core.paths / core.instance_lock re-exports
@@ -58,17 +59,17 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── data_migration.py / paths.py / instance_lock.py / settings_store.py  # Runtime data/ migration, lock & atomic fsync store
 │   ├── gui.py / gui_widgets.py  # Legacy Tkinter countdown window (347 L) & extracted widget builders (131 L)
 │   ├── history/                 # SQLite WAL lifetime history store & log backfill package
-│   ├── igpu_probe.py / igpu_win32_dxgi.py  # Universal TTL-cached iGPU probe (233 L) & DXGI/D3DKMT/PDH bindings (190 L)
+│   ├── igpu_probe.py / igpu_win32_dxgi.py  # Universal TTL-cached iGPU probe (253 L, IsCpuEnabled+IsGpuEnabled) & DXGI/D3DKMT/PDH bindings (190 L)
 │   ├── monitor.py / monitor_power.py / shutdown.py / shutdown_dispatcher.py / startup.py / system_tray.py
 │   ├── monitoring_registry.py   # SSOT 14-monitor registry (6 Required + 8 Optional) & 6 thermal consumers (127 L)
 │   ├── system_metrics.py        # Gated RAM, Disk, GPU, iGPU, Thermal, Battery & Uptime (169 L)
 │   ├── telemetry_collector.py   # Gated CPU/Net/Disk/Audio/Tree/System/GPU/iGPU/Thermal collector (194 L)
-│   └── thermal_sensors.py / thermal_tier_readers.py / windows_thermal_fallback.py  # TTL thermal cascade, COM GC & PDH fallback
+│   └── thermal_sensors.py (152 L) / thermal_tier_readers.py (121 L) / windows_thermal_fallback.py / windows_storage_thermals.py (161 L) / windows_board_battery_thermals.py (191 L)  # PyLHM SubHardware + native NVMe/SATA/ACPI/Battery probes
 ├── gui/                         # Unified Fluent Dark Tkinter App & Mini HUD (39 .py files; 30 in components/)
 │   ├── __init__.py / app_event_bridge.py / app_event_handlers.py / countdown_overlay.py / settings_window.py / theme.py / unified_app.py (304 L)
 │   ├── components/              # 30 UI components (12 Dashboard health cards, 13 Telemetry cards + spark_igpu, 4x2 Optional Settings, visibility reflow)
 │   └── dialogs/                 # __init__.py, close_confirm_dialog.py
-├── tests/                       # 18 .py files: conftest.py (37 L sys capture), test_igpu_probe_and_cards.py (325 L), history/monitoring/Tk suites
+├── tests/                       # 19 .py files: conftest.py, test_igpu_probe_and_cards.py, test_windows_native_thermals.py (386 L), history/monitoring/Tk suites
 ├── installer/ / launchers/ / scripts/ / changes_log/  # Inno Setup + build_optimized.bat, 10 .bat presets, 11 scripts, 5-tier audit logs
 ├── data/ / logs/                # Gitignored runtime state (DB, settings, .lock) & logs
 ├── .gitattributes / .gitignore / .gitleaksignore / .fc_2ee7a753.ico + desktop.ini
@@ -117,6 +118,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 034 | Thermal Live Readings & 14-Rule Parity (`CHG-20261128-007`) | Non-admin PyLHM ZLibNative crash, missing WMI COM/PDH fallback, stale 10-rule list | `requirements.txt`, `windows_thermal_fallback.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, `test_windows_thermal_fallback.py`, `check-rules-health.js` | Live `29.9°C`/`'🌡 30°C'`, non-admin PDH + safe PyLHM, `14/14` rules parity | Phases 1-3 & Rel | `27/27` + `16/16` `pytest`, `14/14` `rules:check`, `gitleaks` **0** |
 | 035 | Decoupled PDH Fallback, COM GC & 15-Rule Parity (`CHG-20261128-008`) | PDH coupled to `wmi` import, COM uninit w/o `gc.collect()`, stale `PID 3988` & missing `mcp_commander.md` | `_query_pdh()` & `_merge_thermal_src()`, `gc.collect()` in `wmi_com_scope()`, `check-rules-health.js --fix`, daemon reload `PID 13844` | `uv`/`.venv` PDH fallback without `wmi`, safe COM teardown, `15/15` rules | QA & Rel | QA (`3e94b9ff`) PASS, `15/15` `rules:check`, `gitleaks` **0** |
 | 036 | Integrated iGPU (`iGPU & Temp`) & `conftest` (`CHG-20261129-001`) | Dedicated `GpuProbe` missed iGPUs, CPU-temp leak risk, `FDCapture` `tcl86t.dll` crash | `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-monitor registry (`6+8`), `12` Dash/`13` Tel cards, `conftest.py` (`sys` cap) | Live vendor-agnostic iGPU (`0` CPU-temp leak), 7-row Studio, `0` `TclError` | Phases 1–4 | `pytest` **130/130** (+21 sub), `unittest` **130/130**, `15/15` `rules:check`, `gitleaks` **0** |
+| 037 | PyLHM `SubHardware`/iGPU & Native Windows Thermals (`CHG-20261129-002`) | Missing `IsCpuEnabled` for Intel iGPU, skipped `SubHardware`, no non-admin NVMe/Board/Battery IOCTLs | `windows_storage_thermals.py`, `windows_board_battery_thermals.py`, `IsCpuEnabled+IsGpuEnabled`, recursive `SubHardware`, `_query_native_win32`, `test_windows_native_thermals.py`, `17/17` rules parity | Live NVMe `45-46°C`, CPU `29.9°C`, unsupported `None` (zero fabrication), `17/17` rules | Phases 1–4 | `pytest` **138/138** (+21 sub), `unittest` **138/138**, `17/17` `rules:check`, `gitleaks` **0** |
 
 ---
 

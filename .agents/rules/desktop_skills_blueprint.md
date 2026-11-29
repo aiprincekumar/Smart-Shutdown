@@ -2,7 +2,7 @@
 
 > **Desktop Domain Skill Directory & Gap Routing Blueprint:**
 > - **Parent SSOT:** [`skill_commander.md`](skill_commander.md) | **Sibling Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
-> - **6-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md)
+> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
 > - **Routing & Depts:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
 > - **Architecture & Core:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md)
 > - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
@@ -104,8 +104,8 @@ flowchart TD
 - **Gaps `[DISCOVER_VIA_SCOUT_OR_FIND_SKILLS]`:**
   - Native desktop profilers: Windows ETW / PerfView, Xcode Instruments, and Rust `cargo-flamegraph` (`npx skills find desktop performance`, `npx skills find rust profiling`)
 
-### Phase 7: Desktop E2E, UIA & Unit Testing
-- **Scope:** Red-Green-Refactor unit/integration suites, UI Automation (UIA) Page Object Models, WebView/Electron browser-layer E2E, and independent Level 4 QA signoff (Pillar D).
+### Phase 7: Desktop E2E, UIA & Unit Testing ([`qa_commander.md`](qa_commander.md))
+- **Scope:** Red-Green-Refactor unit/integration suites, UI Automation (UIA) Page Object Models, WebView/Electron browser-layer E2E, and independent Level 4 QA signoff (Pillar D, 8-Battery QA per [`qa_commander.md`](qa_commander.md)).
 - **Verified Installed Skills:**
   - **`windows-desktop-e2e`** (pywinauto + Windows UI Automation for **WPF, WinForms, WinUI 3, Qt 5/6, and Win32/MFC**; **explicitly NOT for Electron, CEF, or WebView2**, which require HTML/browser-layer automation)
   - **`agent-browser`** (Electron desktop automation via Chromium/DevTools layer)
@@ -134,13 +134,13 @@ flowchart TD
 All Windows and native desktop implementations MUST enforce these production reliability invariants:
 1. **Non-Blocking UI Threads:** Offload WMI, LibreHardwareMonitor, `nvidia-smi`, and `psutil` probes to background workers with TTL sensor caches; spawn child processes with `CREATE_NO_WINDOW` (`0x08000000`) to prevent console flashes.
 2. **Atomic JSON & State Persistence:** Write configs and state via `temp file -> flush() -> os.fsync() -> .bak rotation -> os.replace()`, with automatic `.bak` self-healing on startup if primary JSON is truncated during forced OS shutdowns.
-3. **Single-Instance PID Lock & Rule 26 Hygiene:** Acquire an explicit PID lock file (e.g., `data/<app>.lock`) with stale-PID verification before task termination; clean up orphaned child processes, test ports, and temp handles post-run.
+3. **Single-Instance PID Lock & Rule 26 Hygiene:** Acquire an explicit PID lock file (e.g., `data/<app>.lock`) with stale-PID verification before task termination; clean up orphaned child processes, test ports, and temp handles post-run per [`agent_commander.md`](agent_commander.md).
 4. **Runtime vs Build Directory Separation:** Isolate mutable runtime state inside `data/` (DB, settings JSON, lock) and `logs/` in source mode (or `%LOCALAPPDATA%\<AppName>` when compiled), keeping `installer/` and `dist/` artifacts strictly separate from source root.
 5. **UTF-8 BOM & Windows Launcher Encoding:** Save all `.bat`, `.ps1`, and governance files with single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), and start Windows `.bat` launchers with `@echo off` + `chcp 65001 >nul` for clean Unicode output.
 
 ---
 
-## ⚡ 4. Rule 25 Model-Tier Packs & Verification Checklist
+## ⚡ 4. Rule 25 Model-Tier Packs & Verification Checklist ([`agent_commander.md`](agent_commander.md))
 
 ### Rule 25 Pre-Bundled Desktop Skill Packs
 | Model Tier | Desktop Role Scope | Default Allocated Skill Pack |
@@ -153,4 +153,4 @@ All Windows and native desktop implementations MUST enforce these production rel
 - [ ] **SDK & Gap Audit:** `context7-mcp` consulted for target desktop APIs; all `[DISCOVER_VIA_SCOUT_OR_FIND_SKILLS]` gaps resolved via `skill-scout` / `find-skills`.
 - [ ] **Runtime Hygiene:** Non-blocking UI thread (`CREATE_NO_WINDOW` + TTL cache), atomic `fsync`+`.bak`+`os.replace` persistence, PID lock active, `data/`/`logs/` isolated from `installer/`.
 - [ ] **Installer & Encoding:** Nuitka `--standalone` + `--windows-console-mode=disable` + Inno Setup (no UPX) or signed native bundle; `.bat`/`.ps1` saved as single UTF-8 BOM + `chcp 65001`.
-- [ ] **Independent QA (Pillar D):** Unit + UIA (`windows-desktop-e2e`) / WebView (`agent-browser`, `e2e-testing`) suites pass with exit code `0`, `gitleaks` reports `0` leaks ([`git_commander.md`](git_commander.md)), and `npm run rules:check` passes cleanly.
+- [ ] **Independent QA (Pillar D):** Unit + UIA (`windows-desktop-e2e`) / WebView (`agent-browser`, `e2e-testing`) suites pass with exit code `0` (8-Battery QA via [`qa_commander.md`](qa_commander.md)), `gitleaks` reports `0` leaks ([`git_commander.md`](git_commander.md)), Rule 26 processes/ports cleared ([`agent_commander.md`](agent_commander.md)), and `npm run rules:check` passes cleanly.

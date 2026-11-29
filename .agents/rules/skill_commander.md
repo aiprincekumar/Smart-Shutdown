@@ -1,7 +1,7 @@
 ﻿# Skill Commander Architecture & Level 3A Governance
 
 > **Universal Skill Governance SSOT (Level 3A, Rules 3 & 4, Anti-Skip Pillar B):**
-> - **6-Commander Peers:** [`slash_commander.md`](slash_commander.md) (`3B`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`)
+> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) (`3B`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
 > - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`special_operations_guide.md`](special_operations_guide.md)
 > - **Blueprints & Depts:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
@@ -101,7 +101,7 @@ Root `C:\Users\Atul Verma\.gemini\`: `config\skills\<name>\SKILL.md` (`config/sk
 | **Orchestrate** | `parallel-execution-optimizer` | `plugins/ecc-skills` | Parallel scheduling & critical-path tuning |
 | **Orchestrate** | `continuous-agent-loop` | `plugins/ecc-skills` | Eval-gated autonomous loops & recovery |
 | **QA/Sec** | `test-driven-development` | `config/skills` | Red-Green-Refactor TDD discipline |
-| **QA/Sec** | `verification-loop` | `plugins/ecc-skills` | Anti-Skip Pillar D gates & `exit 0` proofs |
+| **QA/Sec** | `verification-loop` | `plugins/ecc-skills` | Anti-Skip Pillar D gates & `exit 0` proofs ([`qa_commander.md`](qa_commander.md)) |
 | **QA/Sec** | `security-review` | `plugins/ecc-skills` | Auth, input, secrets, SQLi & API checklist |
 | **QA/Sec** | `security-and-hardening` | `config/skills` | OWASP mitigation & least-privilege hardening |
 
@@ -124,7 +124,7 @@ Before creating any skill (`npx skills init` / `SKILL.md`), Level 3A **MUST** ch
 - **Partial Match Exists:** Fork into `<workspace>/.gemini/skills/` (never edit plugin originals) or seek Manager/User approval.
 
 ### 4.3 SAST Security Gate, SemVer & Rollback Governance
-- **SAST Gate:** Audit `SKILL.md` and `scripts/`/`resources/`/`references/`: reject unexpected shell (`curl | bash`, `iex`, encoded PowerShell) or unpinned downloads; enforce zero secrets (`gitleaks` via [`git_commander.md`](git_commander.md)); enforce least privilege (Rule 0) + `security-review`; fail closed.
+- **SAST Gate:** Audit `SKILL.md` and `scripts/`/`resources/`/`references/`: reject unexpected shell (`curl | bash`, `iex`, encoded PowerShell) or unpinned downloads; enforce zero secrets (`gitleaks` via [`git_commander.md`](git_commander.md)), least privilege (Rule 0), `security-review`, and [`qa_commander.md`](qa_commander.md) QA gating; fail closed.
 - **SemVer & Lifecycle:** Track `MAJOR.MINOR.PATCH` in `SKILL.md` (`MAJOR` needs Manager review); run `skill-stocktake`/`skill-comply`.
 - **Rollback:** Unload faulty skill, restore Rule 5 backup (`Manual_Backup/`/`Daily_Backup/`), log Rule 20 7-col row + Rule 6 `changes_log/`, and alert CEO.
 
@@ -132,7 +132,7 @@ Before creating any skill (`npx skills init` / `SKILL.md`), Level 3A **MUST** ch
 
 ## ⚙️ 5. Rule 25 Allocation, Level 4 Injection & Domain Blueprints
 
-### 5.1 Rule 25 Model-Tier Skill Allocation Matrix
+### 5.1 Rule 25 Model-Tier Skill Allocation Matrix ([`agent_commander.md`](agent_commander.md))
 
 | Complexity | Model | Mapped Skill Categories | Allocation Directives (`context7-mcp` Mandatory) |
 | :--- | :--- | :--- | :--- |
@@ -142,7 +142,7 @@ Before creating any skill (`npx skills init` / `SKILL.md`), Level 3A **MUST** ch
 | **High / Complex** | `pro` | HLD/RLS architecture, SAST, perf/leaks, root-cause | Architecture & security suites (`architecture-decision-records`, `security-review`, `context7-mcp`) |
 
 ### 5.2 Exact Level 4 Subagent Injection & Audit Contract
-After `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`), Level 2 Manager injects allocated skill paths verbatim into Level 4 `invoke_subagent` prompts:
+After `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`) per [`agent_commander.md`](agent_commander.md), Level 2 Manager injects allocated skill paths verbatim into Level 4 `invoke_subagent` prompts:
 - **Directive:** `"Mandatory Skill Activated: Read and follow instructions in <SKILL.md path> before execution."`
 - **Paths:** Global (`C:\Users\Atul Verma\.gemini\config\skills\<name>\SKILL.md`), Plugin (`C:\Users\Atul Verma\.gemini\config\plugins\<plugin>\skills\<name>\SKILL.md`), or Project-Local (`<workspace>\.gemini\skills\<name>\SKILL.md`).
 - **Audit Sync (Rules 6 & 23):** Log skill name, version, source, and invoking Level 4 role in [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) Sec 0 and `changes_log/`.
@@ -190,4 +190,4 @@ After `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`), Level 2 Manager injects alloca
 - [ ] **Hygiene & Size:** Single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), LF (`CRLF=0`), pure English (`0` Devanagari), even triple-backtick fences, `< 20 KB` (`npm run rules:check`), quoted Mermaid `id["..."]` (0 HTML).
 - [ ] **Exclusive Discovery & Zero-Scan:** Used `skill-scout` and `find-skills` exclusively; zero unauthorized scrapers and zero blind recursive disk scans (`dir /s`, `find`, `grep -r`).
 - [ ] **Mandatory `context7-mcp` & Rule 4:** `context7-mcp` bound for all library/SDK work; both `config/skills/` and `config/plugins/*/skills/` audited pre-creation.
-- [ ] **SAST, Injection & Gate:** External skills SAST-verified; exact `SKILL.md` paths injected into Level 4 prompts; `submitSkillManagerReport` (`02 SKILL_MANAGER_COMPLETED`) synced to `memory.md` Sec 0.
+- [ ] **SAST, Injection & Gate:** External skills SAST-verified; exact `SKILL.md` paths injected into Level 4 prompts ([`agent_commander.md`](agent_commander.md)); `submitSkillManagerReport` (`02 SKILL_MANAGER_COMPLETED`) synced to `memory.md` Sec 0 and verified via [`qa_commander.md`](qa_commander.md).

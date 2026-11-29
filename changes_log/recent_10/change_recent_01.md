@@ -1,15 +1,14 @@
-﻿# Change Entry: CHG-20261129-001
-- **Change ID:** CHG-20261129-001
-- **Timestamp:** 2026-11-29 00:31:00
+﻿# Change Entry: CHG-20261129-002
+- **Change ID:** CHG-20261129-002
+- **Timestamp:** 2026-11-30 00:25:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-INTEGRATED-IGPU-CARD-001
-- **Authorization Token:** AUTH-MGR-20261128-IGPU-P4REL
+- **Task ID:** TASK-PYLHM-THERMAL-SENSOR-FIX-001
+- **Authorization Token:** AUTH-MGR-20261130-PYLHM-P4REL
 - **Target Files:**
-  - `core/igpu_probe.py` (`233` L), `core/igpu_win32_dxgi.py` (`190` L), `core/{__init__,coordinator_monitoring,monitoring_registry,system_metrics,telemetry_collector}.py`
-  - `gui/components/{dashboard_view,health_summary,health_system_cards,monitoring_visibility,settings_monitoring_grid,telemetry_sparklines,telemetry_specs,telemetry_thermal_specs,telemetry_view}.py`, `gui/unified_app.py`
-  - `tests/conftest.py` (`37` L), `tests/test_igpu_probe_and_cards.py` (`325` L), 8 aligned `tests/test_*.py` suites
-  - `memory.md` (`S.No 036`, `< 20,480` B), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Executed `TASK-INTEGRATED-IGPU-CARD-001`: added universal DXGI/D3DKMT/PDH/CIM `IGpuProbe` (`igpu_win32_dxgi.py`, `igpu_probe.py`; WMI fallback, dedicated-only `igpu_temp_c` returning `None` if absent); expanded `monitoring_registry.py` (`127` L) to `14` monitors (`6+8`) & `6` thermal consumers w/ zero-call gating (`coordinator_monitoring.py`); added 12th Dashboard card, 13th Telemetry card (7-row Studio grid w/ odd-tail `columnspan=2` on `System Uptime`, dual-trace `spark_igpu`), & 8th Settings card (`4x2`); added `tests/conftest.py` (`win32` `sys` capture fixing `tcl86t.dll` `TclError`) & `tests/test_igpu_probe_and_cards.py`, aligned 8 suites, synced dual `memory.md`, & pruned `temp_prompt/integrated_igpu_card/`.
+  - `core/windows_storage_thermals.py` (`161` L), `core/windows_board_battery_thermals.py` (`191` L), `core/thermal_sensors.py` (`152` L), `core/thermal_tier_readers.py` (`121` L), `core/igpu_probe.py` (`253` L)
+  - `tests/test_windows_native_thermals.py` (`386` L), `tests/test_multi_thermal_dual_sparklines.py` (`350` L)
+  - `.agents/rules/*` (`17/17` canonical parity incl. `agent_commander.md` & `qa_commander.md`), `memory.md` (`S.No 037`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Executed `TASK-PYLHM-THERMAL-SENSOR-FIX-001`: enabled `IsCpuEnabled=True, IsGpuEnabled=True` (`core/igpu_probe.py`) & recursive `SubHardware` (`core/thermal_tier_readers.py`); created `core/windows_storage_thermals.py` (non-admin 64-bit `HANDLE` NVMe IOCTL `pid=51` + Admin SATA WMI) & `core/windows_board_battery_thermals.py` (ACPI `is_verified_board_zone`, Battery `IOCTL_BATTERY_QUERY_INFORMATION` `BatteryTemperature=2`, CLR `SubHardware` bridge) wired via `_query_native_win32` (`core/thermal_sensors.py`); authored `tests/test_windows_native_thermals.py` & aligned `test_multi_thermal_dual_sparklines.py`; repaired `17/17` rules parity, cleaned caches, pruned `temp_prompt/pylhm_thermal_sensor_fix/`, & synced dual `memory.md`.
 - **Verification & Certification:**
-  - `.venv` `pytest` **130/130** (+ 21 subtests) | `.local` `unittest` **130/130** (`26.499s`) | Rule 28 AST (33 files) **PASS**
-  - `npm run rules:check`: **15/15 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live UHD 630 `1.7%` (`igpu_temp_c: None`) | `PID 13844` active
+  - `.venv` `pytest` **138/138** (+ 21 subtests) | `.local` `unittest` **138/138** | `py_compile` & `--help` `exit 0`
+  - `npm run rules:check`: **17/17 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live NVMe `45-46°C`, CPU `29.9°C`, unsupported `None` | `PID 12656` active

@@ -2,7 +2,7 @@
 
 > **Authoritative Specification & Governance (Universal Rule 28, Level 3D SSOT):**
 > - **Specialist Role:** Level 3D Code Commander Specialist (`code_modularity_specialist`)
-> - **6-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md)
+> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) | **QA Commander** [`qa_commander.md`](qa_commander.md) | **Agent Commander** [`agent_commander.md`](agent_commander.md)
 > - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
@@ -188,7 +188,7 @@ The following anti-patterns are strictly prohibited across all Antigravity codeb
 
 ## ✅ 8. Universal Modularity Compliance Checklist
 
-Every execution subagent and QA verification subagent must verify compliance with this checklist:
+Every Level 4 execution subagent ([`agent_commander.md`](agent_commander.md)) and independent QA verification subagent ([`qa_commander.md`](qa_commander.md)) must verify compliance with this checklist:
 
 - [ ] All modified and newly created files remain strictly `< 500 lines` (Hard limit: `< 700 lines` / `< 24 KB`).
 - [ ] All functions are `≤ 50 lines` with `≤ 4` indentation levels and `≤ 10` cyclomatic complexity.

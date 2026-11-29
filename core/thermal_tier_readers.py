@@ -10,7 +10,10 @@ _LHM_ATTRS: Tuple[Tuple[str, str], ...] = (
     ("battery_temp_c", "battery"), ("mobo_temp_c", "motherboard"),
 )
 _IGPU_EXCLUDE_TOKENS: Tuple[str, ...] = (
-    "intel-integrated", "amd-integrated", "uhd", "iris", "adreno", "igpu", "integrated",
+    "intel-integrated", "amd-integrated", "gpuintel", "uhd", "iris", "adreno", "igpu", "integrated",
+)
+_SKIP_LHM_GROUPS: Tuple[str, ...] = (
+    "voltage", "load", "clock", "fan", "power", "control", "data", "level", "factor", "throughput", "smalldata",
 )
 _WMI_RULES: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("gpu_temp_c", ("/gpu", "gpu", "nvidia", "radeon", "geforce", "rtx", "gtx", "quadro")),
@@ -63,17 +66,25 @@ def _set_max(out: Dict[str, Optional[float]], key: Optional[str], val: Optional[
         out[key] = val if out[key] is None else max(out[key], val)
 
 
-def _extract_lhm_temp(hw_map: Any, exclude_igpu: bool = False) -> Optional[float]:
-    """Extract highest plausible Temperature reading from a PyLHM hardware dict."""
-    if not isinstance(hw_map, dict):
-        return None
+def _collect_lhm_temps(node: Any, exclude_igpu: bool, depth: int = 0) -> list:
+    """Collect bounded Celsius temps recursively across PyLHM hardware and SubHardware dicts."""
+    if not isinstance(node, dict) or depth > 4:
+        return []
     vals = []
-    for hw_name, sensors in hw_map.items():
-        if (exclude_igpu and _is_igpu_meta(str(hw_name))) or not isinstance(sensors, dict):
+    for key, val in node.items():
+        low = str(key).lower()
+        if (exclude_igpu and _is_igpu_meta(low)) or not isinstance(val, dict):
             continue
-        tmap = sensors.get("Temperature") or next((v for k, v in sensors.items() if str(k).lower() == "temperature"), None)
-        if isinstance(tmap, dict):
-            vals.extend(v for v in (parse_temp_c(r) for r in tmap.values()) if v is not None)
+        if low == "temperature":
+            vals.extend(v for v in (parse_temp_c(r) for r in val.values()) if v is not None)
+        elif low not in _SKIP_LHM_GROUPS:
+            vals.extend(_collect_lhm_temps(val, exclude_igpu, depth + 1))
+    return vals
+
+
+def _extract_lhm_temp(hw_map: Any, exclude_igpu: bool = False) -> Optional[float]:
+    """Extract highest plausible Temperature reading from PyLHM hardware and SubHardware dicts."""
+    vals = _collect_lhm_temps(hw_map, exclude_igpu)
     return max(vals) if vals else None
 
 

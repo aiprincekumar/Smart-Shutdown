@@ -5,7 +5,7 @@
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
 > - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
-> - **6-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md)
+> - **8-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -13,7 +13,7 @@
 
 ## Execution & Role Binding
 
-All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), and JIT skill bindings live in [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) and [`master_rules_navigator.md`](master_rules_navigator.md). Level 4 subagents consult `#dept-XX-...` below for rules, SLAs, gates, and handoffs.
+All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), and JIT skill bindings live in [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) and [`master_rules_navigator.md`](master_rules_navigator.md). Subagent dispatch, Rules 2/17/25/26, workspace modes, and `sub_manager_monitor` lifecycle route through [`agent_commander.md`](agent_commander.md). Level 4 subagents consult `#dept-XX-...` below for rules, SLAs, gates, and handoffs.
 
 ---
 
@@ -84,7 +84,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 
 - **Test Pyramid & TDD:** Target `70%` Unit (Vitest/Jest/pytest), `20%` Integration (Supertest/Testcontainers), `10%` E2E (Playwright/Cypress), `>= 80–85%` branch coverage. Follow Red-Green-Refactor TDD, k6/Artillery load (`p95`/`p99`), boundary/race probing, and DAST (OWASP ZAP, CSRF/CORS/CSP/cookies).
 - **Playwright E2E:** Use Page Object Models (POM), `getByRole`/`data-testid` selectors, web-first assertions (ban `sleep`/`waitForTimeout`), and isolated ports terminated post-run.
-- **Independent QA (Rules 1, 13, 27):** An independent Level 4 QA subagent MUST verify 100% tests pass (exit `0` + raw proof), `tsc --noEmit`/lint 0 errors/warnings, 0 unhandled rejections/leaks, and `npm run rules:check` on any rule/doc/config change.
+- **Independent QA (Rules 1, 13, 27 & Pillar D):** Per [`qa_commander.md`](qa_commander.md), an independent Level 4 QA subagent (`qa_verification_tester`) MUST pass the 8-Battery audit (`100%` tests green `exit 0` + raw proof, `tsc --noEmit`/lint 0 errors/warnings, 0 leaks, and `npm run rules:check` on any rule/doc/config change).
 - **Gates & Handoff:** `Gate 8-A` (100% tests green); `Gate 8-B` (QA signoff); `Gate 8-C` (`npm run rules:check` PASS) -> **Dept 09** & **Dept 12**.
 
 ---
@@ -127,7 +127,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 
 - **Rule 5 Dual Backup & BOM:** Snapshot to `C:\Users\Atul Verma\Desktop\Antigravity Backup\` (`Manual_Backup/` permanent; `Daily_Backup/` 10-day FIFO via `scripts/backup/backup_manager.ps1`) with 11 items (`memory.md`, `rules/`, `config/`, `skills/`, `plugins/`, `mcp/`, `sidecars/`, SHA-256 `backup_manifest.json`, `PREREQUISITES_FRESH_OS.md`, `RESTORE_INSTRUCTIONS.md`, `restore.bat`/`.ps1`). Save rules/backups/scripts as UTF-8 BOM (`0xEF, 0xBB, 0xBF`).
 - **Rule In Hindi & Rule 23 Sync:** Route Hindi translation requests solely to `rule_in_hindi_specialist` (`run_rule_in_hindi.bat`/`Run_Rule_In_Hindi.bat`): 0 LLM tokens (GTX), MD5 `translation_cache.json`, 45+ glossary mask, UTF-8 BOM, 3-FIFO (`Snapshots/` + `Latest/`). Sync [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) in real time at phase/subagent boundaries via `memory_sync_sentinel`.
-- **SRE, DR, FinOps & Chaos:** `99.99%` SLIs/SLOs & error budgets, DR `RTO < 15m` / `RPO < 1m` drills, FinOps LLM/cloud budgets, and chaos fault injection.
+- **SRE, DR, SubMgr & Chaos:** `99.99%` SLIs/SLOs & error budgets, DR `RTO < 15m` / `RPO < 1m` drills, FinOps LLM/cloud budgets, chaos fault injection, plus Rule 26 `sub_manager_monitor` & 5-Step Restart Recovery per [`agent_commander.md`](agent_commander.md) (w/ OS port/PID cleanup in [`special_operations_guide.md`](special_operations_guide.md)).
 - **Gates:** `Gate 13-A` (11 manifest items); `Gate 13-B` (`memory.md` parity); `Gate 13-C` (`Rule In Hindi\Latest\` & 3-FIFO).
 
 ---

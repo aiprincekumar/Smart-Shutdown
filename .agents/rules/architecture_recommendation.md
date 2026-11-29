@@ -9,6 +9,8 @@
 > - **Skill Commander:** [`skill_commander.md`](skill_commander.md)
 > - **Git Commander:** [`git_commander.md`](git_commander.md)
 > - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md)
+> - **QA Commander:** [`qa_commander.md`](qa_commander.md)
+> - **Agent Commander:** [`agent_commander.md`](agent_commander.md)
 > - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
 > - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
@@ -89,7 +91,8 @@ Level 3 specialists advise the Manager before any code or file mutation occurs. 
 ### 2.4 Level 4: Execution Sub Agents (Actual Task Execution)
 - **Sole Execution Authority:** Dedicated domain specialists operating under [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md).
 - **Exclusive Coding Authority:** The ONLY agents permitted to write application code, modify codebase files, create implementation assets, and run test suites.
-- **Pre-requisite:** Dispatched ONLY after Manager clears Decision Gate barrier and issues authorization token (`AUTH-MGR-*`).
+- **Pre-requisite & Dispatch Lifecycle:** Dispatched ONLY after Manager clears Decision Gate barrier and issues `AUTH-MGR-*`; Rules 2/17/25/26 dispatch, language isolation, and `inherit`/`share`/`branch` workspace modes route through [`agent_commander.md`](agent_commander.md).
+- **Independent QA Separation (Pillar D):** Final verification MUST be executed by an independent Level 4 QA Subagent (`qa_verification_tester`, distinct from implementation authors) executing the 8-Battery audit per [`qa_commander.md`](qa_commander.md).
 
 ### 2.5 Background Operational Role: Sub Manager (Parallel Sub-Agent Monitor)
 - **Primary Scope:** Continuous passive background health, lifecycle, and process monitor.
@@ -98,11 +101,7 @@ Level 3 specialists advise the Manager before any code or file mutation occurs. 
   - Inspects subagent process states using `manage_task` with action `list`.
   - Detects zombie processes, stalled tasks, unhandled exceptions, and port lockups (Rule 26).
   - Reports telemetry alerts and hang notifications directly to the Manager.
-- **Server Restart Resumption & Session Recovery Protocol:**
-  - **Inspection & Reconstruction:** On server restart, session reload, or `[Notice]` indicating stopped tasks, Sub Manager & Manager immediately inspect Section 0 of [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) and `.agents/state/decision_gate_state.json` without running blind recursive scans.
-  - **State & Token Reconciliation:** Verify last recorded `taskId`, `currentState`, and active `AUTH-MGR-*` token to reconstruct exact execution boundaries.
-  - **Dead Lock & Port Clearance:** Inspect stopped background tasks via `manage_task` with action `list`, clean orphaned PID locks, verify port availability, and terminate stale listeners before re-binding.
-  - **Deterministic Resumption:** Manager resumes pending work from exact uncompleted milestone with zero duplicated tokens, zero repeated work, and zero redundant discovery scans.
+- **Server Restart Recovery & Quota Failover (SSOT):** On `[Notice]` stop alerts, restarts, or quota/capacity blocks, Manager and Sub Manager execute the **5-Step Server Restart Resumption Protocol** and fail-closed quota handling governed by [`agent_commander.md`](agent_commander.md) (Sections 3–4), paired with OS port/`EADDRINUSE` and `.pid` lockfile cleanup in [`special_operations_guide.md`](special_operations_guide.md) (Section 8).
 
 ---
 
@@ -160,7 +159,7 @@ Deterministic state machine persisted in `.agents/state/decision_gate_state.json
 | **07** | `APPROVED_FOR_EXECUTION` | Manager signs authorization token | **Strict Condition:** ONLY Manager can set this state and generate `AUTH-MGR-*` token. |
 | **08** | `EXECUTING` | Sub Agent verifies authorization | Sub Agent validates state is `APPROVED_FOR_EXECUTION` before executing any task. |
 | **09** | `BLOCKED` | Specialist error, timeout, or bypass attempt | Execution blocked; failed reports, timeouts, or unauthorized attempts never treated as success. |
-| **10** | `COMPLETED` | QA certifies Grade A+ signoff | Final verification passed, changes logged, and state machine closed. |
+| **10** | `COMPLETED` | Independent QA certifies Grade A+ ([`qa_commander.md`](qa_commander.md)) | 8-Battery verification passed (`exit 0`), changes logged, and state machine closed. |
 
 ### 3.3 State Machine Enforcement & Verification
 - **Automated State Ledger:** Persisted at `.agents/state/decision_gate_state.json` and monitored by Sub Manager.
@@ -183,6 +182,6 @@ Skill governance, 3-tier registry, discovery, SAST, SemVer/rollback, Rule 4 dupl
 All generated prompts and phase decks must uphold:
 1. **4-Level Hierarchy:** L1 CEO (Zero-Code) -> L2 Manager (Zero-Code) -> L3 Specialists (Zero-Skip Gate across all 4) -> L4 Sub Agents (Exclusive Code Execution) + Sub Manager monitor.
 2. **Parallel Decision Gate:** Simultaneous 4-specialist dispatch, barrier wait, and L4 lockout until certified.
-3. **Exclusive L4 Execution & QA:** Code edits by L4 only; independent L4 QA signoff (`exit 0`).
+3. **Exclusive L4 Execution & QA:** Code edits by L4 only; independent L4 QA signoff (`exit 0`) per [`qa_commander.md`](qa_commander.md).
 4. **Rule 15 & 16 Git Engine:** Governed by Tier-1 SSOT [`git_commander.md`](git_commander.md) (autonomous local commits, `git ls-remote` upstream pre-check, online push thresholds, `gitleaks` & 3-pt proof).
-5. **Architectural Separation (6-Commander Suite):** `memory.md` (State), [`prompt_commander.md`](prompt_commander.md) (Prompts), [`code_commander.md`](code_commander.md) (Modularity), [`slash_commander.md`](slash_commander.md) (Slash Cmds), [`skill_commander.md`](skill_commander.md) (Skills/Blueprints), [`git_commander.md`](git_commander.md) (VCS/Git), [`mcp_commander.md`](mcp_commander.md) (MCP/Plugins/Accounts), `architecture_recommendation.md` (Topology).
+5. **Architectural Separation (8-Commander Suite):** `memory.md` (State), [`prompt_commander.md`](prompt_commander.md) (Prompts), [`code_commander.md`](code_commander.md) (Modularity), [`slash_commander.md`](slash_commander.md) (Slash Cmds), [`skill_commander.md`](skill_commander.md) (Skills/Blueprints), [`git_commander.md`](git_commander.md) (VCS/Git), [`mcp_commander.md`](mcp_commander.md) (MCP/Plugins/Accounts), [`qa_commander.md`](qa_commander.md) (QA/Pillar D), [`agent_commander.md`](agent_commander.md) (Runtime/SubMgr/Recovery), `architecture_recommendation.md` (Topology).
