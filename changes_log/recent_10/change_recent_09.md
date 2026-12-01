@@ -1,14 +1,14 @@
-﻿# Change Entry: CHG-20261128-005
-- **Change ID:** CHG-20261128-005
-- **Timestamp:** 2026-11-28 03:03:40
+﻿# Change Entry: CHG-20261128-006
+- **Change ID:** CHG-20261128-006
+- **Timestamp:** 2026-11-28 07:48:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-RUNTIME-CACHE-CLEANUP-001
-- **Authorization Token:** AUTH-MGR-20261128-CLEANUP-001 / AUTH-MGR-20261128-CLEANUP-REL-003
+- **Task ID:** TASK-SETTINGS-LIVE-MONITORING-001
+- **Authorization Token:** AUTH-MGR-20261128-MONITORING-P4QA / AUTH-MGR-20261128-MONITORING-P4REL
 - **Target Files:**
-  - `.agents/rules/slash_commander.md` + `.agents/rules/*` (`10` canonical rules synced)
-  - `memory.md` (`S.No 032`, `< 20,480` B), `C:\Users\Atul Verma\.gemini\memory.md`
-  - `changes_log/*` (5-tier rolling audit trail)
-- **Technical Description:** Executed `TASK-RUNTIME-CACHE-CLEANUP-001`: removed 7 project `__pycache__` dirs (and re-cleaned 5 regenerated dirs after `03:00:28` `Smart_Shutdown.bat` launch) with all 8 `__pycache__` paths + `.pytest_cache` verified `False`; verified `.gitignore`, `core/paths.py`, & `core/config.py:setup_logger()` (`mkdir(parents=True, exist_ok=True)`); preserved `data/` (`smart_shutdown_history.db`, `116` `history_events` rows, settings, lock), `logs/smart_shutdown.log`, live daemon (`PID 10608` -> `PID 9080`), `tests/`, `temp_prompt/README.md`, `installer/`, `.fc_2ee7a753.ico`, & `desktop.ini`; synced `.agents/rules/slash_commander.md` (`10/10` `rules:check`); compacted `memory.md` (`< 20,480` B) & synced global `memory.md`.
+  - `core/monitoring_registry.py`, `core/coordinator_monitoring.py`, `core/{__init__,config,coordinator,coordinator_helpers,system_metrics,telemetry_collector}.py`
+  - `gui/components/{monitoring_visibility,settings_card_builders,settings_monitoring_grid}.py`, `gui/{app_event_bridge,app_event_handlers,settings_window,unified_app}.py`, `gui/components/{dashboard_view,health_summary,mini_overlay,settings_app_grid,settings_deck,settings_view,status_formatter,telemetry_sparklines,telemetry_specs,telemetry_view,title_bar}.py`
+  - `tests/test_{monitoring_config_and_backend_gating,settings_monitoring_tab,monitoring_end_to_end_gating}.py`, `.agents/rules/*`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Implemented `TASK-SETTINGS-LIVE-MONITORING-001`: added 13-monitor SSOT (`core/monitoring_registry.py`: 6 Required w/ locked `inactivity` + 5 toggleable `⚠️ Safety Inhibitor` monitors, 7 Optional incl. `thermals`), zero-exec backend gating (`core/coordinator_monitoring.py`), 3rd Settings `📡 Monitoring` sub-tab (`settings_monitoring_grid.py`, `settings_card_builders.py`; moved `WASAPI` out of `Limits`), dual-surface `DashboardView`/`TelemetryView` hiding & reflow (`monitoring_visibility.py`), `TitleBarComponent`/`FloatingMiniOverlay` AI pill toggle, `thermals` pill/Trace-2 suppression, 3 test suites, `.agents/rules/` parity (`10/10`), `memory.md` (`S.No 033`, `< 20 KB`), & `temp_prompt/settings_live_monitoring_tab/` pruning.
 - **Verification & Certification:**
-  - `npm run rules:check`: **10/10 PASSED** (`exit 0`) | `pytest`/`unittest`: **88/88 PASSED** | `gitleaks`: **0** leaks
-  - Cache State: 8/8 explicit `__pycache__` + `.pytest_cache` `False` | Live Daemon: `PID 9080` active
+  - `.venv` `pytest`: **115/115 PASSED** (+ 19 subtests, `25.87s`) | `unittest`: **115/115 PASSED** (`30.719s`)
+  - `npm run rules:check`: **10/10 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live Daemon: `PID 11972` active

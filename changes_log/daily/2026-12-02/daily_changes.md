@@ -6,6 +6,15 @@
 
 ---
 
+## [CHG-20261202-004] - 2026-12-02 05:20:00
+- **Change ID:** `CHG-20261202-004`
+- **Timestamp:** `2026-12-02 05:20:00`
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261202-004_2026-12-02_05-20-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-004_2026-12-02_05-20-00.md)
+- **Target Files:** `gui/theme.py` (`99` L), `gui/components/modern_slider.py` (`393` L), `gui/components/settings_{card_builders,deck}.py`, `gui/settings_window.py` (`353` L), `tests/test_settings_sliders_ux.py` (`366` L), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary Reason:** Executed Settings Sliders UI/UX Overhaul (`TASK-SETTINGS-SLIDERS-UX-001` / `AUTH-MGR-20261202-SLIDERS-REL`): added `SLIDER_*` tokens (`gui/theme.py`) and built `ModernSlider` + `_SyncedScale` (`gui/components/modern_slider.py` `393` L; Canvas track, cyan fill, thumb halo, `-`/`+` nudge buttons, keyboard navigation, focus-gated mousewheel); upgraded `add_slider_card()` (`settings_card_builders.py` `418` L) with accent pill badges across all 8 `SettingsView` sliders, plus 5 `SettingsDeck` (`239` L, `Unlimited` dimming) & 4 `SettingsWindow` (`353` L) compact sliders; authored 4-battery `test_settings_sliders_ux.py` (`366` L), pruned `temp_prompt/settings_sliders_ux/` & caches, and synced dual `memory.md` (`S.No 041`).
+- **Verification Proof:** `pytest` **184/184** (+ 32 subtests), `unittest` **184/184**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks, `exit code 0`.
+
 ## [CHG-20261202-003] - 2026-12-02 04:18:00
 - **Change ID:** `CHG-20261202-003`
 - **Timestamp:** `2026-12-02 04:18:00`

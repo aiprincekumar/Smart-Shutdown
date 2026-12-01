@@ -1,4 +1,13 @@
-﻿## [CHG-20261202-003] - 2026-12-02 04:18:00
+﻿## [CHG-20261202-004] - 2026-12-02 05:20:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261202-004_2026-12-02_05-20-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-004_2026-12-02_05-20-00.md)
+- **Target Scope:** `gui/theme.py` (`99` L), `gui/components/modern_slider.py` (`393` L), `gui/components/settings_card_builders.py` (`418` L), `gui/components/settings_deck.py` (`239` L), `gui/settings_window.py` (`353` L), `tests/test_settings_sliders_ux.py` (`366` L), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Completed Settings Sliders UI/UX Overhaul (`TASK-SETTINGS-SLIDERS-UX-001` / `AUTH-MGR-20261202-SLIDERS-REL`): added `SLIDER_*` Fluent Dark tokens in `gui/theme.py` (`99` L) and built `ModernSlider` (`gui/components/modern_slider.py` `393` L) with rounded track, active cyan fill, `14px` thumb + `18px` halo, `-`/`+` nudge buttons, keyboard navigation, focus-gated mousewheel, and unmapped `_SyncedScale`; upgraded `add_slider_card()` with accent value pills across all 8 `SettingsView` sliders (`settings_card_builders.py` `418` L), plus 5 `SettingsDeck` (`239` L, `_DECK_SLIDER_SPECS` + `Unlimited` dimming) and 4 `SettingsWindow` (`353` L, `_WindowSliderSpec`) sliders; authored 4-battery `tests/test_settings_sliders_ux.py` (`366` L), pruned `temp_prompt/settings_sliders_ux/` & caches, and synced dual `memory.md` (`S.No 041`).
+- **Verification:** `pytest` **184/184** (+ 32 subtests), `unittest` **184/184**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git --redact`), `exit code 0`.
+
+---
+
+## [CHG-20261202-003] - 2026-12-02 04:18:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261202-003_2026-12-02_04-18-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-003_2026-12-02_04-18-00.md)
 - **Target Scope:** `core/app_targets.py` (`120` L), `core/config.py` (`220` L), `core/coordinator.py` (`340` L), `core/coordinator_helpers.py` (`195` L), `gui/app_event_bridge.py` (`341` L), `gui/unified_app.py` (`310` L), `gui/components/status_formatter.py` (`226` L), `gui/components/settings_app_grid.py` (`283` L), `gui/components/settings_card_builders.py` (`391` L), `gui/components/settings_deck.py` (`205` L), `gui/components/settings_monitoring_grid.py` (`226` L), `gui/components/settings_view.py` (`395` L), `tests/test_settings_e2e_full.py` (`332` L), `tests/test_settings_e2e_ui.py` (`188` L), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`

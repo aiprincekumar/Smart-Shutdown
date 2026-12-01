@@ -5,53 +5,66 @@ Provides sliders for timing parameters, waiting mode selection, presets, and sav
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
+from dataclasses import dataclass
 import tkinter as tk
-from typing import Callable, Optional
+from typing import Any, Callable, Optional, Tuple
 
 from core.models import DEFAULT_SIMULATION_SECONDS
 from core.monitoring_registry import DEFAULT_MONITORING_FEATURES
+from gui.components.modern_slider import ModernSlider, SliderSpec, SliderStyle, format_slider_value
+from gui.components.settings_card_builders import bind_slider_label
 from gui.settings_window import SettingsConfig
 from gui.theme import (
-    BG_SURFACE,
-    BG_SUBSURFACE,
-    BORDER_COLOR,
-    ACCENT_BLUE,
-    ACCENT_HOVER,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
-    FONT_SUBHEADER,
-    FONT_BODY,
-    FONT_BODY_BOLD,
+    ACCENT_BLUE, ACCENT_CYAN, ACCENT_HOVER, BG_SUBSURFACE, BG_SURFACE,
+    BORDER_COLOR, BORDER_MUTED, FONT_BADGE, FONT_BODY, FONT_BODY_BOLD,
+    FONT_SUBHEADER, SLIDER_PILL_BG, SLIDER_PILL_BORDER,
+    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+)
+
+
+@dataclass(frozen=True)
+class _DeckSliderSpec:
+    """Grid and numeric configuration for a compact SettingsDeck slider row."""
+
+    var_attr: str
+    lbl_attr: str
+    cfg_attr: str
+    row: int
+    col: int
+    label: str
+    from_: int
+    to_: int
+    unit: str
+    step: float = 1.0
+    page_step: Optional[float] = None
+    resolution: float = 1.0
+
+
+_DECK_SLIDER_SPECS: Tuple[_DeckSliderSpec, ...] = (
+    _DeckSliderSpec("var_inactivity", "lbl_inactivity", "user_inactivity_sec", 0, 0, "User Inactivity (10-300s):", 10, 300, "s", 5, 30, 1),
+    _DeckSliderSpec("var_recheck", "lbl_recheck", "ai_recheck_interval_min", 0, 1, "AI Recheck Interval (1-30m):", 1, 30, "m", 1, 5, 1),
+    _DeckSliderSpec("var_timer", "lbl_timer", "master_shutdown_timer_min", 1, 0, "Master Shutdown Timer (1-60m):", 1, 60, "m", 1, 5, 1),
+    _DeckSliderSpec("var_close_win", "lbl_close_win", "pre_shutdown_close_window_sec", 1, 1, "Pre-Shutdown Close Window (10-120s):", 10, 120, "s", 5, 15, 1),
+    _DeckSliderSpec("var_hybrid", "lbl_hybrid", "waiting_hybrid_timeout_min", 2, 0, "Hybrid Prompt Timeout (1-60m):", 1, 60, "m", 1, 5, 1),
 )
 
 
 class SettingsDeck(tk.Frame):
     """Embedded settings panel with 5 sliders, waiting mode, presets, and save action."""
 
-    def __init__(
-        self,
-        parent: tk.Widget,
-        config: Optional[SettingsConfig] = None,
-        on_save: Optional[Callable[[SettingsConfig], None]] = None,
-        **kwargs
-    ):
+    def __init__(self, parent: tk.Widget, config: Optional[SettingsConfig] = None, on_save: Optional[Callable[[SettingsConfig], None]] = None, **kwargs: Any):
         super().__init__(parent, bg=BG_SURFACE, highlightbackground=BORDER_COLOR, highlightthickness=1, padx=12, pady=10, **kwargs)
         self.config = config or SettingsConfig()
         self.config.clamp()
         self.on_save_callback = on_save
-
+        self._hybrid_slider: Optional[ModernSlider] = None
+        self._hybrid_title: Optional[tk.Label] = None
         self._build_ui()
         self.load_config(self.config)
 
     def _build_ui(self) -> None:
         """Construct the settings sliders, radio buttons, and action buttons."""
-        tk.Label(
-            self,
-            text="⚙️ Smart Shutdown Timers & Automation Governance",
-            bg=BG_SURFACE,
-            fg=TEXT_PRIMARY,
-            font=FONT_SUBHEADER,
-        ).pack(anchor="w", pady=(0, 8))
+        tk.Label(self, text="⚙️ Smart Shutdown Timers & Automation Governance", bg=BG_SURFACE, fg=TEXT_PRIMARY, font=FONT_SUBHEADER).pack(anchor="w", pady=(0, 8))
         self._build_sliders_grid()
         self._build_action_row()
 
@@ -61,17 +74,13 @@ class SettingsDeck(tk.Frame):
         grid_frame.pack(fill="x", expand=True)
         grid_frame.columnconfigure(0, weight=1)
         grid_frame.columnconfigure(1, weight=1)
-        slider_specs = (
-            ("var_inactivity", "lbl_inactivity", "user_inactivity_sec", 0, 0, "User Inactivity (10-300s):", 10, 300, "s"),
-            ("var_recheck", "lbl_recheck", "ai_recheck_interval_min", 0, 1, "AI Recheck Interval (1-30m):", 1, 30, "m"),
-            ("var_timer", "lbl_timer", "master_shutdown_timer_min", 1, 0, "Master Shutdown Timer (1-60m):", 1, 60, "m"),
-            ("var_close_win", "lbl_close_win", "pre_shutdown_close_window_sec", 1, 1, "Pre-Shutdown Close Window (10-120s):", 10, 120, "s"),
-            ("var_hybrid", "lbl_hybrid", "waiting_hybrid_timeout_min", 2, 0, "Hybrid Prompt Timeout (1-60m):", 1, 60, "m"),
-        )
-        for var_attr, lbl_attr, cfg_attr, row, col, label, lo, hi, unit in slider_specs:
-            var = tk.IntVar(value=getattr(self.config, cfg_attr))
-            setattr(self, var_attr, var)
-            setattr(self, lbl_attr, self._create_slider_row(grid_frame, row=row, col=col, label=label, var=var, from_=lo, to=hi, unit=unit))
+        for spec in _DECK_SLIDER_SPECS:
+            var = tk.IntVar(value=getattr(self.config, spec.cfg_attr))
+            setattr(self, spec.var_attr, var)
+            lbl_val, slider = self._create_slider_row(grid_frame, spec, var)
+            setattr(self, spec.lbl_attr, lbl_val)
+            if spec.cfg_attr == "waiting_hybrid_timeout_min":
+                self._hybrid_slider = slider
         self._build_waiting_mode_radios(grid_frame)
 
     def _build_waiting_mode_radios(self, grid_frame: tk.Frame) -> None:
@@ -88,6 +97,37 @@ class SettingsDeck(tk.Frame):
                 bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
                 activebackground=BG_SURFACE, activeforeground=TEXT_PRIMARY, font=FONT_BODY,
             ).pack(side="left", padx=3)
+        trace_id = self.var_mode.trace_add("write", lambda *_: self._sync_waiting_mode())
+        self.bind("<Destroy>", lambda e: self._remove_mode_trace(e, trace_id), add="+")
+
+    def _remove_mode_trace(self, event: tk.Event, trace_id: str) -> None:
+        """Safely detach var_mode trace when SettingsDeck is destroyed."""
+        if event.widget is self:
+            try:
+                self.var_mode.trace_remove("write", trace_id)
+            except tk.TclError:
+                pass
+
+    def _sync_waiting_mode(self) -> None:
+        """Disable and dim Hybrid Prompt Timeout controls when mode is Unlimited."""
+        slider = self._hybrid_slider
+        lbl = getattr(self, "lbl_hybrid", None)
+        if slider is None or lbl is None:
+            return
+        unlimited = str(self.var_mode.get()) == "Unlimited"
+        try:
+            if not (slider.winfo_exists() and lbl.winfo_exists()):
+                return
+            slider.set_state("disabled" if unlimited else "normal")
+            if self._hybrid_title is not None and self._hybrid_title.winfo_exists():
+                self._hybrid_title.config(fg=TEXT_MUTED if unlimited else TEXT_SECONDARY)
+            lbl.config(
+                fg=TEXT_MUTED if unlimited else ACCENT_CYAN,
+                bg=BG_SUBSURFACE if unlimited else SLIDER_PILL_BG,
+                highlightbackground=BORDER_MUTED if unlimited else SLIDER_PILL_BORDER,
+            )
+        except tk.TclError:
+            pass
 
     def _build_action_row(self) -> None:
         """Construct quick preset buttons and Save/Reset action buttons."""
@@ -103,7 +143,7 @@ class SettingsDeck(tk.Frame):
                 action_row, text=text, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
                 activebackground=BORDER_COLOR, activeforeground=TEXT_PRIMARY,
                 relief="flat", font=FONT_BODY, padx=6, pady=2,
-                command=lambda p=preset: self._apply_preset(*p),
+                command=lambda p=preset: self._apply_preset(p),
             ).pack(side="left", padx=2)
         self.btn_save = tk.Button(
             action_row, text="💾 Save Settings", bg=ACCENT_BLUE, fg=TEXT_PRIMARY,
@@ -117,47 +157,45 @@ class SettingsDeck(tk.Frame):
             relief="flat", font=FONT_BODY, padx=8, pady=2, command=self._on_reset_clicked,
         ).pack(side="right", padx=2)
 
-    def _create_slider_row(self, parent: tk.Widget, row: int, col: int, label: str, var: tk.IntVar, from_: int, to: int, unit: str):
-        """Build an interactive slider with numeric display."""
+    def _create_slider_row(self, parent: tk.Widget, spec: _DeckSliderSpec, var: tk.IntVar) -> Tuple[tk.Label, ModernSlider]:
+        """Build a compact ModernSlider row with an accent value pill badge."""
         frame = tk.Frame(parent, bg=BG_SURFACE)
-        frame.grid(row=row, column=col, sticky="nsew", padx=6, pady=4)
-
+        frame.grid(row=spec.row, column=spec.col, sticky="nsew", padx=6, pady=4)
         header = tk.Frame(frame, bg=BG_SURFACE)
         header.pack(fill="x")
-        tk.Label(header, text=label, bg=BG_SURFACE, fg=TEXT_SECONDARY, font=FONT_BODY).pack(side="left")
-        lbl_val = tk.Label(header, text=f"{var.get()}{unit}", bg=BG_SURFACE, fg=TEXT_PRIMARY, font=FONT_BODY_BOLD)
-        lbl_val.pack(side="right")
-
-        def _on_change(val_str):
-            lbl_val.config(text=f"{int(float(val_str))}{unit}")
-
-        scale = tk.Scale(
-            frame, from_=from_, to=to, orient="horizontal", variable=var,
-            showvalue=False, command=_on_change, bg=BG_SURFACE, fg=TEXT_PRIMARY,
-            troughcolor=BG_SUBSURFACE, activebackground=ACCENT_HOVER,
-            highlightthickness=0, bd=0
+        title_lbl = tk.Label(header, text=spec.label, bg=BG_SURFACE, fg=TEXT_SECONDARY, font=FONT_BODY)
+        title_lbl.pack(side="left")
+        if spec.cfg_attr == "waiting_hybrid_timeout_min":
+            self._hybrid_title = title_lbl
+        lbl_val = tk.Label(
+            header, text=format_slider_value(var.get(), spec.unit, False),
+            font=FONT_BADGE, fg=ACCENT_CYAN, bg=SLIDER_PILL_BG,
+            highlightbackground=SLIDER_PILL_BORDER, highlightthickness=1, padx=8, pady=1,
         )
-        scale.pack(fill="x", pady=(2, 0))
-        return lbl_val
+        lbl_val.pack(side="right")
+        slider = ModernSlider(
+            frame,
+            SliderSpec(var, spec.from_, spec.to_, spec.unit, spec.step, spec.page_step, spec.resolution),
+            SliderStyle(bg=BG_SURFACE, show_range_labels=True, compact=True),
+        )
+        slider.pack(fill="x", pady=(4, 0))
+        bind_slider_label(var, lbl_val, spec.unit, False)
+        return lbl_val, slider
 
-    def _apply_preset(self, inact: int, rchk: int, tmr: int, cls_win: int, hyb: int, mode: str) -> None:
+    def _apply_preset(self, preset: Tuple[int, int, int, int, int, str]) -> None:
         """Apply predefined timing preset values."""
+        inact, rchk, tmr, cls_win, hyb, mode = preset
         self.var_inactivity.set(inact)
-        self.lbl_inactivity.config(text=f"{inact}s")
         self.var_recheck.set(rchk)
-        self.lbl_recheck.config(text=f"{rchk}m")
         self.var_timer.set(tmr)
-        self.lbl_timer.config(text=f"{tmr}m")
         self.var_close_win.set(cls_win)
-        self.lbl_close_win.config(text=f"{cls_win}s")
         self.var_hybrid.set(hyb)
-        self.lbl_hybrid.config(text=f"{hyb}m")
         self.var_mode.set(mode)
+        self._sync_waiting_mode()
 
     def _on_reset_clicked(self) -> None:
         """Restore factory defaults."""
-        default_cfg = SettingsConfig()
-        self.load_config(default_cfg)
+        self.load_config(SettingsConfig())
 
     def _on_save_clicked(self) -> None:
         """Harvest inputs and fire save callback."""
@@ -169,14 +207,10 @@ class SettingsDeck(tk.Frame):
         """Synchronize inputs with an existing SettingsConfig instance."""
         self.config = cfg
         self.config.clamp()
-        self._apply_preset(
-            cfg.user_inactivity_sec,
-            cfg.ai_recheck_interval_min,
-            cfg.master_shutdown_timer_min,
-            cfg.pre_shutdown_close_window_sec,
-            cfg.waiting_hybrid_timeout_min,
-            cfg.waiting_mode
-        )
+        self._apply_preset((
+            cfg.user_inactivity_sec, cfg.ai_recheck_interval_min, cfg.master_shutdown_timer_min,
+            cfg.pre_shutdown_close_window_sec, cfg.waiting_hybrid_timeout_min, cfg.waiting_mode,
+        ))
 
     def get_config(self) -> SettingsConfig:
         """Construct a validated SettingsConfig from UI values while preserving hidden flags."""

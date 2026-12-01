@@ -4,10 +4,9 @@ gui.settings_window: Modern Compact Fluent Dark Settings GUI for Smart Shutdown.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
-import sys
+from dataclasses import dataclass
 import tkinter as tk
-from dataclasses import dataclass, asdict
-from typing import Callable, Optional, Dict, Any
+from typing import Callable, Optional
 
 # Palette Constants (Fluent Dark)
 BG_BASE = "#1E1E24"
@@ -26,7 +25,29 @@ FONT_FAMILY = "Segoe UI"
 from core.config import SettingsConfig
 from core.models import DEFAULT_SIMULATION_SECONDS
 from core.monitoring_registry import DEFAULT_MONITORING_FEATURES
+from gui.components.modern_slider import (
+    ModernSlider,
+    SliderSpec,
+    SliderStyle,
+    format_slider_value,
+)
+from gui.components.settings_card_builders import bind_slider_label
 from gui.dialogs.close_confirm_dialog import CloseConfirmDialog
+from gui.theme import ACCENT_CYAN, FONT_BADGE, SLIDER_PILL_BG, SLIDER_PILL_BORDER
+
+
+@dataclass(frozen=True)
+class _WindowSliderSpec:
+    """Slider specification for compact SettingsWindow rows."""
+
+    label: str
+    from_: int
+    to_: int
+    var: tk.IntVar
+    unit: str
+    step: float = 1.0
+    page_step: Optional[float] = None
+    resolution: float = 1.0
 
 
 class SettingsWindow(tk.Tk):
@@ -125,57 +146,58 @@ class SettingsWindow(tk.Tk):
 
     def _build_sliders_container(self) -> None:
         """Build sliders for all 4 numeric parameters."""
-        card = tk.Frame(self, bg=BG_SURFACE, padx=12, pady=6, highlightbackground=BORDER_COLOR, highlightthickness=1)
-        card.pack(fill="x", padx=14, pady=4)
+        card = tk.Frame(self, bg=BG_SURFACE, padx=12, pady=4, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        card.pack(fill="x", padx=14, pady=3)
+        specs = (
+            _WindowSliderSpec("User Inactivity Threshold", 10, 300, self.user_inactivity_var, "s", 5, 30, 1),
+            _WindowSliderSpec("AI Re-Check Interval", 1, 30, self.ai_recheck_var, "m", 1, 5, 1),
+            _WindowSliderSpec("Master Shutdown Timer", 1, 60, self.shutdown_timer_var, "m", 1, 5, 1),
+            _WindowSliderSpec("Pre-Shutdown App Close Window", 10, 120, self.app_close_var, "s", 5, 15, 1),
+        )
+        for spec in specs:
+            self._create_slider(card, spec)
 
-        self._create_slider(card, "User Inactivity Threshold", 10, 300, self.user_inactivity_var, "s")
-        self._create_slider(card, "AI Re-Check Interval", 1, 30, self.ai_recheck_var, "m")
-        self._create_slider(card, "Master Shutdown Timer", 1, 60, self.shutdown_timer_var, "m")
-        self._create_slider(card, "Pre-Shutdown App Close Window", 10, 120, self.app_close_var, "s")
-
-    def _create_slider(
-        self,
-        parent: tk.Frame,
-        label: str,
-        min_v: int,
-        max_v: int,
-        var: tk.IntVar,
-        unit: str,
-    ) -> None:
-        """Create a compact slider with label and live value readout."""
+    def _create_slider(self, parent: tk.Frame, spec: _WindowSliderSpec) -> None:
+        """Create a compact ModernSlider with label and accent value pill badge."""
         row = tk.Frame(parent, bg=BG_SURFACE)
-        row.pack(fill="x", pady=2)
+        row.pack(fill="x", pady=1)
 
-        lbl = tk.Label(row, text=label, font=(FONT_FAMILY, 8), fg=TEXT_PRIMARY, bg=BG_SURFACE)
+        lbl = tk.Label(row, text=spec.label, font=(FONT_FAMILY, 8), fg=TEXT_PRIMARY, bg=BG_SURFACE)
         lbl.pack(side="left")
 
-        val_lbl = tk.Label(row, text=f"{var.get()}{unit}", font=(FONT_FAMILY, 8, "bold"), fg=WARN_COLOR, bg=BG_SURFACE)
+        val_lbl = tk.Label(
+            row,
+            text=format_slider_value(spec.var.get(), spec.unit, False),
+            font=FONT_BADGE,
+            fg=ACCENT_CYAN,
+            bg=SLIDER_PILL_BG,
+            highlightbackground=SLIDER_PILL_BORDER,
+            highlightthickness=1,
+            padx=8,
+            pady=1,
+        )
         val_lbl.pack(side="right")
 
-        def _on_move(val: str) -> None:
-            val_lbl.config(text=f"{int(float(val))}{unit}")
-
-        scale = tk.Scale(
+        slider = ModernSlider(
             parent,
-            from_=min_v,
-            to=max_v,
-            orient="horizontal",
-            variable=var,
-            showvalue=False,
-            bg=BG_SURFACE,
-            fg=TEXT_PRIMARY,
-            troughcolor=BG_BASE,
-            activebackground=ACCENT_COLOR,
-            highlightthickness=0,
-            bd=0,
-            command=_on_move,
+            SliderSpec(
+                variable=spec.var,
+                from_=spec.from_,
+                to_=spec.to_,
+                unit=spec.unit,
+                step=spec.step,
+                page_step=spec.page_step,
+                resolution=spec.resolution,
+            ),
+            SliderStyle(bg=BG_SURFACE, show_range_labels=False, compact=True),
         )
-        scale.pack(fill="x", pady=(0, 4))
+        slider.pack(fill="x", pady=(0, 2))
+        bind_slider_label(spec.var, val_lbl, spec.unit, False)
 
     def _build_waiting_mode_section(self) -> None:
         """Construct the tri-modal waiting radio buttons."""
-        card = tk.Frame(self, bg=BG_SURFACE, padx=12, pady=6, highlightbackground=BORDER_COLOR, highlightthickness=1)
-        card.pack(fill="x", padx=14, pady=4)
+        card = tk.Frame(self, bg=BG_SURFACE, padx=12, pady=4, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        card.pack(fill="x", padx=14, pady=3)
 
         lbl = tk.Label(
             card,

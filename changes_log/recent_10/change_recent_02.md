@@ -1,13 +1,13 @@
-﻿# Change Entry: CHG-20261202-002
-- **Change ID:** CHG-20261202-002
-- **Timestamp:** 2026-12-02 02:56:00
+﻿# Change Entry: CHG-20261202-003
+- **Change ID:** CHG-20261202-003
+- **Timestamp:** 2026-12-02 04:18:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-SETTINGS-TAB-UX-001
-- **Authorization Token:** AUTH-MGR-20261202-SETTINGS-UX-REL
+- **Task ID:** TASK-SETTINGS-E2E-AUDIT-001
+- **Authorization Token:** AUTH-MGR-20261202-SETTINGS-E2E-REL
 - **Target Files:**
-  - `gui/components/settings_view.py` (`353` L), `gui/components/settings_card_builders.py` (`292` L), `gui/components/settings_app_grid.py` (`273` L), `gui/components/settings_monitoring_grid.py` (`223` L), `gui/unified_app.py` (`309` L)
-  - `tests/test_settings_tab_ux.py` (`332` L), `scripts/check-rules-health.js` (`230` L), `.agents/rules/*` (`13/13`), `memory.md` (`S.No 039`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Completed `TASK-SETTINGS-TAB-UX-001`: surfaced `ai_recheck_interval_min`, `waiting_mode`, `waiting_hybrid_timeout_min`, `pre_shutdown_close_window_sec`, and `"Demo (10s)"` across General/Actions (preserving 5 Limits sliders); upgraded Settings viewport to `SlimScrollableFrame` with `UnifiedSentinelApp.switch_tab()` hook; fixed `set_subtab()` search/scroll reset, `_on_reset_clicked()` saved-target preservation & `mode=` logging, footer status feedback (`lbl_status`), `wraplength` clipping at `720x500`, toolbar `before=` ordering, and `"No matching settings found"` empty state; authored `test_settings_tab_ux.py`, synced `13/13` rules parity, pruned `temp_prompt/settings_tab_ux_updates/`, and synced dual `memory.md`.
+  - `core/app_targets.py` (`120` L), `core/config.py` (`220` L), `core/coordinator.py` (`340` L), `core/coordinator_helpers.py` (`195` L), `gui/app_event_bridge.py` (`341` L), `gui/unified_app.py` (`310` L), `gui/components/status_formatter.py` (`226` L), `gui/components/settings_{app_grid,card_builders,deck,monitoring_grid,view}.py`
+  - `tests/test_settings_e2e_full.py` (`332` L), `tests/test_settings_e2e_ui.py` (`188` L), `memory.md` (`S.No 040`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-SETTINGS-E2E-AUDIT-001`: wired `ai_recheck_interval_min`, `gate_blocked`, grace clamping & `"grace"` banner, exact-process-first `match_app_target()`, `SettingsView` config isolation, atomic startup rollback & `sync_os_startup`, `_last_saved_config_dict` mode diffing, `minimize_to_tray` fallback, and `"Timer"` value in `SettingsDeck`; refined conditional `"Hybrid ({m}m)"` & disabled timeout slider, `3600s`/`10000` slider caps, active sub-tab border, search `✕`/`<Escape>`, responsive `wraplength`, collapse scroll sync, and dirty `*` indicator; authored `test_settings_e2e_full.py` & `test_settings_e2e_ui.py`, pruned `temp_prompt/settings_e2e_audit_refinement/`, and synced dual `memory.md`.
 - **Verification & Certification:**
-  - `pytest` **164/164** (+ 21 subtests) | `unittest` **164/164** | `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | `PID 14956` active
+  - `pytest` **174/174** (+ 30 subtests) | `unittest` **174/174** | `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks

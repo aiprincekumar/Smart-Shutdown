@@ -10,10 +10,16 @@ import tkinter as tk
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from gui.components.modern_checkbox import ModernCheckbox
+from gui.components.modern_slider import (
+    ModernSlider,
+    SliderSpec,
+    SliderStyle,
+    format_slider_value,
+)
 from gui.theme import (
-    ACCENT_CYAN, BG_BASE, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
-    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD,
-    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
+    ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
+    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, SLIDER_PILL_BG, SLIDER_PILL_BORDER,
+    STATUS_AMBER, STATUS_EMERALD, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 )
 
 
@@ -37,12 +43,15 @@ class SliderCardConfig:
     subtab: str
     title: str
     var: Any
-    from_: int
-    to_: int
+    from_: float
+    to_: float
     unit: str
     desc: str
     keywords: str
     is_double: bool = False
+    step: float = 1.0
+    page_step: Optional[float] = None
+    resolution: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -106,27 +115,39 @@ def add_toggle_card(view: Any, spec: ToggleCardConfig) -> None:
     view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
 
 
-def bind_slider_label(var: Any, lbl_val: tk.Label, unit: str, is_double: bool) -> None:
-    """Keep numeric readout label synchronized whenever slider variable changes programmatically."""
+def bind_slider_label(var: Any, lbl_val: tk.Label, unit: str, is_double: bool = False) -> None:
+    """Keep numeric readout label synchronized whenever slider variable changes."""
     def _sync(*_args: Any) -> None:
         try:
             if lbl_val.winfo_exists():
-                val = var.get()
-                lbl_val.config(text=f"{float(val):.1f}{unit}" if is_double else f"{int(float(val))}{unit}")
+                lbl_val.config(text=format_slider_value(var.get(), unit, is_double))
         except (tk.TclError, ValueError):
             pass
-    var.trace_add("write", _sync)
+
+    trace_id = var.trace_add("write", _sync)
+
+    def _cleanup(event: tk.Event) -> None:
+        if event.widget is lbl_val:
+            try:
+                var.trace_remove("write", trace_id)
+            except tk.TclError:
+                pass
+
+    lbl_val.bind("<Destroy>", _cleanup, add="+")
 
 
 def add_slider_card(view: Any, spec: SliderCardConfig) -> Dict[str, Any]:
-    """Create a Fluent Dark horizontal slider card, register it, and return widget handles."""
+    """Create a Fluent Dark ModernSlider card, register it, and return widget handles."""
     card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
     row_top = tk.Frame(card, bg=BG_SURFACE)
     row_top.pack(fill="x")
     title_lbl = tk.Label(row_top, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE)
     title_lbl.pack(side="left")
-    init_txt = f"{spec.var.get():.1f}{spec.unit}" if spec.is_double else f"{int(spec.var.get())}{spec.unit}"
-    lbl_val = tk.Label(row_top, text=init_txt, font=FONT_BODY_BOLD, fg=ACCENT_CYAN, bg=BG_SURFACE)
+    lbl_val = tk.Label(
+        row_top, text=format_slider_value(spec.var.get(), spec.unit, spec.is_double),
+        font=FONT_BADGE, fg=ACCENT_CYAN, bg=SLIDER_PILL_BG,
+        highlightbackground=SLIDER_PILL_BORDER, highlightthickness=1, padx=8, pady=1,
+    )
     lbl_val.pack(side="right")
     desc_lbl = tk.Label(
         card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
@@ -134,16 +155,19 @@ def add_slider_card(view: Any, spec: SliderCardConfig) -> Dict[str, Any]:
     )
     desc_lbl.pack(anchor="w", pady=(2, 4))
     bind_responsive_wrap(card, desc_lbl, 260, 80)
-    scale = tk.Scale(
-        card, variable=spec.var, from_=spec.from_, to=spec.to_, orient="horizontal",
-        bg=BG_SURFACE, fg=TEXT_PRIMARY, troughcolor=BG_SUBSURFACE, highlightthickness=0, bd=0,
-        activebackground=ACCENT_CYAN, showvalue=False, cursor="hand2",
-        command=lambda v: lbl_val.config(text=f"{float(v):.1f}{spec.unit}" if spec.is_double else f"{int(float(v))}{spec.unit}"),
+    slider = ModernSlider(
+        card,
+        SliderSpec(
+            variable=spec.var, from_=spec.from_, to_=spec.to_, unit=spec.unit,
+            step=spec.step, page_step=spec.page_step, resolution=spec.resolution,
+            is_double=spec.is_double,
+        ),
+        SliderStyle(bg=BG_SURFACE, show_range_labels=True),
     )
-    scale.pack(fill="x", pady=(2, 0))
+    slider.pack(fill="x", pady=(4, 0))
     bind_slider_label(spec.var, lbl_val, spec.unit, spec.is_double)
     view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
-    return {"card": card, "title": title_lbl, "value": lbl_val, "desc": desc_lbl, "scale": scale}
+    return {"card": card, "title": title_lbl, "value": lbl_val, "desc": desc_lbl, "scale": slider.scale, "slider": slider}
 
 
 def add_radio_card(view: Any, spec: RadioCardConfig) -> Tuple[tk.Frame, Dict[str, tk.Radiobutton]]:
@@ -195,7 +219,7 @@ def build_general_cards(view: Any) -> None:
     add_slider_card(view, SliderCardConfig(
         "general", "🤖 AI Re-Check Interval (minutes)", view.var_ai_recheck, 1, 30, "m",
         "How often the daemon re-evaluates AI sessions when busy.",
-        "ai recheck interval minutes polling transcript", False,
+        "ai recheck interval minutes polling transcript", False, 1, 5, 1,
     ))
     _card_wait, view._waiting_mode_radios = add_radio_card(view, RadioCardConfig(
         "general", "💬 Interactive Prompt Waiting Mode",
@@ -208,7 +232,7 @@ def build_general_cards(view: Any) -> None:
     widgets = add_slider_card(view, SliderCardConfig(
         "general", "⏱️ Hybrid Prompt Timeout (minutes)", view.var_hybrid_timeout, 1, 60, "m",
         "Max wait duration in Hybrid or Fixed Timer waiting mode before countdown resumes.",
-        "waiting hybrid timeout timer prompt minutes", False,
+        "waiting hybrid timeout timer prompt minutes", False, 1, 5, 1,
     ))
     widgets["note"] = tk.Label(
         widgets["card"], text="Inactive in Unlimited mode — prompt waits indefinitely",
@@ -235,20 +259,23 @@ def sync_waiting_mode_ui(view: Any) -> None:
     unlimited = str(view.var_waiting_mode.get()) == "Unlimited"
     try:
         scale, title, val, note = widgets["scale"], widgets["title"], widgets["value"], widgets["note"]
+        slider = widgets.get("slider")
         if not (scale.winfo_exists() and title.winfo_exists() and val.winfo_exists() and note.winfo_exists()):
             return
-        if unlimited:
-            scale.config(state="disabled", activebackground=BORDER_MUTED, troughcolor=BG_BASE, cursor="arrow")
-            title.config(fg=TEXT_MUTED)
-            val.config(fg=TEXT_MUTED)
-            if note.winfo_manager() != "pack":
-                note.pack(anchor="w", pady=(4, 0))
+        if slider is not None and slider.winfo_exists():
+            slider.set_state("disabled" if unlimited else "normal")
         else:
-            scale.config(state="normal", activebackground=ACCENT_CYAN, troughcolor=BG_SUBSURFACE, cursor="hand2")
-            title.config(fg=TEXT_PRIMARY)
-            val.config(fg=ACCENT_CYAN)
-            if note.winfo_manager() == "pack":
-                note.pack_forget()
+            scale.config(state="disabled" if unlimited else "normal")
+        title.config(fg=TEXT_MUTED if unlimited else TEXT_PRIMARY)
+        val.config(
+            fg=TEXT_MUTED if unlimited else ACCENT_CYAN,
+            bg=BG_SUBSURFACE if unlimited else SLIDER_PILL_BG,
+            highlightbackground=BORDER_MUTED if unlimited else SLIDER_PILL_BORDER,
+        )
+        if unlimited and note.winfo_manager() != "pack":
+            note.pack(anchor="w", pady=(4, 0))
+        elif not unlimited and note.winfo_manager() == "pack":
+            note.pack_forget()
     except tk.TclError:
         pass
 
@@ -259,27 +286,27 @@ def build_limits_cards(view: Any) -> None:
         SliderCardConfig(
             "limits", "Inactivity Timeout (minutes)", view.var_inactivity, 1, 120, "m",
             "Time without user mouse or keyboard input before countdown triggers.",
-            "inactivity timeout idle input user minutes", False,
+            "inactivity timeout idle input user minutes", False, 1, 10, 1,
         ),
         SliderCardConfig(
             "limits", "Master Countdown Timer (minutes)", view.var_timer, 1, 60, "m",
             "Duration of grace countdown before target power action executes.",
-            "master countdown timer shutdown minutes duration", False,
+            "master countdown timer shutdown minutes duration", False, 1, 5, 1,
         ),
         SliderCardConfig(
             "limits", "Simulation Duration (seconds)", view.var_sim_timer, 10, 3600, "s",
             "Dry-run countdown duration in Simulation mode (default: 300s / 5m).",
-            "simulation duration timer dry run seconds", False,
+            "simulation duration timer dry run seconds", False, 10, 60, 5,
         ),
         SliderCardConfig(
             "limits", "CPU Activity Threshold (%)", view.var_cpu, 1, 100, "%",
             "Inhibits shutdown if background CPU utilization exceeds this value.",
-            "cpu processor activity threshold busy percent", True,
+            "cpu processor activity threshold busy percent", True, 1.0, 10.0, 0.5,
         ),
         SliderCardConfig(
             "limits", "Network Throughput Threshold (KB/s)", view.var_net, 0, 10000, " KB/s",
             "Inhibits shutdown if download throughput exceeds this speed.",
-            "network throughput download transfer speed kb threshold", True,
+            "network throughput download transfer speed kb threshold", True, 50.0, 250.0, 10.0,
         ),
     )
     for spec in specs:
@@ -315,7 +342,7 @@ def build_actions_cards(view: Any) -> None:
     add_slider_card(view, SliderCardConfig(
         "actions", "🪟 Pre-Shutdown App Close Window (seconds)", view.var_pre_close, 10, 120, "s",
         "Grace period before power action to cleanly close user applications.",
-        "pre shutdown close window grace seconds apps", False,
+        "pre shutdown close window grace seconds apps", False, 5, 15, 1,
     ))
 
 

@@ -1,4 +1,4 @@
-# Smart Shutdown - Project Memory Dossier
+﻿# Smart Shutdown - Project Memory Dossier
 
 > **Document Type:** Active Project Working Memory & Architectural State Manifest (Universal Rule 21 & 23)  
 > **Project Scope:** Smart Shutdown (`smart-shutdown` / `smart_shutdown`) - Intelligent Windows Power & Inactivity Daemon  
@@ -11,30 +11,29 @@
 ## 🚦 0. Live Agent State & Stateful Handoff Ledger (Decision Gate State Machine)
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
-> **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-SETTINGS-E2E-AUDIT-001` (Settings E2E Audit, Runtime Wiring, UI/UX Refinement & Verification)  
-> **Authorization Token:** `AUTH-MGR-20261202-SETTINGS-E2E-REL`  
+> **Active Project:** `Smart Shutdown` (`c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
+> **Active Task ID:** `TASK-SETTINGS-SLIDERS-UX-001` (Settings Sliders UI/UX Overhaul, `ModernSlider` & UX Suite)  
+> **Authorization Token:** `AUTH-MGR-20261202-SLIDERS-REL`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Independent Level 4 QA Pass 2 (`GRADE_A_PLUS`, `AUTH-MGR-20261202-SETTINGS-E2E-QA2`), `13/13` `npm run rules:check`, 5-Tier `changes_log/` (`CHG-20261202-003`), Dual `memory.md` Sync, Ephemeral Pruning & Local Commit (`COMPLETED`)  
-> **Test Status:** `pytest` **174/174** (+ `30` subtests), `unittest` **174/174**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git`), `exit code 0`  
-> **Status:** `COMPLETED` (`temp_prompt/settings_e2e_audit_refinement/` pruned keeping `README.md`, `data/`/`logs/`/`installer/` preserved)  
-> **Sub Manager Heartbeat:** HEALTHY (All 14 monitors & 18 settings verified E2E, clean `memory.md` `< 20 KB`)
+> **Phase:** Independent Level 4 QA Pass 2 (`GRADE_A_PLUS`, `AUTH-MGR-20261202-SLIDERS-QA2`), `13/13` `rules:check`, 5-Tier `changes_log/` (`CHG-20261202-004`), Dual `memory.md` Sync, Pruning & Local Commit (`COMPLETED`)  
+> **Test Status:** `184/184` `pytest` (+ `32` subtests), `184/184` `unittest`, `13/13` `rules:check`, `0` `gitleaks` (`--redact` & `--no-git`), `exit code 0`  
+> **Status:** `COMPLETED` (`temp_prompt/settings_sliders_ux/` & caches pruned keeping `README.md`, `data/`/`logs/`/`installer/` preserved)  
+> **Sub Manager Heartbeat:** HEALTHY (All 17 Settings sliders & 4-battery UX suite verified, clean `memory.md` `< 20 KB`)
 
-### 0.0 Completed Task: Settings E2E Audit & Refinement (`TASK-SETTINGS-E2E-AUDIT-001`)
-1. **Runtime Wiring, State Isolation & Mode/Grace Fixes (`AUTH-MGR-20261202-SETTINGS-E2E-REL`, `CHG-20261202-003`):**
-   - Core Wiring: Extracted exact-process-first `match_app_target()` (`core/app_targets.py` `120` L, `core/config.py` `220` L); wired `ai_recheck_interval_min` (`_ai_recheck_due()`), grace clamp (`coordinator.py` `340` L), & `gate_blocked` (`coordinator_helpers.py` `195` L).
-   - State Sync: Cloned `SettingsConfig` in `SettingsView`, added startup rollback & `sync_os_startup=False` reset, tracked `_last_saved_config_dict` diffs (`unified_app.py` `310` L, `app_event_bridge.py` `341` L), honored `dock_to_tray()`, wired `"grace"` (`status_formatter.py` `226` L), & aligned `SettingsDeck` (`205` L) `"Timer"`.
-2. **Conditional UI Polish & E2E Tests:**
-   - UI/UX: Dynamic `"Hybrid ({m}m)"` & disabled timeout slider on `"Unlimited"`, `3600s`/`10000` caps, `highlightthickness=1` sub-tabs, search `✕`/`<Escape>`, `<Configure>` `wraplength`, collapse scroll sync, & `*` dirty footer (`settings_{view,card_builders,app_grid,monitoring_grid}.py`).
-   - Tests & Hygiene: Authored `tests/test_settings_e2e_{full,ui}.py` (`332` L, `188` L), pruned `temp_prompt/settings_e2e_audit_refinement/`.
+### 0.0 Completed Task: Settings Sliders UI/UX Overhaul (`TASK-SETTINGS-SLIDERS-UX-001`)
+1. **Fluent Dark `ModernSlider` & Tokens (`AUTH-MGR-20261202-SLIDERS-REL`, `CHG-20261202-004`):**
+   - Added 12 `SLIDER_*` tokens (`gui/theme.py` `99` L) and built `ModernSlider` + unmapped `_SyncedScale` (`gui/components/modern_slider.py` `393` L) with Canvas track, cyan fill, `14px` thumb + `18px` halo, `-`/`+` nudge buttons, keyboard navigation, and focus-gated wheel.
+2. **Settings Integration & UX Suite:**
+   - Upgraded `add_slider_card()` (`settings_card_builders.py` `418` L) across 8 `SettingsView` sliders w/ accent pill badges & `Unlimited` dimming, plus 5 `SettingsDeck` (`239` L) & 4 `SettingsWindow` (`353` L) compact sliders; authored `tests/test_settings_sliders_ux.py` (`366` L), pruned `temp_prompt/settings_sliders_ux/` & caches.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **Settings Tab UX Updates (`TASK-SETTINGS-TAB-UX-001`, `CHG-20261202-002`):** Surfaced 4 fields + `"Demo (10s)"` (5 sliders in `"limits"`), `SlimScrollableFrame` + `switch_tab()`, `set_subtab()`/`_on_reset_clicked()` fixes, `test_settings_tab_ux.py`, `13/13` rules; **164/164** (+21 sub), **0** `gitleaks`.
-2. **SQLite `v2` History (`TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`, `CHG-20261202-001`):** 5 tables + `VIEW`, `368` rows `ok`, lossless `log_importer`/`log_parsers`, `dispatch.py` & `history_bridge.py`, 2 new suites; **157/157**, **0** `gitleaks`.
-3. **PyLHM & Native Thermals (`TASK-PYLHM-THERMAL-SENSOR-FIX-001`, `CHG-20261129-002`):** `windows_{storage,board_battery}_thermals.py`, `igpu_probe.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, `test_windows_native_thermals.py`; **138/138**, **0** `gitleaks`.
-4. **Integrated `iGPU & Temp` (`TASK-INTEGRATED-IGPU-CARD-001`, `CHG-20261129-001`):** `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-monitor SSOT, 12th Dash/13th Tel/8th Settings cards, `conftest.py`; **130/130**, **0** `gitleaks`.
-5. **PDH Fallback, Live Monitoring & 15-Rule Parity (`CHG-20261128-006`..`008`):** Decoupled `_query_pdh()`, `wmi_com_scope()` GC, `monitoring_registry.py`, `coordinator_monitoring.py`, 3rd `📡 Monitoring` sub-tab, `monitoring_visibility.py`; **115/115** + **43**, **0** `gitleaks`.
-6. **Reorg, History v1, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-005`):** `data/` isolation, `installer/`, `pyproject.toml`, SQLite `v1`, `thermal_sensors.py`, `system_metrics.py`, `slim_scrollbar.py`, Live `15m`/`60s` & Sim `5m`/`60s`, `settings_store.py`, Smart Shutdown rename (**78..346 PASS**, `gitleaks 0`).
+1. **Settings E2E Audit & Refinement (`TASK-SETTINGS-E2E-AUDIT-001`, `CHG-20261202-003`):** `match_app_target()`, `_ai_recheck_due()`, grace clamp/`"grace"`, `gate_blocked`, `SettingsView` clone, startup rollback, `_last_saved_config_dict`, `dock_to_tray()`, `"Timer"`, `"Hybrid ({m}m)"`, `3600s`/`10000` caps, `✕`/`<Escape>`, dirty `*`, `test_settings_e2e_{full,ui}.py`, `13/13` rules; **174/174** (+30 sub), **0** `gitleaks`.
+2. **Settings Tab UX (`TASK-SETTINGS-TAB-UX-001`, `CHG-20261202-002`):** Surfaced 4 fields + `"Demo (10s)"`, `SlimScrollableFrame`, `set_subtab()`/`_on_reset_clicked()` fixes, `test_settings_tab_ux.py`, `13/13` rules; **164/164** (+21 sub), **0** `gitleaks`.
+3. **SQLite `v2` History (`TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`, `CHG-20261202-001`):** 5 tables + `VIEW`, `368` rows `ok`, lossless `log_importer`/`parsers`, `dispatch.py` & `history_bridge.py`; **157/157**, **0** `gitleaks`.
+4. **PyLHM & Native Thermals (`CHG-20261129-002`):** `windows_{storage,board_battery}_thermals.py`, `igpu_probe.py`, `thermal_tier_readers.py`, `test_windows_native_thermals.py`; **138/138**, **0** `gitleaks`.
+5. **Integrated `iGPU & Temp` (`CHG-20261129-001`):** `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-monitor SSOT, 12th Dash/13th Tel/8th Settings cards, `conftest.py`; **130/130**, **0** `gitleaks`.
+6. **PDH, Live Monitoring & 15-Rule Parity (`CHG-20261128-006`..`008`):** `_query_pdh()`, `wmi_com_scope()` GC, `monitoring_registry.py`, `coordinator_monitoring.py`, `📡 Monitoring` sub-tab; **115/115**, **0** `gitleaks`.
+7. **Reorg, History v1, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-005`):** `data/`, `installer/`, `pyproject.toml`, SQLite `v1`, `thermal_sensors.py`, `slim_scrollbar.py`, `settings_store.py`; **78..346 PASS**, `gitleaks 0`.
 
 ---
 
@@ -67,11 +66,11 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── monitoring_registry.py   # SSOT 14-monitor registry (6 Required + 8 Optional) & 6 thermal consumers (127 L)
 │   ├── system_metrics.py / telemetry_collector.py  # Gated system metrics (169 L) & telemetry collector (192 L)
 │   └── thermal_sensors.py (152 L) / thermal_tier_readers.py (121 L) / windows_thermal_fallback.py / windows_storage_thermals.py (161 L) / windows_board_battery_thermals.py (191 L)
-├── gui/                         # Unified Fluent Dark Tkinter App & Mini HUD (40 .py files: 8 root incl. history_bridge.py 103 L, 30 components/, 2 dialogs/)
-│   ├── __init__.py / app_event_bridge.py / app_event_handlers.py / countdown_overlay.py / history_bridge.py / settings_window.py / theme.py / unified_app.py (310 L)
-│   ├── components/              # 30 UI components (Dashboard, Telemetry, HistoryPresenter/View, Settings w/ SlimScrollableFrame, MiniHUD)
+├── gui/                         # Unified Fluent Dark Tkinter App & Mini HUD (41 .py files: 8 root, 31 components/, 2 dialogs/)
+│   ├── __init__.py / app_event_bridge.py / app_event_handlers.py / countdown_overlay.py / history_bridge.py / settings_window.py (353 L) / theme.py (99 L) / unified_app.py (310 L)
+│   ├── components/              # 31 UI components (Dashboard, Telemetry, History, Settings w/ ModernSlider 393 L & SlimScrollableFrame, MiniHUD)
 │   └── dialogs/                 # __init__.py, close_confirm_dialog.py
-├── tests/                       # 24 .py files: conftest.py, test_settings_e2e_{full,ui}.py, test_settings_tab_ux.py, test_history_*.py (5), thermal/iGPU/monitoring/Tk suites
+├── tests/                       # 25 .py files: conftest.py, test_settings_sliders_ux.py, test_settings_e2e_{full,ui}.py, test_settings_tab_ux.py, test_history_*.py (5), thermal/iGPU/monitoring/Tk suites
 ├── installer/ / launchers/ / scripts/ / changes_log/  # Inno Setup, 10 .bat presets, 11 scripts, 5-tier audit logs
 ├── data/ / logs/                # Gitignored runtime state (DB v2, settings, .lock) & logs
 ├── .gitattributes / .gitignore / .gitleaksignore / .fc_2ee7a753.ico + desktop.ini
@@ -116,14 +115,15 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 030 | Rules Sync & Health Script | Stale `dept_index.md`, `22`-rule check | Mirrored `9` (`8+1`) rules & refactored `check-rules-health.js` (`214` L) | Zero-drift `9/9` governance | Phases 1-4 | `rules:check` **9/9 PASS**, `node --check` 0, `gitleaks` 0 |
 | 031 | Runtime `data/`, Build & Docs | Root DB/settings/lock, broken `.bat` | `paths.py`/`instance_lock.py`/`data_migration.py`; `installer/`; `pyproject.toml` | Clean root, lossless `data/` (`112` rows) | Phases 1-4 | `pytest`/`unittest` **88/88 PASS**, `rules:check` **9/9**, `gitleaks` **0** |
 | 032 | Runtime Cache & `slash_commander` | `__pycache__` dirs, missing `slash_commander.md` | Cleaned `8/8` `__pycache__` + `.pytest_cache`; `check-rules-health.js --fix` (`10/10`) | Clean tree, `10/10` rules, `PID 9080` live | Cleanup & Rel | `rules:check` **10/10 PASS**, `pytest`/`unittest` **88/88**, `gitleaks` 0 |
-| 033 | Live Monitoring Settings Sub-Tab (`TASK-SETTINGS-LIVE-MONITORING-001`) | Unconditional backend probes, no Monitoring sub-tab, static cards/AI pills | `monitoring_registry.py`, `coordinator_monitoring.py`, `monitoring_visibility.py`, `settings_{card_builders,monitoring_grid}.py`, gated collectors/views/AI pills | 13 categorized monitors, zero-exec bypass, dual-surface reflow, Grade A+ | Phases 1-4 | `pytest` **115/115** (+19 subtests), `unittest` **115/115**, `rules:check` **10/10**, `gitleaks` 0 |
-| 034 | Thermal Live Readings & 14-Rule Parity (`CHG-20261128-007`) | Non-admin PyLHM ZLibNative crash, missing WMI COM/PDH fallback, stale 10-rule list | `requirements.txt`, `windows_thermal_fallback.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, `test_windows_thermal_fallback.py`, `check-rules-health.js` | Live `29.9°C`/`'🌡 30°C'`, non-admin PDH + safe PyLHM, `14/14` rules parity | Phases 1-3 & Rel | `27/27` + `16/16` `pytest`, `14/14` `rules:check`, `gitleaks` 0 |
-| 035 | Decoupled PDH Fallback, COM GC & 15-Rule Parity (`CHG-20261128-008`) | PDH coupled to `wmi` import, COM uninit w/o `gc.collect()`, stale `PID 3988` & missing `mcp_commander.md` | `_query_pdh()` & `_merge_thermal_src()`, `gc.collect()` in `wmi_com_scope()`, `check-rules-health.js --fix`, daemon reload `PID 13844` | `uv`/`.venv` PDH fallback without `wmi`, safe COM teardown, `15/15` rules | QA & Rel | QA (`3e94b9ff`) PASS, `15/15` `rules:check`, `gitleaks` 0 |
-| 036 | Integrated iGPU (`iGPU & Temp`) & `conftest` (`CHG-20261129-001`) | Dedicated `GpuProbe` missed iGPUs, CPU-temp leak risk, `FDCapture` `tcl86t.dll` crash | `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-monitor registry (`6+8`), `12` Dash/`13` Tel cards, `conftest.py` (`sys` cap) | Live vendor-agnostic iGPU (`0` CPU-temp leak), 7-row Studio, `0` `TclError` | Phases 1–4 | `pytest` **130/130** (+21 sub), `unittest` **130/130**, `15/15` `rules:check`, `gitleaks` 0 |
-| 037 | PyLHM `SubHardware`/iGPU & Native Windows Thermals (`CHG-20261129-002`) | Missing `IsCpuEnabled` for Intel iGPU, skipped `SubHardware`, no non-admin NVMe/Board/Battery IOCTLs | `windows_storage_thermals.py`, `windows_board_battery_thermals.py`, `IsCpuEnabled+IsGpuEnabled`, recursive `SubHardware`, `_query_native_win32`, `test_windows_native_thermals.py`, `17/17` rules parity | Live NVMe `45-46°C`, CPU `29.9°C`, unsupported `None` (zero fabrication), `17/17` rules | Phases 1–4 | `pytest` **138/138** (+21 sub), `unittest` **138/138**, `17/17` `rules:check`, `gitleaks` 0 |
-| 038 | History Storage & Multi-Table SQLite `v2` Restructuring (`CHG-20261202-001`) | Monolithic `v1` table, dropped `pid`/metadata/CSV/events, `120`-char log truncation, orphan `Shutdown` row & `Hibernate`/session gaps | 5 category tables + `history_events` VIEW (`schema,migration,queries.py`), `dispatch.py` & `history_bridge.py`, lossless `log_importer`/`log_parsers.py`, `mark_power_dispatch_failed`, full CSV + UID upsert, 2 new suites, `15/15` rules | Live DB `v2` (`368` rows `quick_check='ok'`), 100% event/CSV fidelity, `15/15` rules, `PID 14956` live | Phases 1–6 | `pytest`/`unittest` **157/157** (+21 sub), `rules:check` **15/15**, `gitleaks` 0 |
-| 039 | Settings Tab UX Updates & `13/13` Rules Parity (`CHG-20261202-002`) | 4 hidden config fields, missing `Demo (10s)`, legacy `tk.Scrollbar`, stale search/reset state, `720px` clip, `15` stale rule blueprints | Surfaced 4 controls + `Demo (10s)` (5 Limits sliders kept), `SlimScrollableFrame` + `switch_tab()`, search/scroll/reset/`mode=` fixes, `lbl_status`/`lbl_empty_search`/`wraplength`/`before=`, `test_settings_tab_ux.py`, `13/13` rules | Complete config UI, smooth 5px scroll, `720x500` clean wrap, `13/13` rules | Phases 1–4 | `pytest`/`unittest` **164/164** (+21 sub), `rules:check` **13/13**, `gitleaks` 0 |
-| 040 | Settings E2E Audit & Refinement (`CHG-20261202-003`) | `ai_recheck_interval_min` unused, `gate_blocked` & `"grace"` ignored, config alias/startup/mode desync, `"word"`>`"wordpad.exe"`, static `"Hybrid"`, `900`/`1000` caps, missing border/clear/dirty `*` | `match_app_target()` (`app_targets.py`), `_ai_recheck_due()`, grace clamp, `SettingsView` clone, startup rollback, `_last_saved_config_dict`, `dock_to_tray()`, `"grace"`/`"Timer"`, dynamic `"Hybrid ({m}m)"`, disabled timeout, `3600`/`10000` caps, `✕`/`<Escape>`, dirty `*`, 2 E2E suites | End-to-end 18-field/33-app/14-monitor parity, Grade A+ | Phases 1–4 | `pytest`/`unittest` **174/174** (+30 sub), `rules:check` **13/13**, `gitleaks` 0 |
+| 033 | Live Monitoring Sub-Tab (`CHG-20261128-006`) | Unconditional probes, no Monitoring sub-tab | `monitoring_registry.py`, `coordinator_monitoring.py`, `monitoring_visibility.py`, gated UI/AI pills | 13 monitors, zero-exec bypass, reflow | Phases 1-4 | `115/115` (+19 sub), `10/10` rules |
+| 034 | Thermal Live & 14-Rule Parity (`CHG-20261128-007`) | PyLHM ZLib crash, no PDH/WMI fallback | `windows_thermal_fallback.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, `check-rules-health.js` | Live `29.9°C`, non-admin PDH, `14/14` rules | Phases 1-3 | `43` `pytest`, `14/14` rules, `0` leaks |
+| 035 | Decoupled PDH & COM GC (`CHG-20261128-008`) | PDH coupled to `wmi`, COM uninit w/o GC | `_query_pdh()`, `_merge_thermal_src()`, `gc.collect()`, `15/15` rules, `PID 13844` | `uv`/`.venv` PDH fallback, safe COM, `15/15` rules | QA & Rel | QA PASS, `15/15` rules, `0` leaks |
+| 036 | Integrated `iGPU & Temp` (`CHG-20261129-001`) | Missed iGPUs, `tcl86t.dll` `FDCapture` | `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-mon SSOT, 12D/13T/8S cards, `conftest.py` | Vendor-agnostic iGPU, 7-row Studio, `0` TclError | Phases 1-4 | `130/130` (+21 sub), `15/15` rules |
+| 037 | PyLHM `SubHardware` & Native (`CHG-20261129-002`) | Missing `IsCpuEnabled`/NVMe/ACPI IOCTLs | `windows_{storage,board_battery}_thermals.py`, `SubHardware`, `_query_native_win32`, `17/17` rules | Live NVMe `45-46°C`, CPU `29.9°C`, `17/17` rules | Phases 1-4 | `138/138` (+21 sub), `17/17` rules |
+| 038 | SQLite `v2` Multi-Table History (`CHG-20261202-001`) | Monolithic `v1`, dropped meta, log truncation | 5 tables + `VIEW` (`schema,migration,queries.py`), `dispatch.py`, `history_bridge.py`, lossless importer | Live DB `v2` (`368` rows `ok`), 100% event parity | Phases 1-6 | `157/157` (+21 sub), `15/15` rules |
+| 039 | Settings Tab UX & `13/13` Rules (`CHG-20261202-002`) | 4 hidden fields, no `Demo (10s)`, `tk.Scrollbar` | 4 controls + `Demo (10s)`, `SlimScrollableFrame`, search/reset/`wraplength`, `test_settings_tab_ux.py` | Complete config UI, 5px scroll, `13/13` rules | Phases 1-4 | `164/164` (+21 sub), `13/13` rules |
+| 040 | Settings E2E Audit (`CHG-20261202-003`) | Unwired fields, aliasing, `"word"` match, caps | `match_app_target()`, `_ai_recheck_due()`, clone/rollback, `"Hybrid ({m}m)"`, `3600`/`10000`, `test_settings_e2e_*` | E2E 18-field/33-app/14-mon parity, Grade A+ | Phases 1-4 | `174/174` (+30 sub), `13/13` rules |
+| 041 | Settings Sliders UI/UX (`CHG-20261202-004`) | Stock `tk.Scale` lacked Fluent Dark UX, pills, `-`/`+` nudge & wheel gating | `SLIDER_*` tokens (`theme.py`), `ModernSlider` + `_SyncedScale` (`modern_slider.py` `393` L), pill badges & `Unlimited` dimming across `SettingsView`/`Deck`/`Window`, `test_settings_sliders_ux.py` (`366` L) | Fluent Dark 17-slider parity, `720x500`/`380x480` clean, Grade A+ | Phases 1-3 & Rel | `184/184` (+32 sub), `13/13` rules, `0` leaks |
 
 ---
 
