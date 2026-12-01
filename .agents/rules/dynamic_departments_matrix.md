@@ -12,8 +12,8 @@
 > - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md)
 > - **QA Commander:** [`qa_commander.md`](qa_commander.md)
 > - **Agent Commander:** [`agent_commander.md`](agent_commander.md)
-> - **SaaS Skills Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
-> - **Desktop Skills Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
+> - **SaaS Skills Blueprint (Archive):** [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md)
+> - **Desktop Skills Blueprint (Archive):** [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -60,7 +60,7 @@ flowchart LR
 
 1. **Manager Evaluation:** Level 2 Manager inspects task requirements during the Specialist Decision Gate.
 2. **Skill Allocation & Discovery Lock:** Level 3A Skill Manager operates under [`skill_commander.md`](skill_commander.md) (Rules 3 & 4, Anti-Skip Pillar B), discovering gaps exclusively via `skill-scout` and `find-skills`, binding mandatory `context7-mcp` for library/SDK work, and enforcing SAST + duplicate checks before allocating JIT skills.
-3. **Domain Blueprint Routing:** Route SaaS/Web stacks via [`saas_skills_blueprint.md`](saas_skills_blueprint.md), Windows/macOS/cross-platform Desktop stacks via [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md), and cross-cutting tasks via Section 2 above.
+3. **Domain Blueprint Routing:** Route SaaS/Web stacks via [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md), Windows/macOS/cross-platform Desktop stacks via [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md), and cross-cutting tasks via Section 2 above.
 4. **Departmental Rules Reference:** Subagents consult the matching `#dept-XX-...` section in [`departmental_rules.md`](departmental_rules.md) for binding engineering mandates, numeric thresholds, quality gates, and downstream handoffs.
 5. **Level 4 Subagent Dispatch:** Manager dispatches Level 4 execution subagents via `invoke_subagent` injecting `"Mandatory Skill Activated: Read and follow instructions in <SKILL.md path> before execution."`; Level 2 never edits codebase files directly.
 6. **Slash Command Routing:** Workflows triggered by slash commands (`/grill-me`, `/plan`, `/teamwork`, etc.) route through [`slash_commander.md`](slash_commander.md) (Rule 24).

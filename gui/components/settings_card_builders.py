@@ -10,10 +10,10 @@ import tkinter as tk
 from typing import Any, Callable, Optional, Tuple
 
 from gui.components.modern_checkbox import ModernCheckbox
-from gui.components import settings_app_grid as app_grid
 from gui.theme import (
     ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
-    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, TEXT_PRIMARY, TEXT_SECONDARY,
+    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD,
+    TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 )
 
 
@@ -27,6 +27,7 @@ class ToggleCardConfig:
     var: tk.BooleanVar
     keywords: str
     on_toggle: Optional[Callable[[], None]] = None
+    wraplength: int = 0
 
 
 @dataclass(frozen=True)
@@ -44,10 +45,23 @@ class SliderCardConfig:
     is_double: bool = False
 
 
+@dataclass(frozen=True)
+class RadioCardConfig:
+    """Configuration payload for creating a multi-option radio selector card."""
+
+    subtab: str
+    title: str
+    desc: str
+    var: tk.StringVar
+    options: Tuple[Tuple[str, str], ...]
+    keywords: str
+
+
 def create_toggle_card(
     parent: tk.Widget,
     spec: ToggleCardConfig,
     pad: Tuple[int, int] = (10, 6),
+    wraplength: int = 0,
 ) -> tk.Frame:
     """Construct a Fluent Dark toggle card widget from a ToggleCardConfig."""
     card = tk.Frame(parent, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=pad[0], pady=pad[1])
@@ -56,7 +70,11 @@ def create_toggle_card(
     lbl = tk.Frame(row, bg=BG_SURFACE)
     lbl.pack(side="left", fill="x", expand=True)
     tk.Label(lbl, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
-    tk.Label(lbl, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 0))
+    wrap = wraplength or spec.wraplength or (235 if pad[0] <= 10 else 560)
+    tk.Label(
+        lbl, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
+        bg=BG_SURFACE, wraplength=wrap, justify="left", anchor="w",
+    ).pack(anchor="w", fill="x", pady=(2, 0))
     ModernCheckbox(row, variable=spec.var, command=spec.on_toggle, bg=BG_SURFACE).pack(side="right", padx=4)
     return card
 
@@ -65,6 +83,18 @@ def add_toggle_card(view: Any, spec: ToggleCardConfig) -> None:
     """Append a toggle card to view._cards under its target subtab."""
     card = create_toggle_card(view.cards_frame, spec, pad=(12, 8))
     view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
+
+
+def bind_slider_label(var: Any, lbl_val: tk.Label, unit: str, is_double: bool) -> None:
+    """Keep numeric readout label synchronized whenever slider variable changes programmatically."""
+    def _sync(*_args: Any) -> None:
+        try:
+            if lbl_val.winfo_exists():
+                val = var.get()
+                lbl_val.config(text=f"{float(val):.1f}{unit}" if is_double else f"{int(float(val))}{unit}")
+        except (tk.TclError, ValueError):
+            pass
+    var.trace_add("write", _sync)
 
 
 def add_slider_card(view: Any, spec: SliderCardConfig) -> None:
@@ -76,7 +106,10 @@ def add_slider_card(view: Any, spec: SliderCardConfig) -> None:
     init_txt = f"{spec.var.get():.1f}{spec.unit}" if spec.is_double else f"{int(spec.var.get())}{spec.unit}"
     lbl_val = tk.Label(row_top, text=init_txt, font=FONT_BODY_BOLD, fg=ACCENT_CYAN, bg=BG_SURFACE)
     lbl_val.pack(side="right")
-    tk.Label(card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 4))
+    tk.Label(
+        card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
+        bg=BG_SURFACE, wraplength=560, justify="left",
+    ).pack(anchor="w", pady=(2, 4))
     scale = tk.Scale(
         card, variable=spec.var, from_=spec.from_, to=spec.to_, orient="horizontal",
         bg=BG_SURFACE, fg=TEXT_PRIMARY, troughcolor=BG_SUBSURFACE, highlightthickness=0, bd=0,
@@ -84,12 +117,31 @@ def add_slider_card(view: Any, spec: SliderCardConfig) -> None:
         command=lambda v: lbl_val.config(text=f"{float(v):.1f}{spec.unit}" if spec.is_double else f"{int(float(v))}{spec.unit}"),
     )
     scale.pack(fill="x", pady=(2, 0))
-    app_grid.bind_slider_label(spec.var, lbl_val, spec.unit, spec.is_double)
+    bind_slider_label(spec.var, lbl_val, spec.unit, spec.is_double)
+    view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
+
+
+def add_radio_card(view: Any, spec: RadioCardConfig) -> None:
+    """Create a Fluent Dark radio selector card and register it in view._cards."""
+    card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
+    tk.Label(card, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
+    tk.Label(
+        card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
+        bg=BG_SURFACE, wraplength=560, justify="left", anchor="w",
+    ).pack(anchor="w", pady=(2, 6))
+    radios = tk.Frame(card, bg=BG_SURFACE)
+    radios.pack(fill="x")
+    for label, val in spec.options:
+        tk.Radiobutton(
+            radios, text=label, variable=spec.var, value=val,
+            bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
+            activebackground=BG_SURFACE, activeforeground=ACCENT_CYAN, font=FONT_BODY, cursor="hand2",
+        ).pack(side="left", padx=8)
     view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
 
 
 def build_general_cards(view: Any) -> None:
-    """Create General sub-tab toggle cards."""
+    """Create General sub-tab toggle, AI polling, and prompt waiting mode cards."""
     specs = (
         ToggleCardConfig(
             "general", "Start Smart Shutdown automatically with Windows",
@@ -109,6 +161,23 @@ def build_general_cards(view: Any) -> None:
     )
     for spec in specs:
         add_toggle_card(view, spec)
+    add_slider_card(view, SliderCardConfig(
+        "general", "🤖 AI Re-Check Interval (minutes)", view.var_ai_recheck, 1, 30, "m",
+        "How often the daemon re-evaluates AI sessions when busy.",
+        "ai recheck interval minutes polling transcript", False,
+    ))
+    add_radio_card(view, RadioCardConfig(
+        "general", "💬 Interactive Prompt Waiting Mode",
+        "Select how Smart Shutdown handles pending ask_question / grill-me prompts.",
+        view.var_waiting_mode,
+        (("Unlimited", "Unlimited"), ("Timer", "Timer"), ("Hybrid (10m)", "Hybrid")),
+        "waiting mode prompt unlimited timer hybrid grill-me ask_question",
+    ))
+    add_slider_card(view, SliderCardConfig(
+        "general", "⏱️ Hybrid Prompt Timeout (minutes)", view.var_hybrid_timeout, 1, 60, "m",
+        "Max wait duration in Hybrid or Fixed Timer waiting mode before countdown resumes.",
+        "waiting hybrid timeout timer prompt minutes", False,
+    ))
 
 
 def build_limits_cards(view: Any) -> None:
@@ -145,30 +214,42 @@ def build_limits_cards(view: Any) -> None:
 
 
 def build_actions_cards(view: Any) -> None:
-    """Create target power action and coordinator execution mode cards."""
-    card_act = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
-    tk.Label(card_act, text="⚡ Target Power Action", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
-    tk.Label(card_act, text="Select power operation dispatched when timer reaches zero.", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 6))
-    radios = tk.Frame(card_act, bg=BG_SURFACE)
-    radios.pack(fill="x")
-    for action in ("Shutdown", "Hibernate", "Sleep", "Lock Screen"):
-        tk.Radiobutton(
-            radios, text=action, variable=view.var_target_action, value=action,
-            bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
-            activebackground=BG_SURFACE, activeforeground=ACCENT_CYAN, font=FONT_BODY, cursor="hand2",
-        ).pack(side="left", padx=8)
-    view._cards.append((card_act, "actions", "target power action shutdown hibernate sleep lock screen"))
+    """Create target power action, coordinator execution mode, and grace window cards."""
+    add_radio_card(view, RadioCardConfig(
+        "actions", "⚡ Target Power Action",
+        "Select power operation dispatched when timer reaches zero.",
+        view.var_target_action,
+        (("Shutdown", "Shutdown"), ("Hibernate", "Hibernate"), ("Sleep", "Sleep"), ("Lock Screen", "Lock Screen")),
+        "target power action shutdown hibernate sleep lock screen",
+    ))
 
     card_mode = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
     tk.Label(card_mode, text="🧪 Coordinator Execution Mode", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
-    tk.Label(card_mode, text="Toggle between live system shutdown, 30s demo, or 5m simulation.", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(anchor="w", pady=(2, 6))
+    tk.Label(
+        card_mode, text="Toggle between live system shutdown, 30s/10s demos, or 5m simulation.",
+        font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE, wraplength=560, justify="left",
+    ).pack(anchor="w", pady=(2, 6))
     modes = tk.Frame(card_mode, bg=BG_SURFACE)
     modes.pack(fill="x")
-    for m_val, m_lbl in (("Live", "⚡ Live"), ("Demo (30s)", "⚡ Demo (30s)"), ("Simulation", "🛡️ Simulation")):
-        btn = tk.Button(modes, text=m_lbl, font=FONT_BADGE, relief="flat", bd=0, padx=10, pady=4, cursor="hand2", command=lambda v=m_val: view.set_mode(v))
-        btn.pack(side="left", padx=4)
+    for m_val, m_lbl in (("Live", "⚡ Live"), ("Demo (30s)", "⚡ Demo (30s)"), ("Demo (10s)", "🧪 Demo (10s)"), ("Simulation", "🛡️ Simulation")):
+        btn = tk.Button(modes, text=m_lbl, font=FONT_BADGE, relief="flat", bd=0, padx=7, pady=4, highlightthickness=1, highlightbackground=BORDER_CARD, cursor="hand2", command=lambda v=m_val: view.set_mode(v))
+        btn.pack(side="left", padx=3)
         view._mode_buttons[m_val] = btn
-    view._cards.append((card_mode, "actions", "mode switcher coordinator execution live demo simulation"))
+    view._cards.append((card_mode, "actions", "mode switcher coordinator execution live demo 10s 30s simulation"))
+
+    add_slider_card(view, SliderCardConfig(
+        "actions", "🪟 Pre-Shutdown App Close Window (seconds)", view.var_pre_close, 10, 120, "s",
+        "Grace period before power action to cleanly close user applications.",
+        "pre shutdown close window grace seconds apps", False,
+    ))
+
+
+def build_empty_search_label(view: Any) -> None:
+    """Create empty-state feedback label shown when search matches zero settings."""
+    view.lbl_empty_search = tk.Label(
+        view.cards_frame, text="No matching settings found", font=FONT_BODY, fg=TEXT_MUTED,
+        bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=14, pady=24,
+    )
 
 
 def build_top_toolbar(view: Any) -> None:
@@ -200,10 +281,12 @@ def build_top_toolbar(view: Any) -> None:
 
 
 def build_footer(view: Any) -> None:
-    """Build Settings footer bar with Reset Defaults and Save Changes buttons."""
+    """Build Settings footer bar with Reset Defaults, status feedback, and Save Changes."""
     view.footer = tk.Frame(view, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
     view.footer.pack(fill="x", padx=4, pady=(2, 4))
     view.btn_reset = tk.Button(view.footer, text="🔄 Reset Defaults", font=FONT_BODY_BOLD, bg=BG_SUBSURFACE, fg=STATUS_AMBER, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=12, pady=4, cursor="hand2", command=view._on_reset_clicked)
     view.btn_reset.pack(side="left", padx=4)
+    view.lbl_status = tk.Label(view.footer, text="", font=FONT_BADGE, fg=STATUS_EMERALD, bg=BG_SURFACE)
+    view.lbl_status.pack(side="left", padx=10)
     view.btn_save = tk.Button(view.footer, text="💾 Save Changes", font=FONT_BODY_BOLD, bg="#0D2535", fg=ACCENT_CYAN, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=16, pady=4, cursor="hand2", command=view._on_save_clicked)
     view.btn_save.pack(side="right", padx=4)

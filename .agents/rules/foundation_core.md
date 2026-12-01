@@ -2,7 +2,7 @@
 
 > **Core & Nav:** [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
 > **8-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`changes_commander.md`](changes_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
-> **Blueprints:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
+> **Blueprints (Archive):** [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md)
 > **Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > **Dev:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
@@ -114,7 +114,7 @@ Local stack (React/Vue), `DESIGN.md`, & schemas. Tier 1 prevails 100% on conflic
 | **Git & Changes (R6, 8, 15–16, 20)** | [`changes_commander.md`](changes_commander.md) | R15–16 commits/push, `GIT_INDEX_FILE`, `gitleaks`/R12 `secret_scanner.py`, `git-cliff`, 3-pt proof, R6 `changes_log/`, R8 BOM/LF, R20. |
 | **Agents & Recovery (R2, 17, 25–26)** | [`agent_commander.md`](agent_commander.md) | R2/17/25–26: 4-tier models, failover, workspaces, dispatch JSON, `send_message`, `sub_manager_monitor`, 5-Step Recovery, PID/port. |
 | **Slash Cmds (R24, Pillar A)** | [`slash_commander.md`](slash_commander.md) | 10 commands, `/grill-me`, `ask_question`, slots. |
-| **Skills & Blueprints (R3–4, Pillar B)** | [`skill_commander.md`](skill_commander.md) | L3A audits, JIT; [`saas_skills_blueprint.md`](saas_skills_blueprint.md), [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md). |
+| **Skills & Blueprints (R3–4, Pillar B)** | [`skill_commander.md`](skill_commander.md) | L3A audits, JIT; [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md), [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md). |
 | **Prompts (R22, Pillar C)** | [`prompt_commander.md`](prompt_commander.md) | L3C `prompt_generation_specialist`, `temp_prompt/`, Strategies A/B/C. |
 | **Modularity (R28)** | [`code_commander.md`](code_commander.md) | L3D `code_modularity_specialist`, Rule 28 limits & Feature-Sliced splits. |
 | **MCP & Accounts** | [`mcp_commander.md`](mcp_commander.md) | `<appDataDir>\mcp\`, `list_plugin_accounts`/`AGY_ACCOUNT`, `search_marketplace`, read-only `mcp_config.json`. |

@@ -2,7 +2,7 @@
 
 > **Core & Nav:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | [`foundation_core.md`](foundation_core.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md) | [`universal_rules.md`](universal_rules.md)
 > **8-Commanders:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`changes_commander.md`](changes_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
-> **Blueprints:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
+> **Blueprints (Archive):** [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md)
 > **Dev:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
 ---
@@ -41,8 +41,8 @@ Per [`foundation_core.md`](foundation_core.md):
 | **MCP Cmdr** | **MCP Cmdr** | MCP schemas, accounts, config | [`mcp_commander.md`](mcp_commander.md) |
 | **QA Cmdr** | **QA Cmdr** | R13, Pillar D, 8-Battery QA | [`qa_commander.md`](qa_commander.md) |
 | **Agent Cmdr** | **Agent Cmdr** | R2/17/25/26, SubMgr, port/PID, recovery | [`agent_commander.md`](agent_commander.md) |
-| **SaaS Skills** | **SaaS Blueprint** | 9-phase SaaS lifecycle skills | [`saas_skills_blueprint.md`](saas_skills_blueprint.md) |
-| **Desktop Skills** | **Desktop Blueprint** | 8-phase desktop & UIA E2E | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) |
+| **SaaS Skills** | **SaaS Blueprint** | 9-phase SaaS lifecycle skills (Archive) | [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md) |
+| **Desktop Skills** | **Desktop Blueprint** | 8-phase desktop & UIA E2E (Archive) | [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md) |
 | **Dept 01** | **Product Req** | PRDs, stories, specs | [Dept 01](departmental_rules.md#dept-01-product-requirements) |
 | **Dept 02** | **Solution Arch** | HLD/LLD, ADRs, Rule 28 | [Dept 02](departmental_rules.md#dept-02-solution-architecture) |
 | **Dept 03** | **Data & DBA** | 3NF schemas, indexes, migrations | [Dept 03](departmental_rules.md#dept-03-data-architecture-dba) |

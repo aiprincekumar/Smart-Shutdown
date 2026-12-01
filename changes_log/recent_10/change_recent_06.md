@@ -1,14 +1,14 @@
-﻿# Change Entry: CHG-20261128-006
-- **Change ID:** CHG-20261128-006
-- **Timestamp:** 2026-11-28 07:48:00
+﻿# Change Entry: CHG-20261128-007
+- **Change ID:** CHG-20261128-007
+- **Timestamp:** 2026-11-28 23:00:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-SETTINGS-LIVE-MONITORING-001
-- **Authorization Token:** AUTH-MGR-20261128-MONITORING-P4QA / AUTH-MGR-20261128-MONITORING-P4REL
+- **Task ID:** TASK-THERMAL-LIVE-READINGS-001
+- **Authorization Token:** AUTH-MGR-20261128-THERMAL-LIVE-P3QA-FINAL / AUTH-MGR-20261128-THERMAL-LIVE-P4REL
 - **Target Files:**
-  - `core/monitoring_registry.py`, `core/coordinator_monitoring.py`, `core/{__init__,config,coordinator,coordinator_helpers,system_metrics,telemetry_collector}.py`
-  - `gui/components/{monitoring_visibility,settings_card_builders,settings_monitoring_grid}.py`, `gui/{app_event_bridge,app_event_handlers,settings_window,unified_app}.py`, `gui/components/{dashboard_view,health_summary,mini_overlay,settings_app_grid,settings_deck,settings_view,status_formatter,telemetry_sparklines,telemetry_specs,telemetry_view,title_bar}.py`
-  - `tests/test_{monitoring_config_and_backend_gating,settings_monitoring_tab,monitoring_end_to_end_gating}.py`, `.agents/rules/*`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Implemented `TASK-SETTINGS-LIVE-MONITORING-001`: added 13-monitor SSOT (`core/monitoring_registry.py`: 6 Required w/ locked `inactivity` + 5 toggleable `⚠️ Safety Inhibitor` monitors, 7 Optional incl. `thermals`), zero-exec backend gating (`core/coordinator_monitoring.py`), 3rd Settings `📡 Monitoring` sub-tab (`settings_monitoring_grid.py`, `settings_card_builders.py`; moved `WASAPI` out of `Limits`), dual-surface `DashboardView`/`TelemetryView` hiding & reflow (`monitoring_visibility.py`), `TitleBarComponent`/`FloatingMiniOverlay` AI pill toggle, `thermals` pill/Trace-2 suppression, 3 test suites, `.agents/rules/` parity (`10/10`), `memory.md` (`S.No 033`, `< 20 KB`), & `temp_prompt/settings_live_monitoring_tab/` pruning.
+  - `requirements.txt` (`18` L), `core/windows_thermal_fallback.py` (`147` L), `core/thermal_tier_readers.py` (`110` L), `core/thermal_sensors.py` (`116` L)
+  - `tests/test_windows_thermal_fallback.py` (`345` L), `scripts/check-rules-health.js` (`225` L), `.agents/rules/*` (`14/14` canonical parity)
+  - `memory.md` (`S.No 034`, `< 20,480` B), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Implemented `TASK-THERMAL-LIVE-READINGS-001`: enabled `PyLibreHardwareMonitor>=0.2.0` & `wmi>=1.5.1` in `requirements.txt`, extracted `core/windows_thermal_fallback.py` & `core/thermal_tier_readers.py`, compacted `core/thermal_sensors.py`, added non-admin Windows PDH thermal zone fallback, COM `wmi_com_scope()`, `can_init_pylhm_computer()`, and `sanitize_pylhm_atexit()` ZLibNative crash guard, authored `tests/test_windows_thermal_fallback.py`, synced `scripts/check-rules-health.js` & `.agents/rules/` (`14/14` parity), and updated `memory.md` (`S.No 034`, `< 20 KB`), global `memory.md`, & 5-tier `changes_log/`.
 - **Verification & Certification:**
-  - `.venv` `pytest`: **115/115 PASSED** (+ 19 subtests, `25.87s`) | `unittest`: **115/115 PASSED** (`30.719s`)
-  - `npm run rules:check`: **10/10 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live Daemon: `PID 11972` active
+  - `.venv` `pytest`: telemetry **27/27 PASSED**, fallback/system **16/16 PASSED** (`exit code 0`) | live `29.9°C` / `'🌡 30°C'`
+  - `npm run rules:check`: **14/14 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks | Live Daemon: `PID 14060` active

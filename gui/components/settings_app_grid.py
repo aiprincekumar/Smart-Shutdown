@@ -2,12 +2,12 @@
 """
 gui.components.settings_app_grid: Modular Application subtab 2-column grid,
 master toolbar, category collapse, tri-state synchronization, and visibility helpers.
-Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 230 lines).
+Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 500 lines).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import tkinter as tk
-from typing import Any, List
+from typing import Any, List, Tuple
 
 from core.app_closer import is_running_under_test
 from core.config import DEFAULT_APP_CLOSING_TARGETS, save_settings_config
@@ -169,60 +169,86 @@ def sync_app_targets_state(view: Any, saved_only: bool = False, select_all: bool
     update_master_app_counter(view)
 
 
+def _partition_app_cards(app_cards: List[Any], cat_label: str, query: str) -> Tuple[List[tk.Frame], List[tk.Frame]]:
+    """Split category cards into visible and hidden lists matching query."""
+    visible: List[tk.Frame] = []
+    hidden: List[tk.Frame] = []
+    for card, title, desc, kw, _var, _cb in app_cards:
+        haystack = f"{title} {desc} {kw} {cat_label}".lower()
+        (visible if (not query or query in haystack) else hidden).append(card)
+    return visible, hidden
+
+
+def _sync_category_expansion(view: Any, cat_id: str, grid_frame: tk.Frame, query: str) -> None:
+    """Force category expanded during search, or restore saved collapse state."""
+    if not query:
+        apply_category_collapse(view, cat_id)
+        return
+    if cat_id in view._category_headers:
+        view._category_headers[cat_id][0].config(text="▼", fg=ACCENT_CYAN)
+    grid_frame.pack(fill="x", padx=2, pady=(3, 0))
+
+
+def _first_visible_app_section(sections: Any, counts: List[int]) -> Any:
+    """Return the first category frame that has at least one visible app card."""
+    for sec, cnt in zip(sections, counts):
+        if cnt > 0:
+            return sec[2]
+    return None
+
+
 def _reflow_app_category(view: Any, section: Any, query: str, show_apps: bool) -> int:
     """Filter and grid-reflow cards inside a single Application category section."""
     cat_id, cat_label, cat_frame, grid_frame, app_cards = section
-    visible = [c for c, t, d, kw, _, _ in app_cards if not query or query in f"{t} {d} {kw} {cat_label}".lower()]
-    for card, *_ in app_cards:
-        if card not in visible:
-            card.grid_forget()
+    visible, hidden = _partition_app_cards(app_cards, cat_label, query)
+    for card in hidden:
+        card.grid_forget()
     if not (visible and show_apps):
         cat_frame.pack_forget()
         return 0
     cat_frame.pack(fill="x", padx=4, pady=(2, 6))
-    if query:
-        if cat_id in view._category_headers:
-            view._category_headers[cat_id][0].config(text="▼", fg=ACCENT_CYAN)
-        grid_frame.pack(fill="x", padx=2, pady=(3, 0))
-    else:
-        apply_category_collapse(view, cat_id)
+    _sync_category_expansion(view, cat_id, grid_frame, query)
     for idx, card in enumerate(visible):
         card.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=3)
     return len(visible)
 
 
-def _refresh_application_sections(view: Any, query: str) -> None:
+def _refresh_application_sections(view: Any, query: str) -> int:
     """Filter and reflow 2-column collapsible Application sections and toolbar."""
     show_apps = (view.active_subtab == "application") or bool(query)
     toolbar = getattr(view, "app_toolbar", None)
     if toolbar is not None:
         toolbar.pack_forget()
-    matching = sum(_reflow_app_category(view, sec, query, show_apps) for sec in view._app_category_sections)
-    if toolbar is not None and show_apps and (view.active_subtab == "application" or matching > 0):
-        children = [w for w in view.cards_frame.winfo_children() if w != toolbar and w.winfo_manager() == "pack"]
-        toolbar.pack(fill="x", padx=4, pady=(2, 4), before=children[0] if children else None)
+    counts = [_reflow_app_category(view, sec, query, show_apps) for sec in view._app_category_sections]
+    matching = sum(counts)
+    should_pack = (matching > 0) if query else (view.active_subtab == "application")
+    if toolbar is not None and should_pack:
+        first_app_sec = _first_visible_app_section(view._app_category_sections, counts)
+        toolbar.pack(fill="x", padx=4, pady=(2, 4), before=first_app_sec)
+    return matching
 
 
 def refresh_cards_visibility(view: Any) -> None:
     """Filter and reflow subtab cards, Application sections, and Monitoring sections."""
     query = view.search_query
+    cards_matched = 0
     for card, subtab, keywords in view._cards:
         match = (query in keywords.lower()) if query else (subtab == view.active_subtab)
-        card.pack(fill="x", padx=6, pady=4) if match else card.pack_forget()
-    _refresh_application_sections(view, query)
-    mon_grid.refresh_monitoring_visibility(view, query)
-
-
-def bind_slider_label(var: Any, lbl_val: tk.Label, unit: str, is_double: bool) -> None:
-    """Keep numeric readout label synchronized whenever slider variable changes programmatically."""
-    def _sync(*_args: Any) -> None:
-        try:
-            if lbl_val.winfo_exists():
-                val = var.get()
-                lbl_val.config(text=f"{float(val):.1f}{unit}" if is_double else f"{int(float(val))}{unit}")
-        except (tk.TclError, ValueError):
-            pass
-    var.trace_add("write", _sync)
+        if match:
+            card.pack(fill="x", padx=6, pady=4)
+            cards_matched += 1
+        else:
+            card.pack_forget()
+    app_matched = _refresh_application_sections(view, query)
+    mon_matched = mon_grid.refresh_monitoring_visibility(view, query)
+    empty_lbl = getattr(view, "lbl_empty_search", None)
+    if empty_lbl is not None:
+        if query and (cards_matched + app_matched + mon_matched) == 0:
+            empty_lbl.pack(fill="x", padx=6, pady=16)
+        else:
+            empty_lbl.pack_forget()
+    if hasattr(view, "refresh_scroll_region"):
+        view.refresh_scroll_region()
 
 
 def handle_startup_toggle(view: Any) -> None:

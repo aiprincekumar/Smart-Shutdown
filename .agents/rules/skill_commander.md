@@ -3,7 +3,7 @@
 > **Universal Skill Governance SSOT (Level 3A, Rules 3 & 4, Anti-Skip Pillar B):**
 > - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) (`3B`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`changes_commander.md`](changes_commander.md) (`VCS/Audit`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
 > - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
-> - **Blueprints & Depts:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
+> - **Blueprints (Archive) & Depts:** [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
 ---
@@ -155,18 +155,17 @@ After `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`) per [`agent_commander.md`](agen
 
 ### 5.4 Domain Blueprint Router
 
-| Workload Domain | Blueprint Document | Scope & Verification Coverage |
-| :--- | :--- | :--- |
-| **Web & Cloud SaaS** | [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | 9-phase SaaS lifecycle, multi-tenant RLS, Next.js/React/Vite, Stripe/Auth, Playwright & `/browser` QA, Cloud Ops |
-| **Desktop & Native Apps** | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) | Windows/macOS/cross-platform desktop (WPF/WinUI 3, PySide6/Tkinter, Tauri/Electron, C#/C++, Swift), `windows-desktop-e2e`, installers, daemons |
-| **General Enterprise** | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | Dept 01–14 role-based dynamic skill binding for cross-cutting or localized tasks |
+- **General Enterprise (Active Matrix):** Route Dept 01–14 role-based dynamic skill binding for cross-cutting or localized tasks via [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md).
+- **Domain Skill Blueprints (Global-Only Archive):** All 10 specialized domain blueprints (including **Web & Cloud SaaS** and **Desktop & Native Apps**) reside in `config/rules/archive/skill_archive/` — see **Section 5.5** below.
 
 ### 5.5 Archived Domain Skill Blueprints (archive/skill_archive/)
 
-> Global-only domain blueprints under `config/rules/archive/skill_archive/` (NOT mirrored into project `.agents/rules/`; all links below use `file:///`).
+> All 10 global-only domain blueprints under `config/rules/archive/skill_archive/` (NOT mirrored into project `.agents/rules/`; all links below use `file:///`).
 
 | Domain | Archived Blueprint | Scope & Mandatory Gates |
 | :--- | :--- | :--- |
+| **Web & Cloud SaaS** | [`saas_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/saas_skills_blueprint.md) | 9-phase SaaS lifecycle, multi-tenant RLS, Next.js/React/Vite, Stripe/Auth, Playwright & `/browser` QA, Cloud Ops |
+| **Desktop & Native Apps** | [`desktop_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/desktop_skills_blueprint.md) | Windows/macOS/cross-platform desktop (WPF/WinUI 3, PySide6/Tkinter, Tauri/Electron, C#/C++, Swift), `windows-desktop-e2e`, installers, daemons |
 | **Planning** | [`planning_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/planning_skills_blueprint.md) | PRDs, scope decomposition, idea refinement, task breakdown & Phase 3C specs |
 | **Research** | [`research_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/research_skills_blueprint.md) | Deep web/codebase/academic research, Exa search, `context7-mcp` & verification |
 | **Marketing** | [`marketing_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/marketing_skills_blueprint.md) | Brand voice, multi-platform content, SEO, email ops & launch campaigns |

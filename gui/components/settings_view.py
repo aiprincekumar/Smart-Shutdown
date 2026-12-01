@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.settings_view: Tab 5 Settings Configuration Deck Component.
-Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 320 lines, < 18 KB).
+Department 05 Frontend & Desktop Engineering Compliant (Rule 28 < 500 lines, < 18 KB).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
@@ -18,9 +18,10 @@ from gui.components.modern_checkbox import TriStateCheckbox
 from gui.components import settings_app_grid as app_grid
 from gui.components import settings_card_builders as card_builders
 from gui.components import settings_monitoring_grid as mon_grid
+from gui.components.slim_scrollbar import SlimScrollableFrame
 from gui.theme import (
-    BG_BASE, BG_SURFACE, BG_SUBSURFACE, BORDER_MUTED,
-    ACCENT_CYAN, STATUS_AMBER, STATUS_RED, TEXT_SECONDARY,
+    BG_BASE, BG_SUBSURFACE, BORDER_CARD, BORDER_MUTED,
+    ACCENT_CYAN, STATUS_AMBER, STATUS_EMERALD, STATUS_RED, TEXT_SECONDARY,
 )
 
 
@@ -46,19 +47,25 @@ class SettingsView(tk.Frame):
         self._subtab_buttons: Dict[str, tk.Button] = {}
         self._mode_buttons: Dict[str, tk.Button] = {}
         self._syncing_ag = False
+        self._clearing_search = False
+        self._status_after_id: Optional[str] = None
         self._init_variables()
         self._build_ui()
         self.load_config(self.config)
 
     def _init_variables(self) -> None:
-        """Initialize Tkinter state variables for all settings and 13 monitors."""
+        """Initialize Tkinter state variables for all settings and 14 monitors."""
         c = self.config
         self.var_startup = tk.BooleanVar(value=is_startup_enabled())
         self.var_minimize_tray = tk.BooleanVar(value=getattr(c, "minimize_to_tray", True))
         self.var_mini_hud_startup = tk.BooleanVar(value=getattr(c, "mini_hud_on_startup", True))
+        self.var_ai_recheck = tk.IntVar(value=getattr(c, "ai_recheck_interval_min", 5))
+        self.var_waiting_mode = tk.StringVar(value=getattr(c, "waiting_mode", "Hybrid"))
+        self.var_hybrid_timeout = tk.IntVar(value=getattr(c, "waiting_hybrid_timeout_min", 10))
         self.var_inactivity = tk.IntVar(value=max(1, c.user_inactivity_sec // 60))
         self.var_timer = tk.IntVar(value=c.master_shutdown_timer_min)
         self.var_sim_timer = tk.IntVar(value=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS))
+        self.var_pre_close = tk.IntVar(value=getattr(c, "pre_shutdown_close_window_sec", 30))
         self.var_cpu = tk.DoubleVar(value=getattr(c, "cpu_threshold_pct", 15.0))
         self.var_net = tk.DoubleVar(value=getattr(c, "network_threshold_kb", 50.0))
         resolved_mon = resolve_enabled_monitors(c)
@@ -83,66 +90,37 @@ class SettingsView(tk.Frame):
 
     def _build_ui(self) -> None:
         """Construct toolbar, viewport, sub-tab sections, cards, and footer."""
-        self._build_top_toolbar()
+        card_builders.build_top_toolbar(self)
         self._build_canvas_viewport()
-        self._build_application_toolbar()
+        app_grid.build_application_toolbar(self)
         mon_grid.build_monitoring_toolbar(self)
         card_builders.build_general_cards(self)
-        self._build_application_cards()
+        app_grid.build_application_cards(self)
         mon_grid.build_monitoring_cards(self)
         card_builders.build_limits_cards(self)
         card_builders.build_actions_cards(self)
-        self._build_footer()
+        card_builders.build_empty_search_label(self)
+        card_builders.build_footer(self)
         self._refresh_cards_visibility()
-
-    def _build_top_toolbar(self) -> None:
-        card_builders.build_top_toolbar(self)
+        self.settings_viewport.bind_mousewheel(self.cards_frame)
+        self.bind("<Destroy>", self._cancel_footer_timer, add="+")
 
     def _build_canvas_viewport(self) -> None:
         self.canvas_container = tk.Frame(self, bg=BG_BASE, highlightbackground=BORDER_MUTED, highlightthickness=1)
         self.canvas_container.pack(fill="both", expand=True, padx=4, pady=2)
-        self.canvas = tk.Canvas(self.canvas_container, bg=BG_BASE, highlightthickness=0, bd=0)
-        self.scrollbar = tk.Scrollbar(self.canvas_container, orient="vertical", command=self.canvas.yview, bg=BG_SURFACE)
-        self.cards_frame = tk.Frame(self.canvas, bg=BG_BASE)
-        self.canvas.configure(yscrollcommand=self.scrollbar.set)
-        self.scrollbar.pack(side="right", fill="y")
-        self.canvas.pack(side="left", fill="both", expand=True)
-        self.canvas_window = self.canvas.create_window((0, 0), window=self.cards_frame, anchor="nw")
-        self.cards_frame.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfig(self.canvas_window, width=e.width))
-        self.canvas_container.bind("<Enter>", self._bind_mousewheel, add="+")
-        self.canvas_container.bind("<Leave>", self._unbind_mousewheel, add="+")
-        self.canvas_container.bind("<Destroy>", self._unbind_mousewheel, add="+")
-        self.bind("<Destroy>", self._unbind_mousewheel, add="+")
+        self.settings_viewport = SlimScrollableFrame(self.canvas_container, bg=BG_BASE, canvas_height=340)
+        self.settings_viewport.pack(fill="both", expand=True)
+        self.canvas = self.settings_viewport.canvas
+        self.scrollbar = self.settings_viewport.scrollbar
+        self.cards_frame = self.settings_viewport.inner_frame
 
-    def _bind_mousewheel(self, _event: Any = None) -> None:
+    def refresh_scroll_region(self) -> None:
+        """Synchronize SlimScrollableFrame scrollregion and slim thumb bounds."""
         try:
-            if self.canvas.winfo_exists():
-                self.canvas.bind_all("<MouseWheel>", self._on_mousewheel)
+            if self.winfo_exists() and hasattr(self, "settings_viewport") and self.settings_viewport.winfo_exists():
+                self.settings_viewport._sync_scroll_state()
         except tk.TclError:
             pass
-
-    def _unbind_mousewheel(self, _event: Any = None) -> None:
-        try:
-            self.canvas.unbind_all("<MouseWheel>")
-        except tk.TclError:
-            pass
-
-    def _on_mousewheel(self, event: Any) -> None:
-        try:
-            if self.canvas.winfo_exists() and self.cards_frame.winfo_exists():
-                self.canvas.yview_scroll(-(-1 if event.delta < 0 else 1), "units")
-        except tk.TclError:
-            pass
-
-    def _build_application_toolbar(self) -> None:
-        app_grid.build_application_toolbar(self)
-
-    def _build_footer(self) -> None:
-        card_builders.build_footer(self)
-
-    def _build_application_cards(self) -> None:
-        app_grid.build_application_cards(self)
 
     def _on_app_toggled(self, cat_id: str, orig_cb: Optional[Callable[[], None]] = None) -> None:
         if orig_cb:
@@ -205,11 +183,15 @@ class SettingsView(tk.Frame):
     def sync_mode_buttons(self, mode_val: str) -> None:
         """Synchronize execution mode button highlights without firing on_mode_change."""
         self.var_exec_mode.set(mode_val)
-        target_key = "Demo (30s)" if mode_val == "Demo (10s)" and "Demo (30s)" in self._mode_buttons else mode_val
         for val, btn in self._mode_buttons.items():
-            active = (val == target_key)
+            active = (val == mode_val)
             color = STATUS_RED if val in ("Live", "Demo (30s)") else (STATUS_AMBER if val == "Demo (10s)" else ACCENT_CYAN)
-            btn.config(bg="#0D2535" if active else BG_SUBSURFACE, fg=color if active else TEXT_SECONDARY, highlightbackground=color if active else BORDER_MUTED, highlightthickness=1 if active else 0)
+            btn.config(
+                bg="#0D2535" if active else BG_SUBSURFACE,
+                fg=color if active else TEXT_SECONDARY,
+                highlightbackground=color if active else BORDER_CARD,
+                highlightthickness=1,
+            )
 
     def set_mode(self, mode_val: str) -> None:
         self.sync_mode_buttons(mode_val)
@@ -221,23 +203,78 @@ class SettingsView(tk.Frame):
         for tid, btn in self._subtab_buttons.items():
             act = (tid == self.active_subtab)
             btn.config(bg="#0D2535" if act else BG_SUBSURFACE, fg=ACCENT_CYAN if act else TEXT_SECONDARY, highlightbackground=ACCENT_CYAN if act else BORDER_MUTED)
+        self.search_query = ""
+        if hasattr(self, "search_var") and self.search_var.get() != "":
+            self._clearing_search = True
+            try:
+                self.search_var.set("")
+            finally:
+                self._clearing_search = False
         self._refresh_cards_visibility()
+        try:
+            if hasattr(self, "canvas") and self.canvas.winfo_exists():
+                self.canvas.yview_moveto(0.0)
+        except tk.TclError:
+            pass
+        self.refresh_scroll_region()
 
     def filter_settings(self, query: str) -> None:
+        if self._clearing_search:
+            return
         self.search_query = query.strip().lower()
         self._refresh_cards_visibility()
 
     def _refresh_cards_visibility(self) -> None:
         app_grid.refresh_cards_visibility(self)
 
+    def _cancel_footer_timer(self, event: Any = None) -> None:
+        """Cancel any pending footer status clear timer safely on update or widget destroy."""
+        if event is not None and getattr(event, "widget", None) is not self:
+            return
+        aid, self._status_after_id = self._status_after_id, None
+        if aid is not None:
+            try:
+                self.after_cancel(aid)
+            except tk.TclError:
+                pass
+
+    def set_footer_status(self, message: str, color: str = STATUS_EMERALD, clear_ms: int = 3500) -> None:
+        """Display transient feedback in the footer with safe auto-clear."""
+        self._cancel_footer_timer()
+        lbl = getattr(self, "lbl_status", None)
+        if lbl is None:
+            return
+        try:
+            if not (self.winfo_exists() and lbl.winfo_exists()):
+                return
+            lbl.config(text=message, fg=color)
+            if message and clear_ms > 0:
+                self._status_after_id = self.after(clear_ms, self._clear_footer_status)
+        except tk.TclError:
+            pass
+
+    def _clear_footer_status(self) -> None:
+        self._status_after_id = None
+        lbl = getattr(self, "lbl_status", None)
+        try:
+            if lbl is not None and self.winfo_exists() and lbl.winfo_exists():
+                lbl.config(text="")
+        except tk.TclError:
+            pass
+
     def _on_reset_clicked(self) -> None:
+        saved_ag = self._saved_close_antigravity
+        saved_targets = dict(self._saved_app_targets)
         self.load_config(SettingsConfig())
+        self._saved_close_antigravity = saved_ag
+        self._saved_app_targets = saved_targets
         if self.history_store is not None:
             emit = (lambda _t, r: self.on_history_event(r)) if callable(self.on_history_event) else None
             record_tray_or_hud_event(
                 self.history_store, "settings_reset", "Settings Reset to Defaults",
-                reason="User clicked Reset Defaults", source="gui", emit_fn=emit,
+                reason="User clicked Reset Defaults", mode=self.var_exec_mode.get(), source="gui", emit_fn=emit,
             )
+        self.set_footer_status("↺ Defaults loaded — click Save to apply", STATUS_AMBER)
 
     def _on_save_clicked(self) -> None:
         cfg = self.get_config()
@@ -246,15 +283,20 @@ class SettingsView(tk.Frame):
         self._saved_app_targets = {k: bool(v.get()) for k, v in self.var_app_targets.items()}
         if self.on_save_callback:
             self.on_save_callback(cfg)
+        self.set_footer_status("✓ Settings saved", STATUS_EMERALD)
 
     def load_config(self, config: SettingsConfig) -> None:
         """Load clamped SettingsConfig into controls and sync live startup status."""
         self.config = config
         self.config.clamp()
         c = self.config
+        self.var_ai_recheck.set(getattr(c, "ai_recheck_interval_min", 5))
+        self.var_waiting_mode.set(getattr(c, "waiting_mode", "Hybrid"))
+        self.var_hybrid_timeout.set(getattr(c, "waiting_hybrid_timeout_min", 10))
         self.var_inactivity.set(max(1, c.user_inactivity_sec // 60))
         self.var_timer.set(c.master_shutdown_timer_min)
         self.var_sim_timer.set(getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS))
+        self.var_pre_close.set(getattr(c, "pre_shutdown_close_window_sec", 30))
         self.var_cpu.set(getattr(c, "cpu_threshold_pct", 15.0))
         self.var_net.set(getattr(c, "network_threshold_kb", 50.0))
         resolved_mon = resolve_enabled_monitors(c)
@@ -291,10 +333,10 @@ class SettingsView(tk.Frame):
             user_inactivity_sec=int(self.var_inactivity.get() * 60),
             master_shutdown_timer_min=int(self.var_timer.get()),
             simulation_timer_sec=int(self.var_sim_timer.get()),
-            ai_recheck_interval_min=getattr(self.config, "ai_recheck_interval_min", 5),
-            pre_shutdown_close_window_sec=getattr(self.config, "pre_shutdown_close_window_sec", 30),
-            waiting_mode=getattr(self.config, "waiting_mode", "Hybrid"),
-            waiting_hybrid_timeout_min=getattr(self.config, "waiting_hybrid_timeout_min", 10),
+            ai_recheck_interval_min=int(self.var_ai_recheck.get()),
+            pre_shutdown_close_window_sec=int(self.var_pre_close.get()),
+            waiting_mode=str(self.var_waiting_mode.get()),
+            waiting_hybrid_timeout_min=int(self.var_hybrid_timeout.get()),
             cpu_threshold_pct=float(self.var_cpu.get()),
             network_threshold_kb=float(self.var_net.get()),
             audio_inhibit_enabled=bool(self.var_monitoring["audio"].get()),

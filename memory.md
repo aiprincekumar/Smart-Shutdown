@@ -12,27 +12,27 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (Workspace path: `c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-HISTORY-MULTITABLE-RESTRUCTURING-001` (Multi-Table SQLite `v2` History Restructuring, Lossless Log Import & Full Event Wiring)  
-> **Authorization Token:** `AUTH-MGR-20261202-HIST-P6REL`  
+> **Active Task ID:** `TASK-SETTINGS-TAB-UX-001` (Settings Tab UX Updates, `Demo (10s)`, `SlimScrollableFrame` & 13-Rule Parity)  
+> **Authorization Token:** `AUTH-MGR-20261202-SETTINGS-UX-REL`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Independent 8-Battery QA (`Grade A+`, `AUTH-MGR-20261202-HIST-P6QA`), `15/15` Rules Parity, 5-Tier `changes_log/` (`CHG-20261202-001`), Dual `memory.md` Sync, Ephemeral Pruning & Rule 15 Local Commit (`COMPLETED`)  
-> **Test Status:** `pytest` **157/157** (+ `21` subtests), `unittest` **157/157**, `smart_shutdown.py --help` `exit 0`, `npm run rules:check` **15/15 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git`)  
-> **Status:** `COMPLETED` (Live `data/smart_shutdown_history.db` `schema_version='2'` `368` rows `PRAGMA quick_check(1)=='ok'`, `temp_prompt/history_storage_restructuring/` pruned keeping `README.md`, live daemon `PID 14956` in `data/smart_shutdown.lock` & `data/`/`logs/`/`installer/` preserved)  
+> **Phase:** Independent Level 4 QA Pass 2 (`GRADE_A_PLUS`, `AUTH-MGR-20261202-SETTINGS-UX-QA2`), `13/13` `npm run rules:check`, 5-Tier `changes_log/` (`CHG-20261202-002`), Dual `memory.md` Sync, Ephemeral Pruning & Local Commit (`COMPLETED`)  
+> **Test Status:** `pytest` **164/164** (+ `21` subtests), `unittest` **164/164**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git`), `exit code 0`  
+> **Status:** `COMPLETED` (`temp_prompt/settings_tab_ux_updates/` pruned keeping `README.md`, live daemon `PID 14956` in `data/smart_shutdown.lock` & `data/`/`logs/`/`installer/` preserved)  
 > **Sub Manager Heartbeat:** HEALTHY (Live daemon `PID 14956` active running `smart_shutdown.py --gui`, clean `memory.md` `< 20 KB`)
 
-### 0.0 Completed Task: Multi-Table SQLite `v2` History Restructuring (`TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`)
-1. **5-Table SQLite `v2` Schema, VIEW & Lossless Migration (`AUTH-MGR-20261202-HIST-P6REL`, `CHG-20261202-001`):**
-   - History Engine (`core/history/` `10` files): Split `v1` table into 5 normalized category tables (`power_events`, `blocker_events`, `session_events`, `snooze_events`, `dry_run_events`) + unified `history_events` SQLite `VIEW` (`UNION ALL` + `INSTEAD OF` triggers) via `schema.py` (`255` L), `queries.py` (`215` L), & `migration.py` (`230` L); updated `data_migration.py` (`174` L), `models.py` (`235` L), `events.py` (`279` L; `build_recovery_events()`), & `store.py` (`306` L; `mark_power_dispatch_failed`, `Hibernate` clean exit, `end_session()` duration, `sync_active_session_mode()`).
-   - Importer & Wiring: Overhauled `log_importer.py` (`291` L) + `log_parsers.py` (`330` L; zero truncation, full `[TELEMETRY]` JSON, diagnostic dedup, `3s` interrupt guard); added `dispatch.py` (`244` L) & `gui/history_bridge.py` (`103` L) wiring `AI_BUSY_TRANSCRIPT`, `describe_hardware_block()`, `mode_changed`, `countdown_armed`, `grace`, `WM_CLOSE`, `TERMINATE ANTIGRAVITY`, `FORCE_CLOSE_*`, `DPMS`, `AUTO_RESUMED`, `startup_toggled`, settings diff, tray/HUD, `instance_lock` stale takeover, & `scripts/06`/`07`; fixed `history_presenter.py` (`233` L; `pid`/`metadata`, full CSV) & `history_view.py` (`227` L; UID upsert).
-   - Tests & Governance: Added `tests/test_history_all_events_wiring.py` (`306` L) & `test_history_multitable_and_events.py` (`300` L) + aligned 3 suites; synced `15/15` rules (`check-rules-health.js`), cleaned caches, pruned `temp_prompt/history_storage_restructuring/`, & started live daemon `PID 14956`.
+### 0.0 Completed Task: Settings Tab UX Updates (`TASK-SETTINGS-TAB-UX-001`)
+1. **Controls, `SlimScrollableFrame`, State Sync & 13-Rule Parity (`AUTH-MGR-20261202-SETTINGS-UX-REL`, `CHG-20261202-002`):**
+   - Controls & Mode: Surfaced `ai_recheck_interval_min` (`1–30m`), `waiting_mode` (`Unlimited`/`Timer`/`Hybrid`), `waiting_hybrid_timeout_min` (`1–60m`) in `"general"`, and `pre_shutdown_close_window_sec` (`10–120s`) + `"Demo (10s)"` (`STATUS_AMBER`) in `"actions"` (`settings_view.py` `353` L, `settings_card_builders.py` `292` L), keeping solely 5 `tk.Scale` sliders in `"limits"`.
+   - Scroll & State: Replaced `tk.Scrollbar` with `SlimScrollableFrame` (`UnifiedSentinelApp.switch_tab()` `309` L); `set_subtab()` resets search & `yview_moveto(0.0)`; `_on_reset_clicked()` preserves `_saved_app_targets` & logs `mode=`; added `lbl_status`, `wraplength` (`720x500` clean), `before=` toolbar ordering (`settings_app_grid.py` `273` L, `settings_monitoring_grid.py` `223` L), & `lbl_empty_search`.
+   - Tests & Governance: Added `tests/test_settings_tab_ux.py` (`332` L), synced `.agents/rules/` (`13/13` via `check-rules-health.js` `230` L), pruned `temp_prompt/settings_tab_ux_updates/`, & preserved `PID 14956`.
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **PyLHM `SubHardware`/iGPU Flags & Native Windows Thermal Probes (`TASK-PYLHM-THERMAL-SENSOR-FIX-001`, `CHG-20261129-002`):** Added `windows_storage_thermals.py` (`161` L; non-admin NVMe IOCTL `pid=51` + SATA WMI) & `windows_board_battery_thermals.py` (`191` L; ACPI/Battery IOCTL/CLR); updated `igpu_probe.py` (`253` L), `thermal_tier_readers.py` (`121` L), `thermal_sensors.py` (`152` L), & `test_windows_native_thermals.py` (`386` L); **138/138** tests, **0** `gitleaks`.
-2. **Universal Integrated GPU (`iGPU & Temp`) Probe (`TASK-INTEGRATED-IGPU-CARD-001`, `CHG-20261129-001`):** Added `core/igpu_win32_dxgi.py` (`190` L) & `core/igpu_probe.py` (`233` L), expanded `monitoring_registry.py` (`14` monitors, `6` thermal consumers), added 12th Dashboard/13th Telemetry (`spark_igpu`)/8th Settings cards, & `tests/conftest.py` (`sys` capture); **130/130** tests, **0** `gitleaks`.
-3. **Decoupled PDH Fallback & 15-Rule Parity (`TASK-THERMAL-UV-PDH-FALLBACK-001`, `CHG-20261128-008`):** Decoupled `_query_pdh()` from `wmi` (`thermal_sensors.py` `129` L), added `gc.collect()` in `wmi_com_scope()` (`windows_thermal_fallback.py` `149` L), updated thermal tests (`375` L/`338` L), synced `15/15` rules (`mcp_commander.md`); QA & `gitleaks 0` PASS.
-4. **Thermal Live Readings & Settings Live Monitoring (`CHG-20261128-006`..`007`):** Added `monitoring_registry.py`, `coordinator_monitoring.py`, 3rd `📡 Monitoring` sub-tab, `monitoring_visibility.py`, `windows_thermal_fallback.py`, & `thermal_tier_readers.py`; **115/115** + **43** tests, **0** `gitleaks`.
-5. **Runtime Cache & Structure Reorg (`CHG-20261128-003`..`005`):** Cleaned `__pycache__`, isolated `data/` (`paths.py`/`instance_lock.py`/`data_migration.py`), moved `build_optimized.bat` -> `installer/`, added `pyproject.toml`, refactored `check-rules-health.js`; **88/88** tests, **0** `gitleaks`.
-6. **Lifetime History v1, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-002`):** Added SQLite WAL `core/history/` & `HistoryView` (**78/78**), `thermal_sensors.py` + `mobo` dual-trace sparklines (**43..45 PASS**), `system_metrics.py` + `slim_scrollbar.py` (**28..36 PASS**), Live `15m`/`60s` & Sim `5m`/`60s`, `settings_store.py`, & Smart Shutdown rename (**302..346 PASS**).
+1. **Multi-Table SQLite `v2` History Restructuring (`TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`, `CHG-20261202-001`):** Split `history_events` into 5 tables + `VIEW` (`INSTEAD OF` triggers), migrated live DB (`368` rows `quick_check='ok'`), fixed failure rollback/`Hibernate`/recovery/`log_importer`+`log_parsers`, wired runtime/GUI/tray/script events (`dispatch.py`, `history_bridge.py`), added 2 suites, `PID 14956` live; **157/157** tests, **0** `gitleaks`.
+2. **PyLHM `SubHardware`/iGPU Flags & Native Windows Thermal Probes (`TASK-PYLHM-THERMAL-SENSOR-FIX-001`, `CHG-20261129-002`):** Added `windows_storage_thermals.py` (`161` L) & `windows_board_battery_thermals.py` (`191` L); updated `igpu_probe.py`, `thermal_tier_readers.py`, `thermal_sensors.py`, & `test_windows_native_thermals.py` (`386` L); **138/138** tests, **0** `gitleaks`.
+3. **Universal Integrated GPU (`iGPU & Temp`) Probe (`TASK-INTEGRATED-IGPU-CARD-001`, `CHG-20261129-001`):** Added `igpu_win32_dxgi.py` & `igpu_probe.py`, `14`-monitor registry (`6+8`), 12th Dash/13th Tel (`spark_igpu`)/8th Settings cards, & `tests/conftest.py` (`sys` capture); **130/130** tests, **0** `gitleaks`.
+4. **Decoupled PDH Fallback & 15-Rule Parity (`TASK-THERMAL-UV-PDH-FALLBACK-001`, `CHG-20261128-008`):** Decoupled `_query_pdh()` from `wmi`, added `gc.collect()` in `wmi_com_scope()`, updated thermal tests, synced rules; QA & `gitleaks 0` PASS.
+5. **Thermal Live Readings & Settings Live Monitoring (`CHG-20261128-006`..`007`):** Added `monitoring_registry.py`, `coordinator_monitoring.py`, 3rd `📡 Monitoring` sub-tab, `monitoring_visibility.py`, `windows_thermal_fallback.py`, & `thermal_tier_readers.py`; **115/115** + **43** tests, **0** `gitleaks`.
+6. **Cache Cleanup, Reorg, History v1, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-005`):** Isolated `data/` (`paths.py`/`instance_lock.py`/`data_migration.py`), `installer/`, `pyproject.toml`, SQLite `v1` + `HistoryView`, `thermal_sensors.py`, `system_metrics.py`, `slim_scrollbar.py`, Live `15m`/`60s` & Sim `5m`/`60s`, `settings_store.py`, & Smart Shutdown rename (**78..346 PASS**, `gitleaks 0`).
 
 ---
 
@@ -50,7 +50,7 @@
 
 ```
 Smart Shutdown/ (Product: Smart Shutdown)
-├── .agents/rules/               # Mirrored canonical rules (15 active: 8-Commander Suite, core/dept/matrix/navigator, 2 blueprints + universal_rules.md)
+├── .agents/rules/               # Mirrored canonical rules (13 active: 8-Commander Suite, core/dept/matrix/navigator + universal_rules.md)
 ├── assets/                      # Application & installer icon (smart_shutdown.ico)
 ├── core/                        # Modular backend engine & legacy dialog (49 .py files incl. 10 in history/)
 │   ├── __init__.py              # Package facade & public API (DATA_DIR, APP_DIR, DEFAULT_HISTORY_FILE, IGpuProbe, monitoring SSOT)
@@ -66,10 +66,10 @@ Smart Shutdown/ (Product: Smart Shutdown)
 │   ├── system_metrics.py / telemetry_collector.py  # Gated system metrics (169 L) & telemetry collector (192 L)
 │   └── thermal_sensors.py (152 L) / thermal_tier_readers.py (121 L) / windows_thermal_fallback.py / windows_storage_thermals.py (161 L) / windows_board_battery_thermals.py (191 L)
 ├── gui/                         # Unified Fluent Dark Tkinter App & Mini HUD (40 .py files: 8 root incl. history_bridge.py 103 L, 30 components/, 2 dialogs/)
-│   ├── __init__.py / app_event_bridge.py / app_event_handlers.py / countdown_overlay.py / history_bridge.py / settings_window.py / theme.py / unified_app.py (310 L)
-│   ├── components/              # 30 UI components (Dashboard, Telemetry, HistoryPresenter/View, Settings, MiniHUD)
+│   ├── __init__.py / app_event_bridge.py / app_event_handlers.py / countdown_overlay.py / history_bridge.py / settings_window.py / theme.py / unified_app.py (309 L)
+│   ├── components/              # 30 UI components (Dashboard, Telemetry, HistoryPresenter/View, Settings w/ SlimScrollableFrame, MiniHUD)
 │   └── dialogs/                 # __init__.py, close_confirm_dialog.py
-├── tests/                       # 21 .py files: conftest.py, test_history_all_events_wiring.py (306 L), test_history_multitable_and_events.py (300 L), test_history_{store,lifecycle_wiring,view_ui}.py, thermal/iGPU/monitoring/Tk suites
+├── tests/                       # 22 .py files: conftest.py, test_settings_tab_ux.py (332 L), test_history_*.py (5), thermal/iGPU/monitoring/Tk suites
 ├── installer/ / launchers/ / scripts/ / changes_log/  # Inno Setup, 10 .bat presets, 11 scripts, 5-tier audit logs
 ├── data/ / logs/                # Gitignored runtime state (DB v2, settings, .lock) & logs
 ├── .gitattributes / .gitignore / .gitleaksignore / .fc_2ee7a753.ico + desktop.ini
@@ -120,6 +120,7 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 036 | Integrated iGPU (`iGPU & Temp`) & `conftest` (`CHG-20261129-001`) | Dedicated `GpuProbe` missed iGPUs, CPU-temp leak risk, `FDCapture` `tcl86t.dll` crash | `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-monitor registry (`6+8`), `12` Dash/`13` Tel cards, `conftest.py` (`sys` cap) | Live vendor-agnostic iGPU (`0` CPU-temp leak), 7-row Studio, `0` `TclError` | Phases 1–4 | `pytest` **130/130** (+21 sub), `unittest` **130/130**, `15/15` `rules:check`, `gitleaks` 0 |
 | 037 | PyLHM `SubHardware`/iGPU & Native Windows Thermals (`CHG-20261129-002`) | Missing `IsCpuEnabled` for Intel iGPU, skipped `SubHardware`, no non-admin NVMe/Board/Battery IOCTLs | `windows_storage_thermals.py`, `windows_board_battery_thermals.py`, `IsCpuEnabled+IsGpuEnabled`, recursive `SubHardware`, `_query_native_win32`, `test_windows_native_thermals.py`, `17/17` rules parity | Live NVMe `45-46°C`, CPU `29.9°C`, unsupported `None` (zero fabrication), `17/17` rules | Phases 1–4 | `pytest` **138/138** (+21 sub), `unittest` **138/138**, `17/17` `rules:check`, `gitleaks` 0 |
 | 038 | History Storage & Multi-Table SQLite `v2` Restructuring (`CHG-20261202-001`) | Monolithic `v1` table, dropped `pid`/metadata/CSV/events, `120`-char log truncation, orphan `Shutdown` row & `Hibernate`/session gaps | 5 category tables + `history_events` VIEW (`schema,migration,queries.py`), `dispatch.py` & `history_bridge.py`, lossless `log_importer`/`log_parsers.py`, `mark_power_dispatch_failed`, full CSV + UID upsert, 2 new suites, `15/15` rules | Live DB `v2` (`368` rows `quick_check='ok'`), 100% event/CSV fidelity, `15/15` rules, `PID 14956` live | Phases 1–6 | `pytest`/`unittest` **157/157** (+21 sub), `rules:check` **15/15**, `gitleaks` 0 |
+| 039 | Settings Tab UX Updates & `13/13` Rules Parity (`CHG-20261202-002`) | 4 hidden config fields, missing `Demo (10s)`, legacy `tk.Scrollbar`, stale search/reset state, `720px` clip, `15` stale rule blueprints | Surfaced 4 controls + `Demo (10s)` (5 Limits sliders kept), `SlimScrollableFrame` + `switch_tab()`, search/scroll/reset/`mode=` fixes, `lbl_status`/`lbl_empty_search`/`wraplength`/`before=`, `test_settings_tab_ux.py`, `13/13` rules | Complete config UI, smooth 5px scroll, `720x500` clean wrap, `13/13` rules | Phases 1–4 | `pytest`/`unittest` **164/164** (+21 sub), `rules:check` **13/13**, `gitleaks` 0 |
 
 ---
 

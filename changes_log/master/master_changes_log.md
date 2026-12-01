@@ -1,4 +1,13 @@
-﻿## [CHG-20261202-001] - 2026-12-02 01:45:30
+﻿## [CHG-20261202-002] - 2026-12-02 02:56:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261202-002_2026-12-02_02-56-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-002_2026-12-02_02-56-00.md)
+- **Target Scope:** `gui/components/settings_view.py` (`353` L), `gui/components/settings_card_builders.py` (`292` L), `gui/components/settings_app_grid.py` (`273` L), `gui/components/settings_monitoring_grid.py` (`223` L), `gui/unified_app.py` (`309` L), `tests/test_settings_tab_ux.py` (`332` L), `scripts/check-rules-health.js` (`230` L), `.agents/rules/*` (`13/13`), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Completed Settings Tab UX Updates, `"Demo (10s)"` Mode, `SlimScrollableFrame` Viewport & 13-Rule Parity (`TASK-SETTINGS-TAB-UX-001` / `AUTH-MGR-20261202-SETTINGS-UX-REL`): surfaced `ai_recheck_interval_min`, `waiting_mode`, `waiting_hybrid_timeout_min`, `pre_shutdown_close_window_sec`, and `"Demo (10s)"` across General/Actions while preserving solely 5 sliders in Limits; replaced legacy `tk.Scrollbar` with `SlimScrollableFrame` and wired `UnifiedSentinelApp.switch_tab()` `refresh_scroll_region()`; fixed `set_subtab()` search/scroll reset, `_on_reset_clicked()` saved-target preservation & `mode=` logging, footer status feedback (`lbl_status`), `720x500` `wraplength`, toolbar `before=` ordering, and `"No matching settings found"` (`lbl_empty_search`); authored `tests/test_settings_tab_ux.py`, synced `13/13` rules parity, pruned `temp_prompt/settings_tab_ux_updates/`, and synced dual `memory.md` (`S.No 039`).
+- **Verification:** `pytest` **164/164** (+ 21 subtests), `unittest` **164/164**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git --redact`), `exit code 0`, live daemon `PID 14956` intact.
+
+---
+
+## [CHG-20261202-001] - 2026-12-02 01:45:30
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261202-001_01-45-30.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-001_01-45-30.md)
 - **Target Scope:** `core/history/*` (`10` files), `core/*` (`13` files), `gui/history_bridge.py`, `gui/{app_event_bridge,unified_app}.py`, `gui/components/{history_presenter,history_view,settings_app_grid,settings_view}.py`, `smart_shutdown.py`, `scripts/{06_cancel_or_exit_monitor,07_toggle_windows_boot_startup,check-rules-health}.py/.js`, `.agents/rules/*` (`15/15`), `tests/test_history_*.py` (`5` suites), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`

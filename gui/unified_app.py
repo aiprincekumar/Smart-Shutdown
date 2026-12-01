@@ -141,10 +141,9 @@ class UnifiedSentinelApp(tk.Tk):
             act = (tid == tab_id)
             btn.config(bg="#0D2535" if act else "#161B26", fg=ACCENT_CYAN if act else TEXT_SECONDARY, highlightbackground="#06B6D4" if act else "#1E2838", highlightthickness=1)
         for tid, deck in self.tab_decks.items(): deck.pack(fill="both", expand=True) if tid == tab_id else deck.pack_forget()
-        if tab_id == "telemetry" and hasattr(self.telemetry_view, "refresh_scroll_region"):
-            self.telemetry_view.refresh_scroll_region()
-        elif tab_id == "history" and hasattr(self.history_view, "refresh_scroll_region"):
-            self.history_view.refresh_scroll_region()
+        deck = self.tab_decks.get(tab_id)
+        if hasattr(deck, "refresh_scroll_region"):
+            deck.refresh_scroll_region()
         self.settings_visible = (tab_id == "settings")
         self.btn_toggle_cfg.config(text="⚙️ Hide Settings" if self.settings_visible else "⚙️ Show Settings")
 

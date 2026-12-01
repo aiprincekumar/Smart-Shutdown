@@ -107,7 +107,7 @@ def _create_monitor_card(
         _apply_locked_checkbox(cb)
     tk.Label(
         card, text=spec.description, font=FONT_BADGE, fg=TEXT_SECONDARY,
-        bg=BG_SURFACE, wraplength=285, justify="left", anchor="w",
+        bg=BG_SURFACE, wraplength=235, justify="left", anchor="w",
     ).pack(anchor="w", pady=(3, 0))
     return (card, spec, badge_lbl, cb)
 
@@ -198,16 +198,26 @@ def _reflow_monitoring_section(section: Tuple[Any, ...], query: str, show_mon: b
     return len(visible)
 
 
-def refresh_monitoring_visibility(view: Any, query: str) -> None:
+def _first_visible_monitoring_section(sections: Any, counts: List[int]) -> Optional[tk.Frame]:
+    """Return the first monitoring section frame that has at least one visible card."""
+    for sec, cnt in zip(sections, counts):
+        if cnt > 0:
+            return sec[1]
+    return None
+
+
+def refresh_monitoring_visibility(view: Any, query: str) -> int:
     """Show/hide Monitoring toolbar, sections, and cards for active subtab or search."""
     sections = getattr(view, "_monitoring_sections", None)
     if not sections:
-        return
+        return 0
     toolbar = getattr(view, "monitoring_toolbar", None)
     if toolbar is not None:
         toolbar.pack_forget()
     show_mon = (view.active_subtab == "monitoring") or bool(query)
     counts = [_reflow_monitoring_section(sec, query, show_mon) for sec in sections]
-    first_sec = next((sec[1] for sec, cnt in zip(sections, counts) if cnt > 0), None)
-    if toolbar is not None and show_mon and (view.active_subtab == "monitoring" or any(counts)):
+    should_pack = any(counts) if query else (view.active_subtab == "monitoring")
+    if toolbar is not None and should_pack:
+        first_sec = _first_visible_monitoring_section(sections, counts)
         toolbar.pack(fill="x", padx=4, pady=(2, 4), before=first_sec)
+    return sum(counts)
