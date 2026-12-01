@@ -2,8 +2,8 @@
 
 > **Authoritative Specification & Governance (Universal Rule 28, Level 3D SSOT):**
 > - **Specialist Role:** Level 3D Code Commander Specialist (`code_modularity_specialist`)
-> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) | **QA Commander** [`qa_commander.md`](qa_commander.md) | **Agent Commander** [`agent_commander.md`](agent_commander.md)
-> - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
+> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Prompt Commander** [`prompt_commander.md`](prompt_commander.md) | **Changes Commander** [`changes_commander.md`](changes_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) | **QA Commander** [`qa_commander.md`](qa_commander.md) | **Agent Commander** [`agent_commander.md`](agent_commander.md)
+> - **Core & Navigation:** [`foundation_core.md`](foundation_core.md) | [`rules_navigator.md`](rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-02-solution-architecture`](departmental_rules.md#dept-02-solution-architecture)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
@@ -121,7 +121,7 @@ src/features/<feature_name>/
 ## ⚡ 5. Proactive Autonomous Modularity Action & Notification Standard
 
 ### 5.1 Proactive Autonomous Momentum
-In accordance with Rule 7 (Autonomous Forward Momentum) and Rule 15 ([`git_commander.md`](git_commander.md)), AI agents must take proactive architectural action when encountering files exceeding thresholds or designing complex multi-module systems. Agents autonomously choose and execute the optimal industry pattern without pausing to ask for permission.
+In accordance with Rule 7 (Autonomous Forward Momentum) and Rule 15 ([`changes_commander.md`](changes_commander.md)), AI agents must take proactive architectural action when encountering files exceeding thresholds or designing complex multi-module systems. Agents autonomously choose and execute the optimal industry pattern without pausing to ask for permission.
 
 ### 5.2 Mandatory User Notification Standard
 Immediately upon initiating a modular decomposition or directory restructuring, the agent must inform the user with a standardized, non-blocking notification:

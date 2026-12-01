@@ -9,6 +9,7 @@ import tkinter as tk
 from typing import Optional, Callable, List, Tuple, Any, Dict
 
 from core.config import SettingsConfig, DEFAULT_APP_CLOSING_TARGETS
+from core.history.dispatch import record_tray_or_hud_event
 from core.models import DEFAULT_SIMULATION_SECONDS
 from core.monitoring_registry import MONITORING_FEATURE_SPECS, resolve_enabled_monitors
 from core.startup import is_startup_enabled
@@ -29,6 +30,8 @@ class SettingsView(tk.Frame):
     SUBTABS = [("general", "⚙️ General"), ("application", "📱 Application"), ("monitoring", "📡 Monitoring"), ("limits", "🎯 Limits"), ("actions", "⚡ Actions")]
 
     def __init__(self, parent: tk.Widget, config: Optional[SettingsConfig] = None, on_save: Optional[Callable[[SettingsConfig], None]] = None, on_mode_change: Optional[Callable[[str], None]] = None, **kwargs: Any):
+        self.history_store = kwargs.pop("history_store", None)
+        self.on_history_event = kwargs.pop("on_history_event", None)
         super().__init__(parent, bg=BG_BASE, **kwargs)
         self.config = config or SettingsConfig()
         self.config.clamp()
@@ -229,6 +232,12 @@ class SettingsView(tk.Frame):
 
     def _on_reset_clicked(self) -> None:
         self.load_config(SettingsConfig())
+        if self.history_store is not None:
+            emit = (lambda _t, r: self.on_history_event(r)) if callable(self.on_history_event) else None
+            record_tray_or_hud_event(
+                self.history_store, "settings_reset", "Settings Reset to Defaults",
+                reason="User clicked Reset Defaults", source="gui", emit_fn=emit,
+            )
 
     def _on_save_clicked(self) -> None:
         cfg = self.get_config()

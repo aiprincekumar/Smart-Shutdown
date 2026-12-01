@@ -9,14 +9,21 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 import csv
 from datetime import datetime
 import io
+import json
 from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from core.history.models import HistoryEventInput, compute_history_kpis, format_epoch_local, normalize_category, normalize_history_record
+from core.history.schema import ALL_CATEGORY_EXTRA_COLS
 from gui.theme import ACCENT_CYAN, ACCENT_PURPLE, STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD
 
 PAGE_SIZE: int = 50
+_CSV_CORE_COLS: Tuple[str, ...] = (
+    "id", "event_uid", "timestamp_epoch", "timestamp_iso", "timestamp", "category", "event_code",
+    "event_type", "title", "reason", "mode", "target_action", "status", "is_dry_run", "source", "pid", "metadata_json",
+)
+CSV_COLUMNS: Tuple[str, ...] = _CSV_CORE_COLS + ALL_CATEGORY_EXTRA_COLS
 DATE_FILTER_OPTIONS: Tuple[str, ...] = ("All Dates", "Today", "Past 7 Days", "Past 30 Days")
 SUBTAB_DEFS: Tuple[Tuple[str, str], ...] = (
     ("all", "📋 All"),
@@ -116,28 +123,29 @@ def slice_history_page(matching: Sequence[Dict[str, Any]], visible_limit: int) -
     return page, max(0, len(ordered) - len(page))
 
 
+def _csv_row_values(ev: Dict[str, Any]) -> List[Any]:
+    """Build one CSV row aligned with CSV_COLUMNS without dropping metadata or extra fields."""
+    cat = _effective_category(ev)
+    ep = resolve_event_epoch(ev)
+    ts_iso = ev.get("timestamp_iso") or (format_epoch_local(ep)[0] if ep is not None else "")
+    meta_j = ev.get("metadata_json")
+    if meta_j is None and isinstance(ev.get("metadata"), dict):
+        meta_j = json.dumps(ev["metadata"], ensure_ascii=False, separators=(",", ":"))
+    core_vals = {
+        "timestamp": format_display_timestamp(ev), "timestamp_iso": ts_iso,
+        "category": cat, "event_type": ev.get("event_type", cat),
+        "is_dry_run": 1 if ev.get("is_dry_run") else 0, "metadata_json": meta_j or "",
+    }
+    return ["" if (v := core_vals[c] if c in core_vals else ev.get(c)) is None else v for c in CSV_COLUMNS]
+
+
 def build_history_csv(events: Sequence[Dict[str, Any]]) -> str:
-    """Serialize history events into clean UTF-8 CSV text with normalized timestamps."""
+    """Serialize history events into clean UTF-8 CSV text with all core and category columns."""
     output = io.StringIO()
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow([
-        "timestamp", "category", "event_code", "event_type", "title",
-        "reason", "mode", "target_action", "status", "is_dry_run",
-    ])
+    writer.writerow(list(CSV_COLUMNS))
     for ev in events:
-        cat = _effective_category(ev)
-        writer.writerow([
-            format_display_timestamp(ev),
-            cat,
-            ev.get("event_code", ""),
-            ev.get("event_type", cat),
-            ev.get("title", ""),
-            ev.get("reason", ""),
-            ev.get("mode", ""),
-            ev.get("target_action", ""),
-            ev.get("status", ""),
-            1 if ev.get("is_dry_run") else 0,
-        ])
+        writer.writerow(_csv_row_values(ev))
     return output.getvalue()
 
 
@@ -194,23 +202,32 @@ def build_history_input(payload: Dict[str, Any]) -> Tuple[Dict[str, Any], Histor
         category=norm["category"], event_code=norm["event_code"], title=norm["title"],
         reason=norm["reason"], mode=norm["mode"], target_action=norm["target_action"],
         is_dry_run=norm["is_dry_run"], status=norm["status"], source=norm["source"] or "gui",
-        timestamp_epoch=norm["timestamp_epoch"], event_uid=norm["event_uid"],
+        pid=norm["pid"], timestamp_epoch=norm["timestamp_epoch"], event_uid=norm["event_uid"],
+        metadata=dict(norm["metadata"]),
     )
     return norm, ev_in
 
 
+def upsert_event_record(events_list: List[Dict[str, Any]], event_ids_set: set, rec: Dict[str, Any]) -> bool:
+    """Insert new event or update existing record in-place when code/status/title/reason changed."""
+    uid = str(rec.get("event_uid") or "")
+    if uid and uid in event_ids_set:
+        for idx, old in enumerate(events_list):
+            if old.get("event_uid") == uid:
+                if any(old.get(k) != rec.get(k) for k in ("event_code", "status", "title", "reason")):
+                    events_list[idx] = rec
+                    return True
+                return False
+        return False
+    if uid:
+        event_ids_set.add(uid)
+    events_list.insert(0, rec)
+    return True
+
+
 __all__ = [
-    "PAGE_SIZE",
-    "DATE_FILTER_OPTIONS",
-    "SUBTAB_DEFS",
-    "compute_history_kpis",
-    "build_history_input",
-    "resolve_event_epoch",
-    "format_display_timestamp",
-    "matches_date_filter",
-    "matches_history_filter",
-    "slice_history_page",
-    "build_history_csv",
-    "write_history_csv_file",
-    "resolve_card_visuals",
+    "PAGE_SIZE", "CSV_COLUMNS", "DATE_FILTER_OPTIONS", "SUBTAB_DEFS", "compute_history_kpis",
+    "build_history_input", "upsert_event_record", "resolve_event_epoch", "format_display_timestamp",
+    "matches_date_filter", "matches_history_filter", "slice_history_page", "build_history_csv",
+    "write_history_csv_file", "resolve_card_visuals",
 ]

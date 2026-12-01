@@ -16,7 +16,7 @@ from core.history.models import normalize_history_record
 from gui.components.history_cards import render_empty_state, render_history_card, render_load_more_row
 from gui.components.history_presenter import (
     DATE_FILTER_OPTIONS, PAGE_SIZE, SUBTAB_DEFS, build_history_csv, build_history_input,
-    compute_history_kpis, matches_history_filter, slice_history_page, write_history_csv_file,
+    compute_history_kpis, matches_history_filter, slice_history_page, upsert_event_record, write_history_csv_file,
 )
 from gui.components.slim_scrollbar import SlimScrollableFrame
 from gui.theme import (
@@ -164,13 +164,10 @@ class HistoryView(tk.Frame):
         self.update_kpi_display(); self._render_cards()
 
     def append_persisted_event(self, record: Dict[str, Any]) -> bool:
-        """Append one persisted event deduplicated by event_uid and refresh UI."""
+        """Upsert one persisted event by event_uid and refresh UI on insert or update."""
         rec = normalize_history_record(record)
-        uid = rec.get("event_uid") or ""
-        if uid and uid in self._event_ids:
+        if not upsert_event_record(self._events, self._event_ids, rec):
             return False
-        if uid: self._event_ids.add(uid)
-        self._events.insert(0, rec)
         self.update_kpi_display(); self._render_cards()
         return True
 

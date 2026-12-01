@@ -1,10 +1,10 @@
 ﻿# Slash Commander Architecture & Command Governance
 
 > **Universal Slash Command SSOT (Rule 24 & Command Governance):**
-> - **Core & Hierarchy:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md)
-> - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
-> - **8-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
-> - **Depts & Ops:** [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`special_operations_guide.md`](special_operations_guide.md)
+> - **Core & Hierarchy:** [`foundation_core.md`](foundation_core.md)
+> - **Navigation & Index:** [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
+> - **8-Commander Peers:** [`skill_commander.md`](skill_commander.md) (`3A`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`changes_commander.md`](changes_commander.md) (`VCS/Audit`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
+> - **Depts & Matrix:** [`departmental_rules.md`](departmental_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
 ---
@@ -107,7 +107,7 @@ sequenceDiagram
 - **Contract:** Put recommended option **FIRST** prefixed strictly `"(Recommended) "`; omit numbering (`1.`, `A)`), `'Other'`, and `'select all that apply'`; attach concise rationale (`interview-me`); **ban `ask_question` on trivial yes/no checks** (plain text if needed, else act via Rule 7).
 
 ### 3.4 Zero-Interruption UX Rules (Rules 7, 15 & 28)
-- **Rule 15 Git Operations ([`git_commander.md`](git_commander.md)):** NEVER interrupt via `ask_question` for routine local micro-commits (`"Haan, local me commit ho chuka hai [hash/message]"`), `git ls-remote` upstream checks, or deterministic single-remote pushes governed by [`git_commander.md`](git_commander.md); escalate **ONLY** if target remote/branch is ambiguous or `gitleaks` fails.
+- **Rule 15 Git Operations ([`changes_commander.md`](changes_commander.md)):** NEVER interrupt via `ask_question` for routine local micro-commits (`"Haan, local me commit ho chuka hai [hash/message]"`), `git ls-remote` upstream checks, or deterministic single-remote pushes governed by [`changes_commander.md`](changes_commander.md); escalate **ONLY** if target remote/branch is ambiguous or `gitleaks` fails.
 - **Rule 7 & 28 Modularity Splits ([`code_commander.md`](code_commander.md)):** NEVER interrupt via `ask_question` for safe checks or routine Rule 28 splits (`"Haan, hum is file ko modular architecture me split kar rahe hain..."`). Escalate Rule 28 splits **ONLY** on: (1) mutually exclusive architectures, (2) public API breaks, or (3) new dependency/framework migrations.
 
 ### 3.5 95% Confidence Stop, Restate & State Machine Contract
@@ -140,7 +140,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Tools & Skills:** `invoke_subagent`, `send_message`, `team-agent-orchestration`, `parallel-execution-optimizer`, `dynamic_departments_matrix.md`.
 - **Guardrails & Pre-Conditions:** Enforce L1/L2 Zero-Code Locks, Zero-Skip L3, `AUTH-MGR-*`, independent QA Exit 0.
 - **Execution Contract:** Run parallel L4 bursts ([`agent_commander.md`](agent_commander.md)); monitor via `manage_task: list`; sync `memory.md` (Rule 23).
-- **Rule 28 Split Trigger:** > 40 L -> `architecture_recommendation.md` / `team-agent-orchestration/SKILL.md`.
+- **Rule 28 Split Trigger:** > 40 L -> `foundation_core.md` / `team-agent-orchestration/SKILL.md`.
 
 ### 5.3 /swarm
 - **Status:** `EXTENSION_SLOT_READY`
@@ -195,7 +195,7 @@ Every Section 5 slot uses a **6-field schema**: (1) `Status` (`EXTENSION_SLOT_RE
 - **Hierarchy Owner & Gate:** L2 -> L3A Skill Manager / Dept 07 Docs.
 - **Tools & Skills:** `rules-distill`, `continuous-learning-v2`, `memory-sync-sentinel`, `npm run rules:check`, `gitleaks`.
 - **Guardrails & Pre-Conditions:** 3-layer filter (2+ cases, actionable, violation risk); user approval pre-edit; BOM, English, `< 20 KB`.
-- **Execution Contract:** Distill lessons (`What` in rules, `How` in skills), pass `npm run rules:check`, Rule 15 sync ([`git_commander.md`](git_commander.md)).
+- **Execution Contract:** Distill lessons (`What` in rules, `How` in skills), pass `npm run rules:check`, Rule 15 sync ([`changes_commander.md`](changes_commander.md)).
 - **Rule 28 Split Trigger:** > 40 L -> `config/skills/rules-distill/SKILL.md`.
 
 ---

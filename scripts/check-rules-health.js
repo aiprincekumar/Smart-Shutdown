@@ -22,19 +22,20 @@ const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 
 const CANONICAL_RULES = [
-  'architecture_recommendation.md',
+  'agent_commander.md',
+  'changes_commander.md',
   'code_commander.md',
   'departmental_rules.md',
   'desktop_skills_blueprint.md',
   'dynamic_departments_matrix.md',
   'foundation_core.md',
-  'git_commander.md',
-  'master_rules_navigator.md',
+  'mcp_commander.md',
   'prompt_commander.md',
+  'qa_commander.md',
+  'rules_navigator.md',
   'saas_skills_blueprint.md',
   'skill_commander.md',
   'slash_commander.md',
-  'special_operations_guide.md',
   'universal_rules.md'
 ];
 
@@ -43,7 +44,11 @@ const LEGACY_ENTRIES = [
   'archive',
   'dept_index.md',
   'CODE_MODULARITY_AND_SCALABLE_ARCHITECTURE.md',
-  'PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md'
+  'PHASE_WISE_PROMPT_GENERATION_ARCHITECTURE.md',
+  'architecture_recommendation.md',
+  'git_commander.md',
+  'master_rules_navigator.md',
+  'special_operations_guide.md'
 ];
 const isFixMode = process.argv.includes('--fix');
 

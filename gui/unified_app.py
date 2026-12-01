@@ -24,6 +24,7 @@ from gui.app_event_handlers import (
 from gui.components import FloatingMiniOverlay, TitleBarComponent, TargetMode, DashboardView, TelemetryView, LogsView, HistoryView, SettingsView
 from gui.components.status_resolver import ResolvedPillState, resolve_sentinel_pill_state, resolve_ai_pill_state, resolve_mode_enum, extract_timer_snapshot
 from gui.dialogs import CloseConfirmDialog
+from gui.history_bridge import append_app_history_record, record_window_restore_history
 from gui.theme import BG_BASE, BORDER_CARD, ACCENT_CYAN, STATUS_GREEN, STATUS_AMBER, STATUS_RED, TEXT_PRIMARY, TEXT_SECONDARY, FONT_BADGE
 
 logger_instance = logging.getLogger("SmartShutdown")
@@ -60,6 +61,8 @@ class UnifiedSentinelApp(tk.Tk):
         self.coordinator = coordinator or SentinelCoordinator(config=self.config, dry_run=self.dry_run, logger=self.logger)
         self.history_store = getattr(self.coordinator, "history_store", None) or get_runtime_history_store(logger=self.logger)
         self.history_store.begin_session(mode=mode0.value, details="Unified GUI startup")
+        if hasattr(self.history_store, "sync_active_session_mode"):
+            self.history_store.sync_active_session_mode(mode0.value, details="Unified GUI startup")
         self.mini_hud: Optional[FloatingMiniOverlay] = None
         self._event_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, False, {}
         self.settings_visible, self._is_running, self.is_studio_view, self.current_tab = True, True, True, "dashboard"
@@ -105,7 +108,7 @@ class UnifiedSentinelApp(tk.Tk):
         self.telemetry_deck = self.telemetry_view = TelemetryView(self.main_container)
         self.terminal = self.logs_view = LogsView(self.main_container)
         self.history_deck = self.history_view = HistoryView(self.main_container, history_store=self.history_store, confirm_clear=True)
-        self.settings_deck = self.settings_view = SettingsView(self.main_container, config=self.config, on_save=self._on_save_settings, on_mode_change=self._on_mode_from_settings)
+        self.settings_deck = self.settings_view = SettingsView(self.main_container, config=self.config, on_save=self._on_save_settings, on_mode_change=self._on_mode_from_settings, history_store=self.history_store, on_history_event=lambda r: self.history_view.append_persisted_event(r))
         self.tab_decks = {"dashboard": self.dashboard_view, "telemetry": self.telemetry_view, "logs": self.logs_view, "history": self.history_view, "settings": self.settings_view}
         hydrate_history_view(self)
         self.switch_tab("dashboard"); self.settings_visible = True
@@ -212,7 +215,9 @@ class UnifiedSentinelApp(tk.Tk):
     def _on_snooze_clicked(self, seconds: int = 300) -> None: handle_snooze_action(self, seconds)
 
     def _on_toggle_monitor_clicked(self) -> None:
-        ok = toggle_monitor_power_off()
+        src = getattr(self, "_dpms_source", "gui"); self._dpms_source = "gui"
+        mode_v = getattr(getattr(self.coordinator, "target_mode", None), "value", "")
+        ok = toggle_monitor_power_off(history_store=self.history_store, source=src, mode=mode_v, emit_fn=lambda _t, r: append_app_history_record(self, r))
         self.terminal.append_log("Displays powered off." if ok else "Failed to toggle monitor power.", "info" if ok else "warn")
 
     def _on_bypass_toggle_clicked(self) -> None:
@@ -263,6 +268,7 @@ class UnifiedSentinelApp(tk.Tk):
             self.mini_hud = None
         self.btn_hud.config(text="🪟 Detach Mini HUD"); self.title_bar.btn_hud.tooltip = "Detach Floating Mini HUD"
         self.terminal.append_log("Master cockpit restored from Mini HUD.", "info")
+        record_window_restore_history(self)
 
     def _toggle_mini_hud(self) -> None:
         if self.mini_hud and self.mini_hud.winfo_exists(): self._on_dock_mini_hud(); return

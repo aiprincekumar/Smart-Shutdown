@@ -62,27 +62,19 @@ class TelemetryCollector:
             curr = psutil.net_io_counters()
         except Exception:
             curr = None
-
         if curr is None:
             return self._last_rx_kbps, self._last_tx_kbps, self._last_total_kb
-
         if self._prev_net is None:
-            self._prev_net = curr
-            self._prev_ts = now
+            self._prev_net, self._prev_ts = curr, now
             return 0.0, 0.0, 0.0
-
         dt = now - self._prev_ts
         if dt < 0.2:
             return self._last_rx_kbps, self._last_tx_kbps, self._last_total_kb
-
         rx_bytes = max(0, int(getattr(curr, "bytes_recv", 0)) - int(getattr(self._prev_net, "bytes_recv", 0)))
         tx_bytes = max(0, int(getattr(curr, "bytes_sent", 0)) - int(getattr(self._prev_net, "bytes_sent", 0)))
-        rx_kbps = max(0.0, round((rx_bytes / 1024.0) / dt, 1))
-        tx_kbps = max(0.0, round((tx_bytes / 1024.0) / dt, 1))
+        rx_kbps, tx_kbps = max(0.0, round((rx_bytes / 1024.0) / dt, 1)), max(0.0, round((tx_bytes / 1024.0) / dt, 1))
         total_kb = max(0.0, round(rx_kbps + tx_kbps, 1))
-
-        self._prev_net = curr
-        self._prev_ts = now
+        self._prev_net, self._prev_ts = curr, now
         self._last_rx_kbps, self._last_tx_kbps, self._last_total_kb = rx_kbps, tx_kbps, total_kb
         return rx_kbps, tx_kbps, total_kb
 
@@ -136,18 +128,12 @@ class TelemetryCollector:
         audio_active = self._sample_audio(audio_enabled)
 
         snapshot = {
-            "cpu_percent": cpu_percent,
-            "cpu_threshold": float(getattr(config, "cpu_threshold_pct", 15.0)),
-            "net_rx_kbps": net_rx_kbps,
-            "net_tx_kbps": net_tx_kbps,
-            "net_total_kb": net_total_kb,
+            "cpu_percent": cpu_percent, "cpu_threshold": float(getattr(config, "cpu_threshold_pct", 15.0)),
+            "net_rx_kbps": net_rx_kbps, "net_tx_kbps": net_tx_kbps, "net_total_kb": net_total_kb,
             "net_threshold": float(getattr(config, "network_threshold_kb", 50.0)),
-            "audio_active": audio_active,
-            "audio_inhibit_enabled": audio_enabled,
-            "active_pids": list(tree.get("active_pids", [])),
-            "worker_count": int(tree.get("worker_count", 0)),
-            "memory_mb": int(tree.get("memory_mb", 0)),
-            "is_tree_busy": bool(tree.get("is_tree_busy", False)),
+            "audio_active": audio_active, "audio_inhibit_enabled": audio_enabled,
+            "active_pids": list(tree.get("active_pids", [])), "worker_count": int(tree.get("worker_count", 0)),
+            "memory_mb": int(tree.get("memory_mb", 0)), "is_tree_busy": bool(tree.get("is_tree_busy", False)),
             "monitoring_features": dict(enabled),
         }
         snapshot.update(self._sample_system_gated(enabled))
@@ -163,32 +149,44 @@ def normalize_telemetry_defaults(hw: Optional[Dict[str, Any]], config: SettingsC
     out["monitoring_features"] = dict(enabled)
     if not audio_enabled:
         out["audio_active"] = False
-    out.setdefault("audio_active", False)
-    out.setdefault("worker_count", 0)
-    out.setdefault("memory_mb", 0)
-    out.setdefault("is_tree_busy", False)
-    out.setdefault("active_pids", [])
+    for key, val in (("audio_active", False), ("worker_count", 0), ("memory_mb", 0), ("is_tree_busy", False), ("active_pids", [])):
+        out.setdefault(key, list(val) if isinstance(val, list) else val)
     for key, default_val in _SYSTEM_METRIC_DEFAULTS:
         out.setdefault(key, default_val)
     return out
 
 
-def evaluate_hardware_block(hw: Dict[str, Any], config: SettingsConfig) -> Optional[str]:
-    """Return inhibition reason ('audio_active' or 'hardware_busy') if enabled limits are exceeded."""
+def describe_hardware_block(hw: Dict[str, Any], config: SettingsConfig) -> Optional[Dict[str, Any]]:
+    """Describe active audio/CPU/network inhibitor with tripped resource and thresholds."""
     if not hw:
         return None
     enabled = resolve_enabled_monitors(config)
     if enabled["audio"] and bool(getattr(config, "audio_inhibit_enabled", True)) and bool(hw.get("audio_active", False)):
-        return "audio_active"
+        return {"blocker_key": "audio_active", "tripped_resource": "audio", "details": "Active WASAPI audio stream", "metric_value": 1.0, "threshold_value": 1.0}
     cpu_pct = float(hw.get("cpu_percent", 0.0) or 0.0) if enabled["cpu"] else 0.0
     net_kb = float(hw.get("net_total_kb", 0.0) or 0.0) if enabled["net"] else 0.0
-    cpu_thresh = float(getattr(config, "cpu_threshold_pct", 15.0))
-    net_thresh = float(getattr(config, "network_threshold_kb", 50.0))
-    if enabled["cpu"] and cpu_pct >= cpu_thresh:
-        return "hardware_busy"
-    if enabled["net"] and net_kb >= net_thresh and (net_kb > 0.0 or net_thresh > 0.0):
-        return "hardware_busy"
-    return None
+    cpu_th, net_th = float(getattr(config, "cpu_threshold_pct", 15.0)), float(getattr(config, "network_threshold_kb", 50.0))
+    cpu_hit = bool(enabled["cpu"] and cpu_pct >= cpu_th)
+    net_hit = bool(enabled["net"] and net_kb >= net_th and (net_kb > 0.0 or net_th > 0.0))
+    if not cpu_hit and not net_hit:
+        return None
+    if cpu_hit and net_hit:
+        res, details, m_val, t_val = "cpu_and_network_busy", f"cpu_and_network_busy: CPU {cpu_pct:.1f}% >= {cpu_th:.1f}%, Net {net_kb:.1f} KB/s >= {net_th:.1f} KB/s", cpu_pct, cpu_th
+    elif cpu_hit:
+        res, details, m_val, t_val = "cpu_busy", f"cpu_busy: CPU {cpu_pct:.1f}% >= {cpu_th:.1f}%", cpu_pct, cpu_th
+    else:
+        res, details, m_val, t_val = "network_busy", f"network_busy: Net {net_kb:.1f} KB/s >= {net_th:.1f} KB/s", net_kb, net_th
+    return {
+        "blocker_key": "hardware_busy", "tripped_resource": res, "details": details,
+        "metric_value": m_val, "threshold_value": t_val,
+        "cpu_percent": cpu_pct, "cpu_threshold": cpu_th, "net_total_kb": net_kb, "net_threshold": net_th,
+    }
 
 
-__all__ = ["TelemetryCollector", "evaluate_hardware_block", "normalize_telemetry_defaults"]
+def evaluate_hardware_block(hw: Dict[str, Any], config: SettingsConfig) -> Optional[str]:
+    """Return inhibition reason ('audio_active' or 'hardware_busy') if enabled limits are exceeded."""
+    desc = describe_hardware_block(hw, config)
+    return str(desc["blocker_key"]) if desc else None
+
+
+__all__ = ["TelemetryCollector", "describe_hardware_block", "evaluate_hardware_block", "normalize_telemetry_defaults"]

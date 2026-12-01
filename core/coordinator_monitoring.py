@@ -60,19 +60,37 @@ def clear_disabled_hw_telemetry(hw: Optional[Dict[str, Any]], enabled: Dict[str,
     return out
 
 
-def _record_blocker(coord: Any, reason_key: str, details: str = "") -> None:
+def _record_blocker(coord: Any, reason_key: str, details: str = "", metadata: Optional[Dict[str, Any]] = None) -> None:
     """Persist 300s-deduped blocker onset onto coordinator history store if attached."""
     store = getattr(coord, "history_store", None)
     if store is None:
         return
     mode = coord.target_mode.value if hasattr(coord, "target_mode") else ""
     try:
-        rec = store.record_blocker_onset(reason_key, details=details, mode=mode)
+        kw: Dict[str, Any] = {"details": details, "mode": mode}
+        if metadata:
+            kw["metadata"] = metadata
+        rec = store.record_blocker_onset(reason_key, **kw)
     except Exception as exc:
         log = getattr(coord, "logger", None)
-        if log: log.debug(f"[HISTORY] Coordinator persistence skipped: {exc}")
+        if log:
+            log.debug(f"[HISTORY] Coordinator persistence skipped: {exc}")
         return
-    if rec is not None: coord.emit_event("HISTORY_EVENT", rec)
+    if rec is not None:
+        coord.emit_event("HISTORY_EVENT", rec)
+
+
+def _resolve_hw_blocker_diag(coord: Any, hw_reason: str) -> Tuple[str, Optional[Dict[str, Any]]]:
+    """Build diagnostic details and metadata for audio_active or hardware_busy blockers."""
+    if hw_reason == "hardware_busy":
+        from core.telemetry_collector import describe_hardware_block
+        desc = describe_hardware_block(getattr(coord, "_last_hw_telemetry", None) or {}, coord.config)
+        if desc:
+            return str(desc.get("details") or hw_reason), dict(desc)
+        return hw_reason, {"tripped_resource": "hardware"}
+    if hw_reason == "audio_active":
+        return "Active WASAPI audio stream", {"tripped_resource": "audio", "metric_value": 1.0, "threshold_value": 1.0}
+    return hw_reason, None
 
 
 def evaluate_ai_if_enabled(coord: Any, idle_buffer: int = 30, emit: bool = True, sentinel_cls: Any = None) -> Dict[str, Any]:
@@ -100,18 +118,30 @@ def evaluate_system_blockers_gated(coord: Any, eval_res: Dict[str, Any], tree_mo
     if is_monitor_enabled(coord.config, "tree") and tree_mod.is_process_tree_busy():
         coord.state = LifecycleState.AI_EVALUATION
         coord._emit_state(reason="process_tree_busy", is_tree_busy=True)
-        _record_blocker(coord, "process_tree_busy", "AI descendant process tree busy")
+        hw = getattr(coord, "_last_hw_telemetry", None) or {}
+        wc, pids, mem = int(hw.get("worker_count", 0) or 0), list(hw.get("active_pids", []) or []), int(hw.get("memory_mb", 0) or 0)
+        _record_blocker(coord, "process_tree_busy", f"AI descendant process tree busy ({wc} workers, {mem} MB)", metadata={
+            "worker_count": wc, "active_pids": pids, "memory_mb": mem, "metric_value": float(wc), "tripped_resource": "process_tree",
+        })
         return {"status": "AI_BUSY_PROCESS", "eval_res": eval_res}
     if is_monitor_enabled(coord.config, "ai") and eval_res.get("active_count", 0) > 0:
         coord.state, coord.ai_state = LifecycleState.AI_EVALUATION, AntiGravityAIState.WORKING.value
         coord._emit_ai(reason="transcripts_active", active_count=coord._last_active_count, subagent_count=coord._last_subagent_count)
+        ac, sc = int(eval_res.get("active_count", 0) or 0), int(eval_res.get("subagent_count", 0) or 0)
+        summary = str(eval_res.get("summary") or "")
+        sids = [str(s.get("conversation_id") or "") for s in eval_res.get("sessions", []) if isinstance(s, dict) and s.get("status") in ("BUSY", "IN_FLIGHT", "SETTLING") and s.get("conversation_id")]
+        _record_blocker(coord, "ai_busy_transcript", summary or f"{ac} active AI transcript(s) ({sc} subagent(s))", metadata={
+            "active_count": ac, "subagent_count": sc, "summary": summary, "active_session_ids": sids,
+            "metric_value": float(ac), "tripped_resource": "ai_transcript",
+        })
         return {"status": "AI_BUSY_TRANSCRIPT", "eval_res": eval_res}
     hw_reason = hw_eval_fn(coord._last_hw_telemetry, coord.config)
     if hw_reason:
         coord.state = LifecycleState.AI_EVALUATION
         coord.logger.info(f"[COORDINATOR] Inhibited by {hw_reason}.")
         coord._emit_state(reason=hw_reason)
-        _record_blocker(coord, hw_reason, hw_reason)
+        details, meta = _resolve_hw_blocker_diag(coord, hw_reason)
+        _record_blocker(coord, hw_reason, details, metadata=meta)
         return {"status": "HW_BUSY_INHIBITED", "reason": hw_reason, "eval_res": eval_res}
     return None
 

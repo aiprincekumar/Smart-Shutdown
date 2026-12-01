@@ -1,8 +1,8 @@
 ﻿# Skill Commander Architecture & Level 3A Governance
 
 > **Universal Skill Governance SSOT (Level 3A, Rules 3 & 4, Anti-Skip Pillar B):**
-> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) (`3B`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`git_commander.md`](git_commander.md) (`VCS`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
-> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`special_operations_guide.md`](special_operations_guide.md)
+> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) (`3B`) | [`prompt_commander.md`](prompt_commander.md) (`3C`) | [`code_commander.md`](code_commander.md) (`3D`) | [`changes_commander.md`](changes_commander.md) (`VCS/Audit`) | [`mcp_commander.md`](mcp_commander.md) (`MCP`) | [`qa_commander.md`](qa_commander.md) (`QA`) | [`agent_commander.md`](agent_commander.md) (`Runtime`)
+> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
 > - **Blueprints & Depts:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md) | [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub](https://github.com/aiprincekumar))
 
@@ -124,9 +124,9 @@ Before creating any skill (`npx skills init` / `SKILL.md`), Level 3A **MUST** ch
 - **Partial Match Exists:** Fork into `<workspace>/.gemini/skills/` (never edit plugin originals) or seek Manager/User approval.
 
 ### 4.3 SAST Security Gate, SemVer & Rollback Governance
-- **SAST Gate:** Audit `SKILL.md` and `scripts/`/`resources/`/`references/`: reject unexpected shell (`curl | bash`, `iex`, encoded PowerShell) or unpinned downloads; enforce zero secrets (`gitleaks` via [`git_commander.md`](git_commander.md)), least privilege (Rule 0), `security-review`, and [`qa_commander.md`](qa_commander.md) QA gating; fail closed.
+- **SAST Gate:** Audit `SKILL.md` and `scripts/`/`resources/`/`references/`: reject unexpected shell (`curl | bash`, `iex`, encoded PowerShell) or unpinned downloads; enforce zero secrets (`gitleaks` via [`changes_commander.md`](changes_commander.md)), least privilege (Rule 0), `security-review`, and [`qa_commander.md`](qa_commander.md) QA gating; fail closed.
 - **SemVer & Lifecycle:** Track `MAJOR.MINOR.PATCH` in `SKILL.md` (`MAJOR` needs Manager review); run `skill-stocktake`/`skill-comply`.
-- **Rollback:** Unload faulty skill, restore Rule 5 backup (`Manual_Backup/`/`Daily_Backup/`), log Rule 20 7-col row + Rule 6 `changes_log/`, and alert CEO.
+- **Rollback:** Revert faulty skill via Git ([`changes_commander.md`](changes_commander.md)) / unload cleanly, log Rule 20 7-col row + Rule 6 `changes_log/`, and alert CEO.
 
 ---
 
@@ -136,7 +136,7 @@ Before creating any skill (`npx skills init` / `SKILL.md`), Level 3A **MUST** ch
 
 | Complexity | Model | Mapped Skill Categories | Allocation Directives (`context7-mcp` Mandatory) |
 | :--- | :--- | :--- | :--- |
-| **Low / Routine** | `flash_lite` | Docs, ADRs, changelogs, git sync ([`git_commander.md`](git_commander.md)), SPDX | Deterministic runners (`documentation-and-adrs`, `git-commit`, `i18n-sync`) |
+| **Low / Routine** | `flash_lite` | Docs, ADRs, changelogs, git sync ([`changes_commander.md`](changes_commander.md)), SPDX | Deterministic runners (`documentation-and-adrs`, `git-commit`, `i18n-sync`) |
 | **Medium / Feature** | `flash` | Product scope, UI tokens, React/E2E, `/browser`, CI | Domain packs (`spec-driven-development`, `react-patterns`, `e2e-testing`, `context7-mcp`) |
 | **Standard Coding** | `inherit` | Multi-file feature coding, refactors, TDD | Build & TDD skills (`test-driven-development`, `code-simplification`, `context7-mcp`) |
 | **High / Complex** | `pro` | HLD/RLS architecture, SAST, perf/leaks, root-cause | Architecture & security suites (`architecture-decision-records`, `security-review`, `context7-mcp`) |
@@ -172,7 +172,7 @@ After `07 APPROVED_FOR_EXECUTION` (`AUTH-MGR-*`) per [`agent_commander.md`](agen
 | **Marketing** | [`marketing_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/marketing_skills_blueprint.md) | Brand voice, multi-platform content, SEO, email ops & launch campaigns |
 | **Advertising** | [`advertising_skills_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/advertising_skills_blueprint.md) | Paid acquisition creatives, Canva/Remotion/media, ad analytics & `find-skills` gaps |
 | **Security & Compliance** | [`security_compliance_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/security_compliance_blueprint.md) | AppSec OWASP, `gitleaks`, secret/dependency scans, HIPAA & license compliance |
-| **DevOps & Infra** | [`devops_infra_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/devops_infra_blueprint.md) | CI/CD hardening, Docker/K8s/Uncloud, canary watch, telemetry & SRE backups |
+| **DevOps & Infra** | [`devops_infra_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/devops_infra_blueprint.md) | CI/CD hardening, Docker/K8s/Uncloud, canary watch, telemetry & SRE continuity |
 | **QA & Testing** | [`qa_testing_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/qa_testing_blueprint.md) | Anti-Skip Pillar D, unit/TDD, Playwright E2E, `windows-desktop-e2e` & evals |
 | **Data & AI** | [`data_ai_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/data_ai_blueprint.md) | SQL/BigQuery/ClickHouse, ML/PyTorch, Gemini/AGY SDK, `context7-mcp` & evals |
 

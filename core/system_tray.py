@@ -38,9 +38,21 @@ except ImportError:
     PYSTRAY_AVAILABLE = False
 
 try:
+    from core.app_closer import is_running_under_test
+except ImportError:
+    def is_running_under_test() -> bool:
+        return False
+
+try:
+    from core.history import get_runtime_history_store
+except ImportError:
+    def get_runtime_history_store(*_args: Any, **_kwargs: Any) -> Optional[Any]:
+        return None
+
+try:
     from core.monitor_power import toggle_monitor_power_off
 except ImportError:
-    def toggle_monitor_power_off() -> bool:
+    def toggle_monitor_power_off(**_opts: Any) -> bool:
         return False
 
 
@@ -102,9 +114,14 @@ def _safe_dispatch(app: Any, method_name: str, *args) -> None:
 def _dispatch_toggle_monitor(app_reference: Any) -> None:
     """Route monitor toggle through app handler when available, else direct DPMS helper."""
     if hasattr(app_reference, "_on_toggle_monitor_clicked"):
+        try:
+            app_reference._dpms_source = "tray"
+        except Exception:
+            pass
         _safe_dispatch(app_reference, "_on_toggle_monitor_clicked")
     else:
-        toggle_monitor_power_off()
+        store = get_runtime_history_store() if not is_running_under_test() else None
+        toggle_monitor_power_off(history_store=store, source="tray")
 
 
 def _dispatch_toggle_mini_hud(app_reference: Any) -> None:

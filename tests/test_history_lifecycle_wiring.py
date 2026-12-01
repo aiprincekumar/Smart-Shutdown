@@ -142,9 +142,9 @@ class TestPrePowerWalCheckpointAndKpis(unittest.TestCase):
                 ):
                     fail_coord = _make_coord(store, mode="Live", action="Shutdown", dry_run=False)
                     fail_coord._handle_countdown_zero()
-                    codes = [e["event_code"] for e in store.get_events(newest_first=False)]
-                    self.assertEqual(codes[-1], "power_action_failed")
-                    self.assertEqual(store.get_kpis()["shutdowns"], 3)
+                    evs = store.get_events(newest_first=False)
+                    self.assertEqual((evs[-1]["event_code"], evs[-1]["status"], store.get_kpis()["shutdowns"]), ("power_action_failed", "failed", 2))
+                    self.assertEqual(sum(1 for e in evs if e["event_code"] == "shutdown_executed" and e["status"] == "dispatched"), 1)
             finally:
                 store.close()
 
@@ -233,7 +233,7 @@ class TestBlockerCooldownAndLifecycleEvents(unittest.TestCase):
                 codes = [e["event_code"] for e in store.get_events(newest_first=False)]
                 self.assertEqual(
                     codes,
-                    ["countdown_paused", "countdown_resumed", "user_snooze", "bypass_toggled", "physical_interrupt", "user_abort"],
+                    ["countdown_armed", "countdown_paused", "countdown_resumed", "user_snooze", "bypass_toggled", "physical_interrupt", "user_abort"],
                 )
                 hist_evs = [e for e in _drain_events(coord) if e.event_type == "HISTORY_EVENT"]
                 self.assertEqual([e.data["event_code"] for e in hist_evs], codes)
@@ -277,7 +277,7 @@ class TestLegacyWindowMonitorAndCli(unittest.TestCase):
                     win2.on_shutdown_now()
 
                 codes = [e["event_code"] for e in store.get_events(newest_first=False)]
-                self.assertEqual(codes, ["auto_pause", "countdown_paused", "countdown_resumed", "timer_reset", "user_abort", "force_shutdown"])
+                self.assertEqual(codes, ["auto_pause", "auto_resume", "countdown_paused", "countdown_resumed", "timer_reset", "user_abort", "force_shutdown"])
                 self.assertEqual((len(observed), observed[0][1], observed[0][2]), (1, 0, True))
                 self.assertIs(observed[0][3], store)
                 self.assertEqual(store.get_kpis(), {"reboots": 0, "pauses": 1, "shutdowns": 1})

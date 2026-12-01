@@ -8,18 +8,18 @@ from core import input_hook
 from core.app_closer import is_running_under_test
 from core.config import SettingsConfig, save_settings_config
 from core.coordinator_monitoring import clear_disabled_hw_telemetry
-from core.history.events import build_session_event
 from core.models import DEFAULT_SIMULATION_SECONDS, TargetMode, TelemetryEvent, resolve_mode_duration_seconds
 from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
 from core.startup import is_startup_enabled, enable_startup, disable_startup, startup_matches_settings, reconcile_startup_shortcut
 from core.system_tray import stop_tray_icon
 from gui.components.monitoring_visibility import has_payload_metrics
 from gui.components.status_resolver import ResolvedPillState, resolve_ai_pill_state, resolve_hud_mode_label
+from gui.history_bridge import hydrate_app_history_view, record_mini_hud_history, record_saved_settings_history, record_tray_dock_history
 from gui.theme import STATUS_GREEN
 
 MODE_STR_TO_ENUM = {"Live": TargetMode.LIVE, "Demo (30s)": TargetMode.DEMO_30S, "Demo (10s)": TargetMode.DEMO_10S, "Simulation": TargetMode.SIMULATION}
 MODE_ENUM_TO_STR = {v: k for k, v in MODE_STR_TO_ENUM.items()}
-_BLOCKER_TITLES = {"process_tree_busy": "AI Process Tree Busy", "hardware_busy": "Hardware Activity Inhibitor", "cpu_busy": "CPU Threshold Inhibitor", "network_busy": "Network Threshold Inhibitor", "audio_active": "Audio Stream Inhibitor Active", "waiting_user_input": "Waiting for User Input"}
+_BLOCKER_TITLES = {"process_tree_busy": "AI Process Tree Busy", "ai_busy_transcript": "AI Transcript Busy", "hardware_busy": "Hardware Activity Inhibitor", "cpu_busy": "CPU Threshold Inhibitor", "network_busy": "Network Threshold Inhibitor", "audio_active": "Audio Stream Inhibitor Active", "waiting_user_input": "Waiting for User Input"}
 
 
 class GuiLogQueueHandler(logging.Handler):
@@ -229,6 +229,7 @@ def sync_monitoring_surfaces(app: Any, cfg_or_map: Any, only_if_changed: bool = 
 
 
 def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
+    old_dict = app.config.to_dict() if hasattr(app.config, "to_dict") else {}
     old_mode, old_start = getattr(app.config, "execution_mode", "Live"), bool(getattr(app.config, "start_with_windows", False))
     new_cfg.clamp(); app.config = new_cfg
     if not is_running_under_test(): save_settings_config(new_cfg)
@@ -251,11 +252,7 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
         st_name = "AI_EVALUATION" if (app._coord_state_name() == "WAITING_USER_PROMPT" and not is_monitor_enabled(new_cfg, "ai")) else app._coord_state_name()
         app._update_title_bar_ai(); app._update_state_display(st_name, context=merged)
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
-    store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
-    if store is not None and bool(getattr(new_cfg, "start_with_windows", False)) != old_start:
-        state_lbl = "Enabled" if new_cfg.start_with_windows else "Disabled"
-        rec = _safe_ignore(store.record_event, build_session_event("startup_toggled", f"Windows Startup {state_lbl}", reason="Settings saved", source="gui"))
-        if rec and hasattr(app, "history_view"): app.history_view.append_persisted_event(rec)
+    record_saved_settings_history(app, old_dict, new_cfg, old_start)
     app.terminal.append_log(f"Saved settings: Inact={new_cfg.user_inactivity_sec}s, Timer={new_cfg.master_shutdown_timer_min}m", "success")
 
 
@@ -277,9 +274,7 @@ def handle_pause_toggle_action(app: Any) -> None:
 
 def hydrate_history_view(app: Any) -> None:
     """Hydrate HistoryView from attached SQLite WAL store without blocking startup."""
-    store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
-    if store is not None and hasattr(app, "history_view"):
-        app.history_view.load_events(store.get_events())
+    hydrate_app_history_view(app)
 
 
 def handle_snooze_action(app: Any, seconds: int = 300) -> None:
@@ -296,13 +291,16 @@ def handle_snooze_action(app: Any, seconds: int = 300) -> None:
 
 def toggle_mini_hud_visibility(app: Any) -> None:
     """Show, restore, or hide the floating Mini HUD from tray menu without losing idle state."""
-    if not (app.mini_hud and app.mini_hud.winfo_exists()): app._toggle_mini_hud(); return
+    if not (app.mini_hud and app.mini_hud.winfo_exists()):
+        app._toggle_mini_hud(); record_mini_hud_history(app, True); return
     if app.mini_hud.wm_state() != "withdrawn":
-        app.mini_hud.withdraw(); app.terminal.append_log("Floating Mini-HUD hidden.", "info"); return
+        app.mini_hud.withdraw(); app.terminal.append_log("Floating Mini-HUD hidden.", "info")
+        record_mini_hud_history(app, False); return
     ctx = app._merged_context()
     app.mini_hud.restore_hud(idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold", ctx.get("inactivity_threshold_sec")))
     if hasattr(app.mini_hud, "set_ai_visible"):
         app.mini_hud.set_ai_visible(is_monitor_enabled(getattr(app, "config", None), "ai"))
+    record_mini_hud_history(app, True)
 
 
 def _safe_ignore(fn: Any, *args: Any) -> Any:
@@ -317,9 +315,10 @@ def dock_app_to_tray(app: Any) -> None:
         app.terminal.append_log("System tray unavailable; opening Mini HUD / taskbar minimize instead.", "warn")
         _safe_ignore(lambda: (app.withdraw(), None if (app.mini_hud and app.mini_hud.winfo_exists()) else app._toggle_mini_hud()))
         if not (app.mini_hud and app.mini_hud.winfo_exists()): app.deiconify(); app.iconify()
-        return
+        record_tray_dock_history(app, False); return
     if app.mini_hud and app.mini_hud.winfo_exists(): app.mini_hud.withdraw()
     app.withdraw(); app.terminal.append_log("Smart Shutdown docked in system tray.", "info")
+    record_tray_dock_history(app, True)
 
 
 def cleanup_app_runtime(app: Any) -> None:

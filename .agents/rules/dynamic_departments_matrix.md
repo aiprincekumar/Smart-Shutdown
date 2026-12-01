@@ -1,15 +1,14 @@
 ﻿# Dynamic Departmental Rules & Skill Routing Matrix
 
 > **Universal Dynamic Routing Matrix:**
-> - **Master Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
+> - **Rules Navigator:** [`rules_navigator.md`](rules_navigator.md)
 > - **Departmental Rules:** [`departmental_rules.md`](departmental_rules.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
-> - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
 > - **Slash Commander:** [`slash_commander.md`](slash_commander.md)
 > - **Skill Commander:** [`skill_commander.md`](skill_commander.md)
 > - **Prompt Commander:** [`prompt_commander.md`](prompt_commander.md)
 > - **Code Commander:** [`code_commander.md`](code_commander.md)
-> - **Git Commander:** [`git_commander.md`](git_commander.md)
+> - **Changes Commander:** [`changes_commander.md`](changes_commander.md)
 > - **MCP Commander:** [`mcp_commander.md`](mcp_commander.md)
 > - **QA Commander:** [`qa_commander.md`](qa_commander.md)
 > - **Agent Commander:** [`agent_commander.md`](agent_commander.md)
@@ -51,8 +50,8 @@ flowchart LR
 | **Dept 09: Performance & Web Vitals** | `pro` | `Web Vitals Engineer`, `Memory Leak Specialist`, `Bundle Optimization Engineer`, `Latency Optimization Engineer` | Core Web Vitals (LCP < 2.5s, INP < 200ms, CLS < 0.1), DevTools heap snapshots, bundle budgets. | `performance-optimization`, `memory-leak-debugging`, `debug-optimize-lcp`, `react-performance` | [`departmental_rules.md#dept-09-performance-web-vitals`](departmental_rules.md#dept-09-performance-web-vitals) |
 | **Dept 10: AppSec & InfoSec** | `pro` | `AppSec Engineer`, `Penetration Tester`, `Secrets Governance Officer`, `Cloud Security Auditor` | SAST scans, OWASP Top 10 mitigation, secret scanning (gitleaks), CSRF/SSRF prevention, token safety & read-only `mcp_config.json` ([`mcp_commander.md`](mcp_commander.md)). | `security-review`, `secret-scanning`, `dependency-scanning`, `django-security`, `springboot-security` | [`departmental_rules.md#dept-10-appsec-infosec`](departmental_rules.md#dept-10-appsec-infosec) |
 | **Dept 11: Legal & License Compliance** | `flash_lite` | `Open Source License Auditor`, `Data Privacy Officer`, `IP Compliance Specialist`, `Regulatory Compliance Specialist` | Dependency license audits (MIT vs GPL), SPDX manifests, THIRD_PARTY_LICENSES.md, GDPR/HIPAA privacy (discover license audit gaps via [`skill_commander.md`](skill_commander.md)). | `security-and-hardening`, `hipaa-compliance` | [`departmental_rules.md#dept-11-legal-license-compliance`](departmental_rules.md#dept-11-legal-license-compliance) |
-| **Dept 12: DevOps, Build & Release** | `flash_lite` | `CI/CD Pipeline Engineer`, `Build Systems Engineer`, `Release Manager`, `Containerization Specialist` | GitHub Actions CI/CD, build compiler verification, Rule 6 changes log, Rules 15 & 16 / `git-cliff` ([`git_commander.md`](git_commander.md)). | `ci-cd-and-automation`, `github-actions-efficiency`, `github-release`, `git-flow-branch-creator` | [`departmental_rules.md#dept-12-devops-build-release`](departmental_rules.md#dept-12-devops-build-release) |
-| **Dept 13: SRE & Backup Ops** | `flash_lite` | `Antigravity Backup Specialist`, `Site Reliability Engineer`, `Disaster Recovery Specialist`, `Memory Sentinel`, `FinOps Cost Specialist`, `Chaos Resilience Specialist`, `Rule In Hindi Specialist` | Rule 5 dual backup (Manual/Daily), 10-day FIFO rotation, 1-click Rule In Hindi engine, Rule 23 memory sync, Rule 26 SubMgr & restart recovery ([`agent_commander.md`](agent_commander.md)). | `memory-sync-sentinel`, `continuous-agent-loop`, `unified-notifications-ops` | [`departmental_rules.md#dept-13-sre-backup-ops`](departmental_rules.md#dept-13-sre-backup-ops) |
+| **Dept 12: DevOps, Build & Release** | `flash_lite` | `CI/CD Pipeline Engineer`, `Build Systems Engineer`, `Release Manager`, `Containerization Specialist` | GitHub Actions CI/CD, build compiler verification, Rule 6 changes log, Rules 15 & 16 / `git-cliff` ([`changes_commander.md`](changes_commander.md)). | `ci-cd-and-automation`, `github-actions-efficiency`, `github-release`, `git-flow-branch-creator` | [`departmental_rules.md#dept-12-devops-build-release`](departmental_rules.md#dept-12-devops-build-release) |
+| **Dept 13: SRE & Continuity Ops** | `flash_lite` | `Continuity & Failover Specialist`, `Site Reliability Engineer`, `Disaster Recovery Specialist`, `Memory Sentinel`, `FinOps Cost Specialist`, `Chaos Resilience Specialist`, `Rule In Hindi Specialist` | Rule 5 1-click Rule In Hindi engine, continuity/DR failover, Rule 23 memory sync, Rule 26 SubMgr, port/PID & restart recovery ([`agent_commander.md`](agent_commander.md)). | `memory-sync-sentinel`, `continuous-agent-loop`, `unified-notifications-ops` | [`departmental_rules.md#dept-13-sre-continuity-ops`](departmental_rules.md#dept-13-sre-continuity-ops) |
 | **Dept 14: Telemetry & Flags** | `flash` | `Telemetry Engineer`, `Feature Flag Manager`, `Metrics Dashboard Specialist`, `Incident Commander` | OpenTelemetry SDK instrumentation, structured logging, canary rollouts, kill switches, Grafana dashboards, subagent runtime telemetry ([`agent_commander.md`](agent_commander.md)). | `dashboard-builder`, `terminal-ops` | [`departmental_rules.md#dept-14-telemetry-flags`](departmental_rules.md#dept-14-telemetry-flags) |
 
 ---

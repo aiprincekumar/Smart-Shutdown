@@ -178,21 +178,25 @@ def _dispatch_wm_close(
     candidates: List[Dict[str, Any]],
     dry_run: bool,
     log: logging.Logger,
+    **kwargs: Any,
 ) -> List[Dict[str, Any]]:
     """Log dry-run candidates or dispatch polite WM_CLOSE messages in live mode."""
+    history_store = kwargs.get("history_store")
     if dry_run:
         log.warning(f"[APP_CLOSER_SIMULATION] Found {len(candidates)} visible window(s). Simulation mode active.")
         for item in candidates:
             log.info(f"  [SIMULATED WM_CLOSE] PID: {item['pid']} | App: {item.get('process_name')} | Title: {item['title']}")
-        return candidates
-
-    import ctypes
-    user32 = ctypes.windll.user32
-    log.info(f"[APP_CLOSER] Sending polite WM_CLOSE to {len(candidates)} visible application(s)...")
-    for item in candidates:
-        log.info(f"  [WM_CLOSE] Dispatching to PID {item['pid']} ({item.get('process_name', 'unknown')}): '{item['title']}'")
-        user32.PostMessageW(item["hwnd"], WM_CLOSE, 0, 0)
-    log_telemetry_event(log, "WM_CLOSE_DISPATCHED", {"count": len(candidates)})
+    else:
+        import ctypes
+        user32 = ctypes.windll.user32
+        log.info(f"[APP_CLOSER] Sending polite WM_CLOSE to {len(candidates)} visible application(s)...")
+        for item in candidates:
+            log.info(f"  [WM_CLOSE] Dispatching to PID {item['pid']} ({item.get('process_name', 'unknown')}): '{item['title']}'")
+            user32.PostMessageW(item["hwnd"], WM_CLOSE, 0, 0)
+        log_telemetry_event(log, "WM_CLOSE_DISPATCHED", {"count": len(candidates)})
+    if history_store is not None:
+        from core.history.dispatch import record_app_close_event
+        record_app_close_event(history_store, "wm_close_dispatched", candidates, dry_run=dry_run, mode=str(kwargs.get("mode") or ""), source=str(kwargs.get("source") or "app_closer"), emit_fn=kwargs.get("emit_fn"))
     return candidates
 
 
@@ -203,13 +207,14 @@ def close_user_applications(
     app_targets: Optional[Dict[str, bool]] = None,
     close_antigravity: bool = True,
     config: Optional[Any] = None,
+    **kwargs: Any,
 ) -> List[Dict[str, Any]]:
     """Posts polite WM_CLOSE messages to visible user applications honoring config and test guards."""
     log = logger or logger_instance
     candidates = enumerate_user_windows(protected_pids=protected_pids)
     targets, allow_ag = _resolve_target_filter(config, app_targets, close_antigravity)
     filtered = _filter_close_candidates(candidates, targets, allow_ag, log)
-    return _dispatch_wm_close(filtered, dry_run, log)
+    return _dispatch_wm_close(filtered, dry_run, log, **kwargs)
 
 
 def close_antigravity_cleanly(
@@ -218,6 +223,7 @@ def close_antigravity_cleanly(
     logger: Optional[logging.Logger] = None,
     enabled: bool = True,
     close_antigravity: Optional[bool] = None,
+    **kwargs: Any,
 ) -> bool:
     """Finds running Antigravity processes and requests graceful exit."""
     log = logger or logger_instance
@@ -230,7 +236,7 @@ def close_antigravity_cleanly(
         log.warning("[APP_CLOSER_TEST_GUARD] Automated test run detected. PERMANENTLY SKIPPING Antigravity termination.")
         return False
 
-    closed_any = False
+    terminated: List[Dict[str, Any]] = []
     protected = get_safeguarded_pids()
     for proc in psutil.process_iter(attrs=["pid", "name"]):
         try:
@@ -243,7 +249,11 @@ def close_antigravity_cleanly(
             else:
                 log.info(f"  [TERMINATE ANTIGRAVITY] PID {pid} ({proc.info['name']})")
                 proc.terminate()
-            closed_any = True
+            terminated.append({"pid": pid, "name": proc.info.get("name", "")})
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
-    return closed_any
+    history_store = kwargs.get("history_store")
+    if history_store is not None and terminated:
+        from core.history.dispatch import record_app_close_event
+        record_app_close_event(history_store, "antigravity_terminated", terminated, dry_run=dry_run, mode=str(kwargs.get("mode") or ""), source=str(kwargs.get("source") or "app_closer"), emit_fn=kwargs.get("emit_fn"))
+    return bool(terminated)

@@ -24,6 +24,7 @@ from core import (
     DEFAULT_IDLE_BUFFER_SECONDS,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_WINDOW_HOURS,
+    LOCK_FILE,
     setup_logger,
     acquire_single_instance_lock,
     migrate_legacy_root_data,
@@ -40,7 +41,8 @@ from core import (
     load_settings_config,
     get_runtime_history_store,
 )
-from core.history import build_session_event
+from core.history import build_session_event, record_lock_event, record_startup_event
+from core.instance_lock import get_last_terminated_pids
 from gui import launch_unified_gui
 
 _CONSOLE_CTRL_REFS: List[object] = []
@@ -102,17 +104,14 @@ def parse_arguments(argv: Optional[List[str]] = None):
     return _build_parser().parse_args(argv)
 
 
-def _record_startup_history(store, state_label: str, flag_name: str, ok: bool) -> None:
+def _record_startup_history(store, enabled: bool, flag_name: str, args) -> None:
     """Record startup shortcut mutation when an explicit CLI startup toggle runs."""
-    if store is None or not ok:
+    if store is None:
         return
-    try:
-        store.record_event(
-            build_session_event("startup_toggled", f"Windows Auto-Startup {state_label}", reason=flag_name, source="cli"),
-            checkpoint=True,
-        )
-    except Exception:
-        pass
+    record_startup_event(
+        store, enabled, bool(enabled), source="cli", reason=flag_name,
+        countdown=args.countdown, idle_buffer=args.idle_buffer, checkpoint=True,
+    )
 
 
 def handle_startup_commands(args, logger, history_store=None) -> Optional[int]:
@@ -120,21 +119,22 @@ def handle_startup_commands(args, logger, history_store=None) -> Optional[int]:
     if args.startup_status:
         show_startup_status(logger=logger)
         return 0
-    store = history_store if (args.enable_startup or args.disable_startup or args.toggle_startup) else None
-    if store is None and (args.enable_startup or args.disable_startup or args.toggle_startup):
+    has_mut = args.enable_startup or args.disable_startup or args.toggle_startup
+    store = history_store if has_mut else None
+    if store is None and has_mut:
         store = get_runtime_history_store(logger=logger)
     if args.enable_startup:
         ok = enable_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger)
-        _record_startup_history(store, "Enabled", "--enable-startup", ok)
+        if ok: _record_startup_history(store, True, "--enable-startup", args)
         return 0 if ok else 1
     if args.disable_startup:
         ok = disable_startup(logger=logger)
-        _record_startup_history(store, "Disabled", "--disable-startup", ok)
+        if ok: _record_startup_history(store, False, "--disable-startup", args)
         return 0 if ok else 1
     if args.toggle_startup:
         was_enabled = is_startup_enabled()
         ok = toggle_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger)
-        _record_startup_history(store, "Disabled" if was_enabled else "Enabled", "--toggle-startup", ok)
+        if ok: _record_startup_history(store, not was_enabled, "--toggle-startup", args)
         return 0 if ok else 1
     return None
 
@@ -323,7 +323,11 @@ def main() -> int:
         hide_console_window(logger=logger)
 
     ctrl_cb = _register_console_exit_handlers(history_store)
-    history_store.begin_session(mode=_resolve_session_mode(args))
+    session_mode = _resolve_session_mode(args)
+    history_store.begin_session(mode=session_mode)
+    killed_pids = get_last_terminated_pids()
+    if killed_pids:
+        record_lock_event(history_store, killed_pids, lock_file=str(LOCK_FILE), mode=session_mode, source="smart_shutdown", checkpoint=True)
     try:
         is_explicit_cli = args.headless or args.force_close or args.test_gui
         if args.gui or args.mini_hud or not is_explicit_cli:

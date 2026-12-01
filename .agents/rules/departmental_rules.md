@@ -1,11 +1,10 @@
 ﻿# Enterprise Departmental Engineering Rules (Dept 01–14)
 
 > **Universal Departmental Standards:**
-> - **Master Navigator:** [`master_rules_navigator.md`](master_rules_navigator.md)
+> - **Rules Navigator:** [`rules_navigator.md`](rules_navigator.md)
 > - **Dynamic Routing Matrix:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Foundation Core:** [`foundation_core.md`](foundation_core.md)
-> - **Special Operations Guide:** [`special_operations_guide.md`](special_operations_guide.md)
-> - **8-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
+> - **8-Commander Suite:** [`skill_commander.md`](skill_commander.md) | [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`changes_commander.md`](changes_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -13,7 +12,7 @@
 
 ## Execution & Role Binding
 
-All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), and JIT skill bindings live in [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) and [`master_rules_navigator.md`](master_rules_navigator.md). Subagent dispatch, Rules 2/17/25/26, workspace modes, and `sub_manager_monitor` lifecycle route through [`agent_commander.md`](agent_commander.md). Level 4 subagents consult `#dept-XX-...` below for rules, SLAs, gates, and handoffs.
+All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), and JIT skill bindings live in [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) and [`rules_navigator.md`](rules_navigator.md). Subagent dispatch, Rules 2/17/25/26, workspace modes, and `sub_manager_monitor` lifecycle route through [`agent_commander.md`](agent_commander.md). Level 4 subagents consult `#dept-XX-...` below for rules, SLAs, gates, and handoffs.
 
 ---
 
@@ -100,7 +99,7 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 
 ## Dept 10: AppSec & InfoSec
 
-- **Secrets & Scanners:** Ban hardcoded credentials/keys/URIs in code, comments, tests, or history; use gitignored `.env`, `.env.example`, and KMS/Vault rotation. Run `gitleaks detect --redact` (per [`git_commander.md`](git_commander.md)) + `scripts/security/secret_scanner.py` (`task audit`) pre-commit/pre-push (findings block `exit 1`).
+- **Secrets & Scanners:** Ban hardcoded credentials/keys/URIs in code, comments, tests, or history; use gitignored `.env`, `.env.example`, and KMS/Vault rotation. Run `gitleaks detect --redact` (per [`changes_commander.md`](changes_commander.md)) + `scripts/security/secret_scanner.py` (`task audit`) pre-commit/pre-push (findings block `exit 1`).
 - **OWASP Top 10 & Headers:** Enforce IDOR checks (A01), `Argon2id`/`bcrypt >= 12` & `AES-256-GCM` (A02), parameterized SQL (A03), threat models/rate limits/fail-closed (A04), `helmet`/no prod stack traces (A05), MFA/`HttpOnly`/lockouts (A07), lockfiles & `npm audit` (A08). Set CSP (`default-src 'self'`), HSTS (`31536000`, `includeSubDomains`, `preload`), `frameguard: deny`, `noSniff`.
 - **Gates & Handoff:** `Gate 10-A` (`npm audit` 0 High/Crit prod CVEs); `Gate 10-B` (`gitleaks` 0 leaks) -> **Dept 11** & **Dept 12**.
 
@@ -117,18 +116,18 @@ All 68 subagent roles, model tiers (`flash_lite`, `flash`, `pro`, `inherit`), an
 ## Dept 12: DevOps, Build & Release
 
 - **Local Gates & Automation:** Block release unless clean: `npm ci`, `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run build`, `npm test` (`task test`), `gitleaks detect --redact`, `npm run rules:check` (`task rules:check`). Standardize `Taskfile.yml` (`task test`/`sync`/`rules:check`/`audit`) and non-root multi-stage Dockerfiles.
-- **Rules 15 & 16 Git Engine (SSOT):** Follow [`git_commander.md`](git_commander.md) for author identity (`Atul Verma` / `aiprincekumar`), SemVer `2.0.0`, Conventional Commits, autonomous micro-commits/push engine, pre-push `gitleaks`, `git-cliff` changelogs, and `Gate 12-B` 3-point proof.
-- **Rule 6 Changes Log:** Atomic micro-entries via `scripts/audit/changes_log_engine.py` across `summary/`, `master/`, `daily/`, `entries/`, `recent_10/` (UTF-8 BOM), paired with `git-cliff` (`0.02s`, [`git_commander.md`](git_commander.md)).
+- **Rules 15 & 16 Git Engine (SSOT):** Follow [`changes_commander.md`](changes_commander.md) for author identity (`Atul Verma` / `aiprincekumar`), SemVer `2.0.0`, Conventional Commits, autonomous micro-commits/push engine, pre-push `gitleaks`, `git-cliff` changelogs, and `Gate 12-B` 3-point proof.
+- **Rule 6 Changes Log:** Atomic micro-entries via `scripts/audit/changes_log_engine.py` across `summary/`, `master/`, `daily/`, `entries/`, `recent_10/` (UTF-8 BOM), paired with `git-cliff` (`0.02s`, [`changes_commander.md`](changes_commander.md)).
 - **Gates & Handoff:** `Gate 12-A` (build/test); `Gate 12-B` (`gitleaks`); `Gate 12-C` (`changes_log/`/`git-cliff`); `Gate 12-D` (`npm run rules:check`) -> **Dept 13** & **Dept 14**.
 
 ---
 
-## Dept 13: SRE & Backup Ops
+## Dept 13: SRE & Continuity Ops
 
-- **Rule 5 Dual Backup & BOM:** Snapshot to `C:\Users\Atul Verma\Desktop\Antigravity Backup\` (`Manual_Backup/` permanent; `Daily_Backup/` 10-day FIFO via `scripts/backup/backup_manager.ps1`) with 11 items (`memory.md`, `rules/`, `config/`, `skills/`, `plugins/`, `mcp/`, `sidecars/`, SHA-256 `backup_manifest.json`, `PREREQUISITES_FRESH_OS.md`, `RESTORE_INSTRUCTIONS.md`, `restore.bat`/`.ps1`). Save rules/backups/scripts as UTF-8 BOM (`0xEF, 0xBB, 0xBF`).
-- **Rule In Hindi & Rule 23 Sync:** Route Hindi translation requests solely to `rule_in_hindi_specialist` (`run_rule_in_hindi.bat`/`Run_Rule_In_Hindi.bat`): 0 LLM tokens (GTX), MD5 `translation_cache.json`, 45+ glossary mask, UTF-8 BOM, 3-FIFO (`Snapshots/` + `Latest/`). Sync [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) in real time at phase/subagent boundaries via `memory_sync_sentinel`.
-- **SRE, DR, SubMgr & Chaos:** `99.99%` SLIs/SLOs & error budgets, DR `RTO < 15m` / `RPO < 1m` drills, FinOps LLM/cloud budgets, chaos fault injection, plus Rule 26 `sub_manager_monitor` & 5-Step Restart Recovery per [`agent_commander.md`](agent_commander.md) (w/ OS port/PID cleanup in [`special_operations_guide.md`](special_operations_guide.md)).
-- **Gates:** `Gate 13-A` (11 manifest items); `Gate 13-B` (`memory.md` parity); `Gate 13-C` (`Rule In Hindi\Latest\` & 3-FIFO).
+- **Continuity, Failover & BOM Hygiene:** Maintain fail-safe continuity snapshots, deterministic failover procedures, and single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`) + pure LF hygiene on all rule docs, audit logs, and Windows scripts per [`changes_commander.md`](changes_commander.md) (Rule 8).
+- **Rule 5 Rule In Hindi & Rule 23 Sync:** Route Hindi translation requests solely to `rule_in_hindi_specialist` (`run_rule_in_hindi.bat`/`Run_Rule_In_Hindi.bat`): 0 LLM tokens (GTX), MD5 `translation_cache.json`, 45+ glossary mask, UTF-8 BOM, 3-FIFO (`Snapshots/` + `Latest/`). Sync [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) in real time at phase/subagent boundaries via `memory_sync_sentinel`.
+- **SRE, DR, SubMgr & Chaos:** `99.99%` SLIs/SLOs & error budgets, DR `RTO < 15m` / `RPO < 1m` drills, FinOps LLM/cloud budgets, chaos fault injection, plus Rule 26 `sub_manager_monitor`, OS port/PID cleanup & 5-Step Restart Recovery per [`agent_commander.md`](agent_commander.md) (Sec 4).
+- **Gates:** `Gate 13-A` (continuity & DR failover check); `Gate 13-B` (`memory.md` parity); `Gate 13-C` (`Rule In Hindi\Latest\` & 3-FIFO).
 
 ---
 

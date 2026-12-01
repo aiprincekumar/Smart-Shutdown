@@ -11,6 +11,7 @@ from typing import Any, List
 
 from core.app_closer import is_running_under_test
 from core.config import DEFAULT_APP_CLOSING_TARGETS, save_settings_config
+from core.history import get_runtime_history_store, record_startup_event
 from core.startup import enable_startup, disable_startup
 from gui.components.app_catalog import APP_CATEGORIES, APP_DISPLAY_INFO
 from gui.components.modern_checkbox import TriStateCheckbox
@@ -234,11 +235,13 @@ def handle_startup_toggle(view: Any) -> None:
         view.config.start_with_windows = start_win
         view.config.mini_hud_on_startup = mini_hud
         save_settings_config(view.config)
-    if start_win:
-        enable_startup(
-            countdown=int(view.var_timer.get() * 60),
-            idle_buffer=int(view.var_inactivity.get() * 60),
-            mini_hud=mini_hud,
+    cd_sec = int(view.var_timer.get() * 60)
+    ib_sec = int(view.var_inactivity.get() * 60)
+    ok = enable_startup(countdown=cd_sec, idle_buffer=ib_sec, mini_hud=mini_hud) if start_win else disable_startup()
+    if ok:
+        store = getattr(view, "history_store", None) or (None if is_running_under_test() else get_runtime_history_store())
+        on_ev = getattr(view, "on_history_event", None)
+        emit = (lambda _t, r: on_ev(r)) if callable(on_ev) else None
+        record_startup_event(
+            store, start_win, mini_hud, source="gui", countdown=cd_sec, idle_buffer=ib_sec, emit_fn=emit, checkpoint=True
         )
-    else:
-        disable_startup()

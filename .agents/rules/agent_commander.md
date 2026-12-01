@@ -1,9 +1,9 @@
 ﻿# Agent Commander Architecture, Subagent Lifecycle & Runtime Recovery (Rules 2, 17, 25 & 26)
 
 > **Universal Agent Runtime, Model Routing & Recovery SSOT (8-Commander Tier-1 SSOT Suite):**
-> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Git** [`git_commander.md`](git_commander.md) (`VCS`) | **MCP** [`mcp_commander.md`](mcp_commander.md) (`MCP`) | **QA** [`qa_commander.md`](qa_commander.md) (`QA`)
-> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`special_operations_guide.md`](special_operations_guide.md)
-> - **Routing & Depts:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md) ([Dept 13](departmental_rules.md#dept-13-sre-backup-ops) | [Dept 14](departmental_rules.md#dept-14-telemetry-flags))
+> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Changes** [`changes_commander.md`](changes_commander.md) (`VCS/Audit`) | **MCP** [`mcp_commander.md`](mcp_commander.md) (`MCP`) | **QA** [`qa_commander.md`](qa_commander.md) (`QA`)
+> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
+> - **Routing & Depts:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md) ([Dept 13](departmental_rules.md#dept-13-sre-continuity-ops) | [Dept 14](departmental_rules.md#dept-14-telemetry-flags))
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -26,9 +26,9 @@ flowchart TD
 ```
 
 ### 1.1 Constitutional Separation Boundaries
-- **Hierarchy & Hard Locks:** [`foundation_core.md`](foundation_core.md) and [`architecture_recommendation.md`](architecture_recommendation.md) govern the 4-Level Command Hierarchy, L1/L2 Zero-Code Hard Locks, Zero-Skip Level 3 Gate, and `.agents/state/decision_gate_state.json`.
-- **Operational Runtime SSOT (This Document):** `agent_commander.md` owns subagent spawning (`invoke_subagent`, `define_subagent`), Rule 2 parallel lane slicing, Rule 17 language isolation, Rule 25 model routing & quota handling, Rule 26 `sub_manager_monitor` hygiene, the 5-Step Server Restart Recovery protocol, and `send_message` reactive baton-passing.
-- **Peer Boundaries:** Skill discovery belongs to [`skill_commander.md`](skill_commander.md), slash commands & explicit `/swarm` to [`slash_commander.md`](slash_commander.md), OS port/PID lockfile cleanup to [`special_operations_guide.md`](special_operations_guide.md), and QA certification to [`qa_commander.md`](qa_commander.md).
+- **Hierarchy & Hard Locks:** [`foundation_core.md`](foundation_core.md) governs the 4-Level Command Hierarchy, L1/L2 Zero-Code Hard Locks, Zero-Skip Level 3 Gate, and `.agents/state/decision_gate_state.json`.
+- **Operational Runtime SSOT (This Document):** `agent_commander.md` owns subagent spawning (`invoke_subagent`, `define_subagent`), Rule 2 parallel lane slicing, Rule 17 language isolation, Rule 25 model routing & quota handling, Rule 26 `sub_manager_monitor` hygiene, OS port/`EADDRINUSE` and `.pid`/`.lock` cleanup (Section 4), the 5-Step Server Restart Recovery protocol, and `send_message` reactive baton-passing.
+- **Peer Boundaries:** Skill discovery belongs to [`skill_commander.md`](skill_commander.md), slash commands & explicit `/swarm` to [`slash_commander.md`](slash_commander.md), Rule 6 changes log & Rules 15–16 VCS to [`changes_commander.md`](changes_commander.md), and QA certification to [`qa_commander.md`](qa_commander.md).
 
 ---
 
@@ -59,14 +59,19 @@ Every `invoke_subagent` invocation from Level 2 Manager MUST include:
 
 ## 🧠 3. Dynamic Model Routing, Thinking Budgets & Quota Failover (Rule 25)
 
-### 3.1 Rule 25 4-Tier Model & Thinking Matrix (`model_thinking_optimizer`)
+### 3.1 Rule 25 Dynamic Lowest-Tier Model & Thinking Selection (`model_thinking_optimizer`)
 
-| Tier (`Model`) | Thinking Budget | Target Workloads & Subagent Roles | Cost & Skill Routing Guidance |
+1. **Dynamic Runtime Selection:** Agents dynamically select the model and thinking level at runtime based on model availability and task requirements, with zero hardcoded department-to-model bindings.
+2. **Lowest-Tier Priority:** Prioritize the lowest-tier model (`flash_lite` -> `flash` -> `pro`, `inherit`, or **Gemini 4 Hydrogen**) and lowest thinking level (`Minimal`/`Low`; Hydrogen: `Low`->`Medium`->`High`->`Extra High`) that reliably completes the task, escalating only as needed.
+3. **Subagent Autonomy:** Every agent has the freedom and autonomy to dynamically select the appropriate model and thinking level for its own subagents based on task requirements and runtime availability.
+
+| Tier (`Model`) | Thinking Budget | General Task Complexity & Workload Profile | Cost & Reliability Guidance |
 | :--- | :--- | :--- | :--- |
-| **`flash_lite`** | Minimal | Trivial/high-volume transforms, changelogs, formatting, status lookups, docs/SPDX (`Dept 07`, `11`, `12`, `13`). | Fast deterministic runs; low token overhead. |
-| **`flash`** | Balanced | Medium features, UI tokens/components, standard unit/E2E suites, and mandatory `/browser` default (`TypeName="browser", Model="flash"`). | High throughput with clean spec adherence. |
-| **`inherit`** | Caller-Matched | Standard multi-file feature coding, refactoring, and polyglot TDD inheriting parent tier (`Dept 05`, `06`). | Prevents unintentional tier drift mid-task. |
-| **`pro`** | Deep | Level 2 Tactical Manager, HLD/LLD & DBA architecture (`Dept 02`, `03`), AppSec/perf/leak audits (`Dept 09`, `10`), root-cause diagnostics, complex Independent Level 4 QA ([`qa_commander.md`](qa_commander.md)). | Reserved for high-risk reasoning & verification. |
+| **`flash_lite`** | Minimal / Low | Trivial/high-volume transforms, formatting, lookups, boilerplate, concise summaries, and routine checks. | Default starting tier; fastest execution and lowest token overhead when reliable. |
+| **`flash`** | Balanced / Medium | Standard feature slices, UI components, typical API/script tasks, and routine multi-step tool or test workflows. | Balanced cost and throughput when `flash_lite` lacks sufficient reasoning reliability. |
+| **`inherit`** | Caller-Matched | Delegated sub-tasks that best match the caller's active capability and context tier without forced escalation or downgrade. | Maintains caller-level consistency when runtime continuity is preferred. |
+| **`pro`** | Deep / High | High-risk architectural trade-offs, deep root-cause diagnostics, intricate multi-file reasoning, and complex audits or verification. | Escalate only when lower tiers cannot reliably satisfy task complexity. |
+| **`Gemini 4 Hydrogen`** | `Low` -> `Medium` -> `High` -> `Extra High` | Dynamic-thinking tiers; start at `Low` and escalate only as task complexity demands. | Lowest-Tier Priority (`Low` first) alongside `flash_lite`/`flash`/`pro`/`inherit`. |
 
 - **LLM Cost Optimization Skills:** Bind `cost-aware-llm-pipeline` (complexity routing, caching, retries) and `cost-tracking` (token spend telemetry) when governing multi-model pipelines; note that `token-budget-advisor` governs user-facing reply depth only and does NOT replace Rule 25 subagent model selection.
 
@@ -86,7 +91,7 @@ Every `invoke_subagent` invocation from Level 2 Manager MUST include:
 - **Subagent / Background States:** `waiting` (idle on board; healthy), `working` (active turn; healthy), `stopped` (unloaded after restart; requires deterministic recovery), `killed` (permanently terminated; cannot revive).
 - **Pre-Handoff Zero-Task Standard (Rule 26):** Before Level 2 Manager reports completion to CEO:
   1. Run `manage_task` (`list`) and `manage_subagents` (`list`); kill hung or finished background tasks via `manage_task` (`kill`) / `manage_subagents` (`kill`).
-  2. Coordinate host OS port checks (`EADDRINUSE`) and orphaned `.pid` / `.lock` removal with [`special_operations_guide.md`](special_operations_guide.md) (Section 8) before re-binding dev servers.
+  2. **OS Port (`EADDRINUSE`) & Lockfile Cleanup:** Detect and terminate orphaned/stale PID listeners holding target ports (e.g., Vite `5173`) before re-binding dev servers, and remove dead `.pid` or `.lock` files in `.agents/state/` or runtime dirs only after verifying the recorded PID is inactive.
   3. Leave idle `browser` subagents alive only when preserving an ongoing user browser flow; never leave orphaned servers or background tasks running so the chat UI settles cleanly to `Complete / Idle` (`0` active background tasks).
 
 ### 4.3 Formal 5-Step Server Restart Resumption & Session Recovery Protocol
@@ -95,7 +100,7 @@ Whenever a server restart, session reload, or connection interruption occurs, ex
 1. **Step 1 — Restart Event Detection:** Catch system `[Notice]` disconnection messages or inspect `manage_task` (`list`) / `manage_subagents` (`list`) for `stopped` workers.
 2. **Step 2 — Zero-Scan State Reconstruction:** Immediately read Section `0` (`Live Agent State & Stateful Handoff Ledger`) of [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) and `.agents/state/decision_gate_state.json`. Strictly prohibit blind recursive disk scans (`dir /s`, `Get-ChildItem -Recurse`, `find`, `grep -r`).
 3. **Step 3 — State & Token Reconciliation:** Match active `taskId`, `currentState`, completed Level 3 specialist reports, and active `AUTH-MGR-*` token.
-4. **Step 4 — Zombie / PID & Port Conflict Defense:** Audit `manage_task` (`list`), terminate stale listeners, clear dead `.pid` / `.lock` artifacts, and verify port readiness ([`special_operations_guide.md`](special_operations_guide.md)).
+4. **Step 4 — Zombie / PID & Port Conflict Defense:** Audit `manage_task` (`list`), terminate orphaned PID listeners holding target ports (`EADDRINUSE`), remove stale `.pid` / `.lock` artifacts only after verifying the recorded PID is inactive, and verify port readiness.
 5. **Step 5 — Deterministic Resumption:** Re-dispatch only the exact interrupted phase or subagent from its last uncompleted checkpoint — zero duplicated specialist gates, zero duplicate `AUTH-MGR-*` tokens, and zero repeated work.
 
 ---
@@ -112,7 +117,7 @@ Whenever a server restart, session reload, or connection interruption occurs, ex
 - **Ban Polling Loops & Shell `sleep`:** Never poll `manage_task` in a tight loop and never invoke shell `sleep` as a wait mechanism. For genuine delayed timers or recurring jobs (`/schedule` in [`slash_commander.md`](slash_commander.md)), use `schedule` (`DurationSeconds` with `TimerCondition: "any" | "<senderId>" | "never"`, or `CronExpression` with `ExactTiming: false` default) and cancel finished timers via `manage_task` (`kill`).
 
 ### 5.3 Canonical Baton-Passing Chain & Runtime Diagnostics
-- **Baton-Passing Pipeline:** `L1 CEO -> L2 Manager -> Parallel L3 Gate (3A Skill / 3B Slash / 3C Prompt / 3D Code) -> State 07 AUTH-MGR-* -> L4 Execution (Rules 2 & 17, inherit/share/branch) -> Independent L4 QA (qa_commander.md) -> Rule 6 & Rule 23 Sync -> L2 Manager -> L1 CEO`.
+- **Baton-Passing Pipeline:** `L1 CEO -> L2 Manager -> Parallel L3 Gate (3A Skill / 3B Slash / 3C Prompt / 3D Code) -> State 07 AUTH-MGR-* -> L4 Execution (Rules 2 & 17, inherit/share/branch) -> Independent L4 QA (qa_commander.md) -> Rule 6/15 (changes_commander.md) & Rule 23 Sync -> L2 Manager -> L1 CEO`.
 - **Agent Stack Diagnostics:** When multi-layer agent wrappers, tool routing, hidden retry loops, or memory hydration misbehave, pair `agent-architecture-audit` (12-layer diagnostic) with `agent-introspection-debugging` and `eval-harness` before patching prompts.
 
 ---
@@ -121,5 +126,5 @@ Whenever a server restart, session reload, or connection interruption occurs, ex
 
 - [ ] **Encoding & Size Ceiling:** `<= 16,384 B` optimal (`< 20,480 B` Rule 27 limit), `< 500` lines, single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), pure LF (`CRLF=0`), pure English (`0` Devanagari `[\u0900-\u097F]`).
 - [ ] **Structure & Link Integrity:** Balanced triple-backtick fences, quoted Mermaid nodes `id["..."]` (`0` HTML tags), non-empty headings, and `100%` resolving relative / `file:///` links + `#heading` anchors.
-- [ ] **Rules 2, 17, 25 & 26 Parity:** Parallel DAG & workspace rules (`inherit`/`share`/`branch`) enforced; language isolation preserved; Rule 25 4-tier routing + fail-closed quota handling respected; `sub_manager_monitor` (`manage_task: list` = `0`) and 5-Step Restart Recovery intact.
+- [ ] **Rules 2, 17, 25 & 26 Parity:** Parallel DAG & workspace rules (`inherit`/`share`/`branch`) enforced; language isolation preserved; Rule 25 dynamic lowest-tier routing (incl. `Gemini 4 Hydrogen` `Low`->`Extra High`) + fail-closed quota handling respected; `sub_manager_monitor` (`manage_task: list` = `0`) and 5-Step Restart Recovery intact.
 - [ ] **Communication & `/swarm` Boundary:** Exact underscored tool names used; `send_message` parent-reporting and zero-polling reactive wakeup enforced; `/swarm` skills excluded outside explicit user `/swarm`.

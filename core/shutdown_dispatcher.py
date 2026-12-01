@@ -78,19 +78,21 @@ def _prepare_history_and_logs(
     action: str,
     dry_run: bool,
     history_ctx: Tuple[Optional[Any], bool],
-) -> None:
+) -> Optional[dict]:
     """Persist unlogged power dispatch, checkpoint SQLite WAL, and flush logs."""
     history_store, recorded_by_caller = history_ctx
+    pre_rec: Optional[dict] = None
     if history_store is not None:
         try:
             if not recorded_by_caller:
-                history_store.record_power_dispatch(
+                pre_rec = history_store.record_power_dispatch(
                     action, dry_run=dry_run, reason="Direct shutdown_dispatcher call", source="shutdown_dispatcher",
                 )
             history_store.checkpoint_wal()
         except Exception as exc:
             log.debug(f"[SHUTDOWN_DISPATCH] History pre-power checkpoint skipped: {exc}")
     _flush_log_handlers(log)
+    return pre_rec
 
 
 def _dispatch_power_action(action: str, delay: int, log: logging.Logger) -> bool:
@@ -135,7 +137,7 @@ def execute_shutdown(
     raw_action = (target_action or "Shutdown").strip()
     action = _POWER_ACTION_MAP.get(raw_action.lower(), "Shutdown")
 
-    _prepare_history_and_logs(log, action, dry_run, (history_store, recorded_by_caller))
+    pre_rec = _prepare_history_and_logs(log, action, dry_run, (history_store, recorded_by_caller))
     if dry_run:
         log.warning(f"[SAFE DRY RUN] Windows {action} simulated (delay={delay}s)")
         log_telemetry_event(log, "SHUTDOWN_DISPATCH_SIMULATED", {"action": action, "delay": delay})
@@ -144,13 +146,8 @@ def execute_shutdown(
 
     ok = _dispatch_power_action(action, delay, log)
     if not ok and history_store is not None and not recorded_by_caller:
-        try:
-            history_store.record_power_dispatch(
-                action, dry_run=False, reason="OS power command failed", status="failed",
-                trigger_code="power_action_failed", source="shutdown_dispatcher",
-            )
-        except Exception as exc:
-            log.debug(f"[SHUTDOWN_DISPATCH] History failure write skipped: {exc}")
+        from core.history.dispatch import finalize_power_dispatch
+        finalize_power_dispatch(history_store, pre_rec, False, reason="OS power command failed", action=action, source="shutdown_dispatcher")
     return ok
 
 

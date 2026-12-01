@@ -21,7 +21,7 @@ from core.audio import play_sound_alert, play_tick_sound
 from core.killer import force_close_all_apps
 from core.shutdown import execute_system_shutdown
 from core.analyzer import AntigravitySessionAnalyzer
-from core.history import build_pause_event, build_session_event, get_runtime_history_store
+from core.history import build_pause_event, build_session_event, finalize_power_dispatch, get_runtime_history_store
 from core.gui_widgets import (
     PALETTE,
     apply_pause_button_style,
@@ -195,6 +195,7 @@ class CountdownWindow(tk.Tk):
             self.auto_pause_reason = ""
             log_telemetry_event(self.logger, "AUTO_RESUMED_TASKS_COMPLETE", {"remaining_seconds": self.remaining_seconds})
             self.logger.info("[AUTO_RESUME] ▶️ Auto-resumed countdown: All Antigravity tasks completed.")
+            self._record_history(build_pause_event("auto_resume", "AI Auto-Resume (Tasks Complete)", reason=f"All Antigravity tasks completed ({self.remaining_seconds}s remaining)", mode="LEGACY_GUI", source="countdown_window", metadata={"remaining_seconds": self.remaining_seconds, "summary": eval_res.get("summary", "")}))
 
             set_banner_text(self, active_task=False)
             badge_text, badge_color = resolve_mode_badge(self.dry_run, self.skip_shutdown)
@@ -247,7 +248,7 @@ class CountdownWindow(tk.Tk):
             if self.remaining_seconds <= 10 and not self.force_close_triggered:
                 self.force_close_triggered = True
                 self.lbl_timer_sub.configure(text="⚠️ T-10s: Force closing all open apps & windows...", fg=PALETTE["accent_red"])
-                threading.Thread(target=force_close_all_apps, kwargs={"dry_run": self.dry_run, "logger": self.logger}, daemon=True).start()
+                threading.Thread(target=force_close_all_apps, kwargs={"dry_run": self.dry_run, "logger": self.logger, "history_store": self.history_store, "mode": "LEGACY_GUI", "source": "countdown_window"}, daemon=True).start()
 
             if 0 < self.remaining_seconds <= 10:
                 play_tick_sound()
@@ -332,19 +333,20 @@ class CountdownWindow(tk.Tk):
         play_sound_alert(repeats=1, delay=0.1)
         self.destroy()
 
-    def _record_pre_power_dispatch(self, log_msg: str) -> None:
+    def _record_pre_power_dispatch(self, log_msg: str):
         """Persist synchronous pre-shutdown history and WAL checkpoint."""
         if self.history_store is None:
-            return
+            return None
         is_dry = bool(self.dry_run or self.skip_shutdown)
         force = "Shutdown Now" in log_msg or "Force" in log_msg
         try:
-            self.history_store.record_power_dispatch(
+            return self.history_store.record_power_dispatch(
                 "Shutdown", dry_run=is_dry, mode="LEGACY_GUI", reason=log_msg,
                 force=force, source="countdown_window", checkpoint=True,
             )
         except Exception as exc:
             self.logger.debug(f"[HISTORY] Pre-power record skipped: {exc}")
+            return None
 
     def _execute_shutdown_sequence(self, log_msg: str) -> None:
         self._monitor_active = False
@@ -352,18 +354,12 @@ class CountdownWindow(tk.Tk):
         self.logger.info(log_msg)
         if not self.force_close_triggered:
             self.force_close_triggered = True
-            force_close_all_apps(dry_run=self.dry_run, logger=self.logger)
-        self._record_pre_power_dispatch(log_msg)
+            force_close_all_apps(dry_run=self.dry_run, logger=self.logger, history_store=self.history_store, mode="LEGACY_GUI", source="countdown_window")
+        pre_rec = self._record_pre_power_dispatch(log_msg)
         self.destroy()
-        ok = execute_system_shutdown(
-            dry_run=self.dry_run, skip_shutdown=self.skip_shutdown, logger=self.logger,
-            history_store=self.history_store, recorded_by_caller=True,
-        )
-        if not ok and not (self.dry_run or self.skip_shutdown) and self.history_store is not None:
-            self.history_store.record_power_dispatch(
-                "Shutdown", dry_run=False, mode="LEGACY_GUI", reason="System shutdown failed",
-                status="failed", trigger_code="power_action_failed", source="countdown_window", checkpoint=True,
-            )
+        ok = execute_system_shutdown(dry_run=self.dry_run, skip_shutdown=self.skip_shutdown, logger=self.logger, history_store=self.history_store, recorded_by_caller=True)
+        if not ok and not (self.dry_run or self.skip_shutdown):
+            finalize_power_dispatch(self.history_store, pre_rec, False, reason="System shutdown failed", mode="LEGACY_GUI", source="countdown_window", action="Shutdown")
 
     def on_shutdown_now(self) -> None:
         """Trigger immediate application closure and system shutdown."""

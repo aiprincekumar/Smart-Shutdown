@@ -12,11 +12,11 @@ import core.waiting_gate as waiting_gate, core.app_closer as app_closer, core.sh
 from core.coordinator_helpers import (
     resolve_target_mode as _resolve_target_mode, read_idle_seconds, build_state_payload,
     build_telemetry_payload, evaluate_waiting_gates, evaluate_system_blockers,
-    clear_coord_blocker_latch, record_coord_lifecycle, prepare_power_action_history,
-    flush_before_power_action,
+    clear_coord_blocker_latch, record_coord_lifecycle, close_apps_with_history,
+    apply_update_config_cmd, prepare_power_action_history, flush_before_power_action,
 )
 from core.coordinator_monitoring import clear_disabled_hw_telemetry, evaluate_ai_if_enabled
-from core.history import HistoryStore, get_runtime_history_store
+from core.history import HistoryStore, finalize_power_dispatch, get_runtime_history_store, record_grace_event
 from core.monitoring_registry import resolve_enabled_monitors
 from core.telemetry_collector import TelemetryCollector, evaluate_hardware_block
 from core.transcript_sentinel import TranscriptSentinel
@@ -66,6 +66,7 @@ class SentinelCoordinator:
 
     def set_target_mode(self, mode: Union[TargetMode, str]) -> TargetMode:
         """Switch between LIVE, DEMO_30S, DEMO_10S, and SIMULATION modes."""
+        prev_mode = self.target_mode.value
         self.target_mode = _resolve_target_mode(mode)
         if self._demo_timer and self._demo_timer.is_alive():
             self._demo_timer.cancel(); self._demo_timer = None
@@ -80,12 +81,14 @@ class SentinelCoordinator:
         payload = self._state_payload(remaining=self.remaining_countdown_seconds, is_paused=self.is_paused, mode=self.target_mode.value)
         for ev in ("STATE_CHANGE", "TELEMETRY", "MODE_CHANGE"): self.emit_event(ev, payload)
         self.logger.info(f"[COORDINATOR] Mode -> {self.target_mode.value} (dry_run={self.dry_run})")
+        if prev_mode != self.target_mode.value:
+            record_coord_lifecycle(self, "mode_changed", "Execution Mode Changed", f"{prev_mode} -> {self.target_mode.value}", metadata={"prev_mode": prev_mode, "new_mode": self.target_mode.value, "dry_run": self.dry_run, "countdown_sec": self.remaining_countdown_seconds})
         return self.target_mode
 
     def toggle_bypass_inhibitors(self) -> bool:
         self.bypass_inhibitors = not self.bypass_inhibitors
         self.emit_event("TELEMETRY", self._state_payload(bypass_inhibitors=self.bypass_inhibitors))
-        record_coord_lifecycle(self, "bypass_toggled", "Blocker Bypass Toggled", "ACTIVE (Blockers Bypassed)" if self.bypass_inhibitors else "OFF (Normal Thresholds)")
+        record_coord_lifecycle(self, "bypass_toggled", "Blocker Bypass Toggled", "ACTIVE (Blockers Bypassed)" if self.bypass_inhibitors else "OFF (Normal Thresholds)", metadata={"bypass_active": self.bypass_inhibitors})
         return self.bypass_inhibitors
 
     def attach_event_queue(self, event_q: queue.Queue) -> None: self.event_queue = event_q
@@ -151,6 +154,7 @@ class SentinelCoordinator:
         self.logger.info(f"[COORDINATOR] Armed countdown: {self.remaining_countdown_seconds}s.")
         self._emit_ai(reason="all_tasks_complete", active_count=0, subagent_count=0)
         self._emit_state(remaining=self.remaining_countdown_seconds)
+        record_coord_lifecycle(self, "countdown_armed", "Countdown Armed", f"{self.remaining_countdown_seconds}s remaining", metadata={"trigger_kind": "countdown_armed", "remaining_sec": self.remaining_countdown_seconds})
         return {"status": "READY_COUNTDOWN", "eval_res": eval_res}
 
     def check_physical_interrupt(self, current_tick: Optional[int] = None) -> bool:
@@ -168,9 +172,7 @@ class SentinelCoordinator:
         return False
 
     def _close_apps_for_shutdown(self) -> None:
-        app_targets, close_ag = getattr(self.config, "app_closing_targets", None), getattr(self.config, "close_antigravity", True)
-        self.closed_apps_list = app_closer.close_user_applications(dry_run=self.dry_run, logger=self.logger, app_targets=app_targets, close_antigravity=close_ag, config=self.config)
-        app_closer.close_antigravity_cleanly(dry_run=self.dry_run, logger=self.logger, enabled=close_ag)
+        self.closed_apps_list = close_apps_with_history(self, app_closer)
         self.apps_closed = True
 
     def _dispatch_power_action(self) -> bool:
@@ -182,17 +184,18 @@ class SentinelCoordinator:
         self.state = LifecycleState.PRE_SHUTDOWN_GRACE
         self.logger.warning(f"[COORDINATOR] Grace window ({self.remaining_countdown_seconds}s <= {grace_window}s). Broadcasting WM_CLOSE.")
         self._close_apps_for_shutdown(); self._emit_state(apps_closed=True)
+        record_grace_event(self.history_store, self.emit_event, {"mode": self.target_mode.value, "dry_run": self.dry_run, "grace_sec": grace_window, "remaining_sec": self.remaining_countdown_seconds, "target_action": getattr(self.config, "target_action", "Shutdown"), "apps_closed_count": len(self.closed_apps_list)})
 
     def _flush_before_power_action(self) -> None:
         """Flush log handlers, checkpoint history WAL, and release single-instance lock prior to OS power action."""
         flush_before_power_action(self, release_single_instance_lock)
 
     def _execute_power_sequence(self, trigger_label: str, force: bool = False) -> None:
-        prepare_power_action_history(self, trigger_label, force=force)
+        pre_rec = prepare_power_action_history(self, trigger_label, force=force)
         self._flush_before_power_action()
         self.shutdown_dispatched = self._dispatch_power_action()
         if not self.shutdown_dispatched and not self.dry_run:
-            prepare_power_action_history(self, f"{trigger_label} failed", force=force, failed=True)
+            finalize_power_dispatch(self.history_store, pre_rec, False, emit_fn=self.emit_event, reason=f"{trigger_label} failed", force=force, mode=self.target_mode.value, action=getattr(self.config, "target_action", "Shutdown"))
         self._emit_state(shutdown_dispatched=self.shutdown_dispatched)
         if self.target_mode in (TargetMode.SIMULATION, TargetMode.DEMO_30S, TargetMode.DEMO_10S) or self.dry_run:
             self._schedule_demo_reset()
@@ -218,13 +221,14 @@ class SentinelCoordinator:
         self.state, self.is_paused, self.baseline_input_tick = LifecycleState.COUNTDOWN_ACTIVE, False, input_hook.get_last_input_tick()
         self.logger.info(f"[COORDINATOR] Countdown started: {self.remaining_countdown_seconds}s.")
         self._emit_state(remaining=self.remaining_countdown_seconds, is_paused=False)
+        record_coord_lifecycle(self, "countdown_armed", "Countdown Armed", f"{self.remaining_countdown_seconds}s remaining", metadata={"trigger_kind": "countdown_armed", "remaining_sec": self.remaining_countdown_seconds})
 
     def pause_countdown(self) -> None:
         with self._state_lock:
             was_paused = self.is_paused; self.is_paused = True
             self.baseline_input_tick = input_hook.get_last_input_tick()
             self._emit_state(remaining=self.remaining_countdown_seconds, is_paused=True)
-            if not was_paused: record_coord_lifecycle(self, "countdown_paused", "Countdown Paused", f"Remaining: {self.remaining_countdown_seconds}s")
+            if not was_paused: record_coord_lifecycle(self, "countdown_paused", "Countdown Paused", f"Remaining: {self.remaining_countdown_seconds}s", metadata={"remaining_sec": self.remaining_countdown_seconds})
 
     def resume_countdown(self) -> None:
         with self._state_lock:
@@ -232,7 +236,7 @@ class SentinelCoordinator:
             self.baseline_input_tick = input_hook.get_last_input_tick()
             if self.state == LifecycleState.IDLE_MONITORING: self.state = LifecycleState.COUNTDOWN_ACTIVE
             self._emit_state(remaining=self.remaining_countdown_seconds, is_paused=False)
-            if was_paused: record_coord_lifecycle(self, "countdown_resumed", "Countdown Resumed", f"Remaining: {self.remaining_countdown_seconds}s")
+            if was_paused: record_coord_lifecycle(self, "countdown_resumed", "Countdown Resumed", f"Remaining: {self.remaining_countdown_seconds}s", metadata={"remaining_sec": self.remaining_countdown_seconds})
 
     def snooze_countdown(self, seconds: int = 300) -> int:
         with self._state_lock:
@@ -244,7 +248,7 @@ class SentinelCoordinator:
                 self.state = LifecycleState.COUNTDOWN_ACTIVE
                 self._emit_state(reason="snoozed", remaining=self.remaining_countdown_seconds, is_paused=self.is_paused)
             self.emit_event("TICK", self._state_payload(remaining=self.remaining_countdown_seconds, is_paused=self.is_paused))
-            record_coord_lifecycle(self, "user_snooze", "User Snooze Activated", f"+{int(seconds) // 60}m ({int(seconds)}s)")
+            record_coord_lifecycle(self, "user_snooze", "User Snooze Activated", f"+{int(seconds) // 60}m ({int(seconds)}s)", metadata={"snooze_delta_sec": int(seconds), "remaining_sec": self.remaining_countdown_seconds})
             return self.remaining_countdown_seconds
 
     def _schedule_demo_reset(self, delay_sec: float = 5.0) -> None:
@@ -294,7 +298,7 @@ class SentinelCoordinator:
         dispatch = {"PAUSE": self.pause_countdown, "RESUME": self.resume_countdown, "CANCEL": self.cancel_and_reset, "FORCE_SHUTDOWN": self.force_shutdown_now}
         if t in dispatch: dispatch[t](); return
         if t == "SNOOZE": self.snooze_countdown(payload.get("seconds", 300))
-        elif t == "UPDATE_CONFIG" and cmd.payload: self.update_config(SettingsConfig.from_dict(payload))
+        elif t == "UPDATE_CONFIG" and cmd.payload: apply_update_config_cmd(self, payload, SettingsConfig)
         elif t == "SET_MODE" and cmd.payload: self.set_target_mode(payload.get("mode", "LIVE"))
 
     def _process_pending_commands(self) -> None:

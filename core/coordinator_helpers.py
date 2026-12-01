@@ -5,9 +5,11 @@ Extracted from core.coordinator per Universal Rule 28 (< 140 lines, < 8 KB).
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
+from contextlib import suppress
 from typing import Any, Dict, Optional, Union
 
 from core.coordinator_monitoring import evaluate_system_blockers_gated
+from core.history.dispatch import record_settings_change, record_store_event
 from core.history.events import build_pause_event, build_session_event
 from core.models import AntiGravityAIState, LifecycleState, TargetMode
 from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
@@ -116,19 +118,15 @@ def _hist_ctx(coord: Any) -> tuple:
 
 def record_coord_history(coord: Any, ev_input: Any) -> Optional[Dict[str, Any]]:
     """Persist a coordinator history event and emit HISTORY_EVENT onto event_queue."""
-    store, _ = _hist_ctx(coord)
-    if store is None: return None
-    try: rec = store.record_event(ev_input)
-    except Exception as exc: return _hist_err(coord, exc)
-    coord.emit_event("HISTORY_EVENT", rec)
-    return rec
+    return record_store_event(_hist_ctx(coord)[0], ev_input, emit_fn=coord.emit_event)
 
 
-def record_coord_blocker(coord: Any, reason_key: str, details: str = "") -> Optional[Dict[str, Any]]:
+def record_coord_blocker(coord: Any, reason_key: str, details: str = "", **extra: Any) -> Optional[Dict[str, Any]]:
     """Persist 300s-deduped blocker onset and emit HISTORY_EVENT only when recorded."""
     store, mode = _hist_ctx(coord)
     if store is None: return None
-    try: rec = store.record_blocker_onset(reason_key, details=details, mode=mode)
+    kw = {"details": details, "mode": mode, **({"metadata": extra["metadata"]} if extra.get("metadata") else {})}
+    try: rec = store.record_blocker_onset(reason_key, **kw)
     except Exception as exc: return _hist_err(coord, exc)
     if rec is not None: coord.emit_event("HISTORY_EVENT", rec)
     return rec
@@ -136,27 +134,44 @@ def record_coord_blocker(coord: Any, reason_key: str, details: str = "") -> Opti
 
 def clear_coord_blocker_latch(coord: Any) -> None:
     """Clear blocker cooldown latch on disarm, countdown arm, or cancel."""
-    store, _ = _hist_ctx(coord)
+    store = _hist_ctx(coord)[0]
     if store is not None:
-        try: store.clear_blocker_latch()
-        except Exception: pass
+        with suppress(Exception): store.clear_blocker_latch()
 
 
-def record_coord_lifecycle(coord: Any, event_code: str, title: str, reason: str = "") -> Optional[Dict[str, Any]]:
+def record_coord_lifecycle(coord: Any, event_code: str, title: str, reason: str = "", **extra: Any) -> Optional[Dict[str, Any]]:
     """Build and persist a pause/snooze or session/blocker coordinator history event."""
     _, mode = _hist_ctx(coord)
-    is_pause = event_code in ("countdown_paused", "countdown_resumed", "user_snooze", "timer_reset", "auto_pause")
+    meta = dict(extra.get("metadata") or {})
+    is_pause = event_code in ("countdown_paused", "countdown_resumed", "user_snooze", "timer_reset", "auto_pause", "countdown_armed")
     cat = "blockers" if event_code == "bypass_toggled" else "sessions"
-    ev = build_pause_event(event_code, title, reason=reason, mode=mode) if is_pause else build_session_event(event_code, title, reason=reason, mode=mode, category=cat, source="coordinator")
+    ev = build_pause_event(event_code, title, reason=reason, mode=mode, metadata=meta) if is_pause else build_session_event(event_code, title, reason=reason, mode=mode, category=cat, source="coordinator", metadata=meta)
     return record_coord_history(coord, ev)
+
+
+def close_apps_with_history(coord: Any, app_closer_mod: Any) -> list:
+    """Run graceful app & Antigravity closure passing history_store safely across test stubs."""
+    targets, close_ag = getattr(coord.config, "app_closing_targets", None), getattr(coord.config, "close_antigravity", True)
+    mode_val = _hist_ctx(coord)[1]
+    try: closed = app_closer_mod.close_user_applications(dry_run=coord.dry_run, logger=coord.logger, app_targets=targets, close_antigravity=close_ag, config=coord.config, history_store=coord.history_store, mode=mode_val)
+    except TypeError: closed = app_closer_mod.close_user_applications(dry_run=coord.dry_run, logger=coord.logger, app_targets=targets, close_antigravity=close_ag, config=coord.config)
+    try: app_closer_mod.close_antigravity_cleanly(dry_run=coord.dry_run, logger=coord.logger, enabled=close_ag, history_store=coord.history_store, mode=mode_val)
+    except TypeError: app_closer_mod.close_antigravity_cleanly(dry_run=coord.dry_run, logger=coord.logger, enabled=close_ag)
+    return closed
+
+
+def apply_update_config_cmd(coord: Any, payload: Dict[str, Any], settings_cls: Any) -> None:
+    """Apply queued UPDATE_CONFIG payload and record changed settings keys."""
+    old_cfg = coord.config.to_dict()
+    coord.update_config(settings_cls.from_dict(payload))
+    record_settings_change(coord.history_store, old_cfg, coord.config.to_dict(), source="coordinator", emit_fn=coord.emit_event, mode=_hist_ctx(coord)[1])
 
 
 def prepare_power_action_history(coord: Any, trigger_label: str, force: bool = False, failed: bool = False) -> Optional[Dict[str, Any]]:
     """Synchronously persist power dispatch (or failure), checkpoint WAL, and emit HISTORY_EVENT."""
     store, mode = _hist_ctx(coord)
     if store is None: return None
-    action = getattr(getattr(coord, "config", None), "target_action", "Shutdown")
-    dry = False if failed else bool(getattr(coord, "dry_run", False))
+    action, dry = getattr(getattr(coord, "config", None), "target_action", "Shutdown"), (False if failed else bool(getattr(coord, "dry_run", False)))
     opts = {"status": "failed", "trigger_code": "power_action_failed"} if failed else {}
     try: rec = store.record_power_dispatch(action, dry_run=dry, mode=mode, reason=trigger_label, force=force, **opts)
     except Exception as exc: return _hist_err(coord, exc)
@@ -166,16 +181,14 @@ def prepare_power_action_history(coord: Any, trigger_label: str, force: bool = F
 
 def flush_before_power_action(coord: Any, release_lock_fn: Any) -> None:
     """Checkpoint history WAL, flush log handlers, and release lock prior to OS power action."""
-    store, _ = _hist_ctx(coord)
+    store = _hist_ctx(coord)[0]
     if store is not None:
         try: store.checkpoint_wal()
         except Exception as exc: _hist_err(coord, exc)
     if coord.dry_run: return
     for handler in list(getattr(coord.logger, "handlers", [])):
-        try: handler.flush()
-        except Exception: pass
-    try: release_lock_fn(logger=coord.logger)
-    except Exception: pass
+        with suppress(Exception): handler.flush()
+    with suppress(Exception): release_lock_fn(logger=coord.logger)
 
 
-__all__ = ["resolve_target_mode", "read_idle_seconds", "build_state_payload", "build_telemetry_payload", "evaluate_waiting_gates", "evaluate_system_blockers", "record_coord_history", "record_coord_blocker", "clear_coord_blocker_latch", "record_coord_lifecycle", "prepare_power_action_history", "flush_before_power_action"]
+__all__ = ["resolve_target_mode", "read_idle_seconds", "build_state_payload", "build_telemetry_payload", "evaluate_waiting_gates", "evaluate_system_blockers", "record_coord_history", "record_coord_blocker", "clear_coord_blocker_latch", "record_coord_lifecycle", "close_apps_with_history", "apply_update_config_cmd", "prepare_power_action_history", "flush_before_power_action"]

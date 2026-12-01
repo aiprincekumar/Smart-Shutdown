@@ -7,7 +7,9 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 import ast
 from contextlib import ExitStack
+import csv
 from datetime import datetime
+import io
 from pathlib import Path
 import tempfile
 import time
@@ -20,9 +22,9 @@ from core.config import SettingsConfig
 from core.history import HistoryEventInput, HistoryStore, build_pause_event, build_power_event, build_session_event
 from gui.app_event_bridge import drain_coordinator_events, handle_snooze_action
 from gui.components.history_presenter import (
-    PAGE_SIZE, SUBTAB_DEFS, build_history_csv, format_display_timestamp,
-    matches_date_filter, matches_history_filter, resolve_card_visuals,
-    slice_history_page, write_history_csv_file,
+    CSV_COLUMNS, PAGE_SIZE, SUBTAB_DEFS, build_history_csv, build_history_input,
+    format_display_timestamp, matches_date_filter, matches_history_filter,
+    resolve_card_visuals, slice_history_page, write_history_csv_file,
 )
 from gui.components.history_view import HistoryView
 from gui.components.slim_scrollbar import SlimCanvasScrollbar, SlimScrollableFrame
@@ -79,6 +81,7 @@ def _assert_ast_rules(case: unittest.TestCase, rel: str, tree: ast.AST, check_no
         "gui/components/history_view.py",
         "gui/app_event_bridge.py",
         "gui/app_event_handlers.py",
+        "gui/history_bridge.py",
         "tests/test_history_view_ui.py",
     }
     for n in ast.walk(tree):
@@ -146,6 +149,28 @@ class TestHistoryPresenterAndRule28(unittest.TestCase):
             raw_bytes = out_csv.read_bytes()
             self.assertTrue(raw_bytes.startswith(b"\xef\xbb\xbf"))
             self.assertIn("Ev 1", raw_bytes.decode("utf-8-sig"))
+
+    def test_build_history_input_csv_39_columns_and_bridge_rule28(self) -> None:
+        norm, ev_in = build_history_input({
+            "category": "power", "event_code": "shutdown_executed", "title": "Clean Shutdown",
+            "source": "coordinator", "pid": 4321, "metadata": {"action_type": "Shutdown", "apps_closed_count": 3},
+        })
+        self.assertEqual((ev_in.pid, norm["pid"], ev_in.metadata["apps_closed_count"]), (4321, 4321, 3))
+        rows = list(csv.reader(io.StringIO(build_history_csv([norm]))))
+        self.assertEqual(len(CSV_COLUMNS), 39)
+        self.assertEqual(tuple(rows[0]), CSV_COLUMNS)
+        for col in ("id", "event_uid", "timestamp_epoch", "timestamp_iso", "source", "pid", "metadata_json", "action_type", "apps_closed_count"):
+            self.assertIn(col, rows[0])
+        self.assertEqual(rows[1][rows[0].index("pid")], "4321")
+        self.assertIn('"apps_closed_count":3', rows[1][rows[0].index("metadata_json")])
+
+        bridge = ROOT_DIR / "gui" / "history_bridge.py"
+        raw = bridge.read_bytes()
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertLess(len(raw), 8192)
+        src = raw.decode("utf-8-sig")
+        self.assertLess(len(src.splitlines()), 120)
+        _assert_ast_rules(self, "gui/history_bridge.py", ast.parse(src), True)
 
 
 class TestHistoryViewWidgetsAndPagination(unittest.TestCase):
@@ -235,6 +260,27 @@ class TestHistoryViewWidgetsAndPagination(unittest.TestCase):
                 hv.clear_history()
                 ask_mock.assert_not_called()
                 self.assertEqual(store.count_events(), 0)
+        finally:
+            store.close(); root.destroy()
+
+    def test_append_persisted_event_upserts_in_place_by_uid(self) -> None:
+        store = HistoryStore(db_path=":memory:")
+        root = tk.Tk()
+        root.withdraw(); root.attributes("-alpha", 0.0)
+        try:
+            hv = HistoryView(root, history_store=store)
+            hv.pack(fill="both", expand=True); root.update_idletasks()
+            pre = store.record_power_dispatch("Shutdown", dry_run=False, mode="LIVE", reason="T=0", checkpoint=False)
+            self.assertTrue(hv.append_persisted_event(pre))
+            self.assertEqual((len(hv._events), hv.lbl_kpi_shutdowns.cget("text")), (1, "Clean Shutdowns: 1"))
+            self.assertFalse(hv.append_persisted_event(pre))
+            failed = store.mark_power_dispatch_failed(pre["event_uid"], "Access denied", checkpoint=False)
+            self.assertIsNotNone(failed)
+            self.assertTrue(hv.append_persisted_event(failed))
+            self.assertEqual(len(hv._events), 1)
+            self.assertEqual((hv._events[0]["event_code"], hv._events[0]["status"]), ("power_action_failed", "failed"))
+            self.assertEqual(hv.lbl_kpi_shutdowns.cget("text"), "Clean Shutdowns: 0")
+            self.assertEqual(hv.lbl_count.cget("text"), "Showing 1 of 1")
         finally:
             store.close(); root.destroy()
 

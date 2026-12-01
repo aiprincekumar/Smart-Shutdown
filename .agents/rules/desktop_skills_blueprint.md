@@ -2,10 +2,10 @@
 
 > **Desktop Domain Skill Directory & Gap Routing Blueprint:**
 > - **Parent SSOT:** [`skill_commander.md`](skill_commander.md) | **Sibling Blueprint:** [`saas_skills_blueprint.md`](saas_skills_blueprint.md)
-> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
+> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`changes_commander.md`](changes_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
 > - **Routing & Depts:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
-> - **Architecture & Core:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md)
-> - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
+> - **Core:** [`foundation_core.md`](foundation_core.md)
+> - **Navigation & Index:** [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
 > - **Memory & Dev:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) | Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
 ---
@@ -145,7 +145,7 @@ All Windows and native desktop implementations MUST enforce these production rel
 ### Rule 25 Pre-Bundled Desktop Skill Packs
 | Model Tier | Desktop Role Scope | Default Allocated Skill Pack |
 | :--- | :--- | :--- |
-| **`flash_lite`** | Release notes, packaging configs, docs, static hygiene checks ([`git_commander.md`](git_commander.md)) | `documentation-and-adrs`, `github-release`, `ci-cd-and-automation`, `secret-scanning`, `code-simplification` |
+| **`flash_lite`** | Release notes, packaging configs, docs, static hygiene checks ([`changes_commander.md`](changes_commander.md)) | `documentation-and-adrs`, `github-release`, `ci-cd-and-automation`, `secret-scanning`, `code-simplification` |
 | **`flash`** | Native/WebView UI components, IPC wiring, unit & UIA/E2E test authoring | `using-agent-skills`, `context7-mcp`, `dotnet-patterns` / `python-patterns` / `react-patterns`, `windows-desktop-e2e`, `e2e-testing`, `generating-python-installer` |
 | **`pro`** | Multi-OS architecture, FFI/IPC security boundaries, heap/latency profiling, QA gate | `architecture-decision-records`, `context7-mcp`, `rust-patterns`, `cpp-coding-standards`, `swift-concurrency-6-2`, `memory-leak-debugging`, `security-review`, `verification-loop` |
 
@@ -153,4 +153,4 @@ All Windows and native desktop implementations MUST enforce these production rel
 - [ ] **SDK & Gap Audit:** `context7-mcp` consulted for target desktop APIs; all `[DISCOVER_VIA_SCOUT_OR_FIND_SKILLS]` gaps resolved via `skill-scout` / `find-skills`.
 - [ ] **Runtime Hygiene:** Non-blocking UI thread (`CREATE_NO_WINDOW` + TTL cache), atomic `fsync`+`.bak`+`os.replace` persistence, PID lock active, `data/`/`logs/` isolated from `installer/`.
 - [ ] **Installer & Encoding:** Nuitka `--standalone` + `--windows-console-mode=disable` + Inno Setup (no UPX) or signed native bundle; `.bat`/`.ps1` saved as single UTF-8 BOM + `chcp 65001`.
-- [ ] **Independent QA (Pillar D):** Unit + UIA (`windows-desktop-e2e`) / WebView (`agent-browser`, `e2e-testing`) suites pass with exit code `0` (8-Battery QA via [`qa_commander.md`](qa_commander.md)), `gitleaks` reports `0` leaks ([`git_commander.md`](git_commander.md)), Rule 26 processes/ports cleared ([`agent_commander.md`](agent_commander.md)), and `npm run rules:check` passes cleanly.
+- [ ] **Independent QA (Pillar D):** Unit + UIA (`windows-desktop-e2e`) / WebView (`agent-browser`, `e2e-testing`) suites pass with exit code `0` (8-Battery QA via [`qa_commander.md`](qa_commander.md)), `gitleaks` reports `0` leaks ([`changes_commander.md`](changes_commander.md)), Rule 26 processes/ports cleared ([`agent_commander.md`](agent_commander.md)), and `npm run rules:check` passes cleanly.

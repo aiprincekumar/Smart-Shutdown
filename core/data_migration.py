@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from core.app_closer import is_running_under_test
-from core.history.models import HISTORY_SCHEMA_SQL
+from core.history.migration import ensure_history_schema
 from core.paths import DATA_DIR, WORKSPACE_DIR
 from core.settings_store import get_backup_path, load_settings_dict, save_json_dict_atomic
 
@@ -41,7 +41,7 @@ def _quarantine_corrupt_db(db_path: Path, logger: logging.Logger, exc: Exception
 
 
 def _table_exists(conn: sqlite3.Connection, name: str) -> bool:
-    return bool(conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?;", (name,)).fetchone())
+    return bool(conn.execute("SELECT 1 FROM sqlite_master WHERE type IN ('table', 'view') AND name=?;", (name,)).fetchone())
 
 
 def _row_count(conn: sqlite3.Connection) -> int:
@@ -77,6 +77,7 @@ def _backup_to_target(src: sqlite3.Connection, dst_db: Path, src_count: int) -> 
         tmp = sqlite3.connect(str(tmp_db), timeout=5.0)
         src.backup(tmp)
         tmp.execute("PRAGMA journal_mode=WAL;")
+        ensure_history_schema(tmp)
         rows = _verify_target(tmp, src_count)
         tmp.close(); tmp = None
         os.replace(str(tmp_db), str(dst_db))
@@ -93,7 +94,7 @@ def _merge_target(src: sqlite3.Connection, dst_db: Path, src_count: int) -> int:
     try:
         dst.execute("PRAGMA busy_timeout=5000;"); dst.execute("PRAGMA journal_mode=WAL;")
         _assert_ok(dst, "target")
-        dst.executescript(HISTORY_SCHEMA_SQL)
+        ensure_history_schema(dst, db_path=dst_db)
         pre = _row_count(dst)
         d_cols = [r[1] for r in dst.execute("PRAGMA table_info(history_events);").fetchall() if r[1] != "id"]
         s_cols = {r[1] for r in src.execute("PRAGMA table_info(history_events);").fetchall()}

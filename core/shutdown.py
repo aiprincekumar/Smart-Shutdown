@@ -6,7 +6,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 import subprocess
 import logging
-from typing import Any, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 from core.config import log_telemetry_event
 
 
@@ -15,13 +15,14 @@ def _flush_logs_and_checkpoint(
     history_store: Optional[Any],
     dry_run: bool,
     meta: Tuple[bool, str],
-) -> None:
+) -> Optional[Dict[str, Any]]:
     """Persist unlogged shutdown event if needed, checkpoint WAL, and flush logs."""
     recorded_by_caller, reason = meta
+    pre_rec: Optional[Dict[str, Any]] = None
     if history_store is not None:
         try:
             if not recorded_by_caller:
-                history_store.record_power_dispatch("Shutdown", dry_run=dry_run, reason=reason, source="shutdown")
+                pre_rec = history_store.record_power_dispatch("Shutdown", dry_run=dry_run, reason=reason, source="shutdown")
             history_store.checkpoint_wal()
         except Exception as exc:
             logger.debug(f"[SHUTDOWN] History checkpoint skipped: {exc}")
@@ -30,18 +31,19 @@ def _flush_logs_and_checkpoint(
             handler.flush()
         except Exception:
             pass
+    return pre_rec
 
 
-def _record_shutdown_failure(history_store: Optional[Any], recorded_by_caller: bool, exc: Exception) -> None:
-    """Record live shutdown command failure with WAL checkpoint when not pre-logged."""
+def _record_shutdown_failure(
+    history_store: Optional[Any],
+    pre_rec: Optional[Dict[str, Any]],
+    recorded_by_caller: bool,
+    exc: Exception,
+) -> None:
+    """Update pre-logged shutdown row in-place on live command failure when owned locally."""
     if history_store is not None and not recorded_by_caller:
-        try:
-            history_store.record_power_dispatch(
-                "Shutdown", dry_run=False, reason=str(exc), status="failed",
-                trigger_code="power_action_failed", source="shutdown",
-            )
-        except Exception:
-            pass
+        from core.history.dispatch import finalize_power_dispatch
+        finalize_power_dispatch(history_store, pre_rec, False, reason=str(exc), action="Shutdown", source="shutdown")
 
 
 def execute_system_shutdown(
@@ -62,7 +64,7 @@ def execute_system_shutdown(
     msg = "[CRITICAL] Initiating Windows shutdown via 'shutdown.exe /s /t 0'..."
     logger.critical(msg)
     log_telemetry_event(logger, "SHUTDOWN_TRIGGERED", {"command": "shutdown.exe /s /t 0"})
-    _flush_logs_and_checkpoint(logger, history_store, False, (recorded_by_caller, "System shutdown triggered"))
+    pre_rec = _flush_logs_and_checkpoint(logger, history_store, False, (recorded_by_caller, "System shutdown triggered"))
     print("\n" + "!"*72 + f"\n  {msg}\n" + "!"*72 + "\n")
     try:
         subprocess.run(["shutdown.exe", "/s", "/t", "0"], check=True)
@@ -70,5 +72,5 @@ def execute_system_shutdown(
     except Exception as e:
         err = f"[ERROR] Failed to execute shutdown command: {e}"
         logger.error(err); print(err)
-        _record_shutdown_failure(history_store, recorded_by_caller, e)
+        _record_shutdown_failure(history_store, pre_rec, recorded_by_caller, e)
         return False

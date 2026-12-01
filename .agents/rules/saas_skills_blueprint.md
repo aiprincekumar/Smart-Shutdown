@@ -2,10 +2,10 @@
 
 > **SaaS Lifecycle Skill Architecture & Discovery Playbook:**
 > - **Parent SSOT:** [`skill_commander.md`](skill_commander.md) | **Sibling Blueprint:** [`desktop_skills_blueprint.md`](desktop_skills_blueprint.md)
-> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`git_commander.md`](git_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
+> - **8-Commander Peers:** [`slash_commander.md`](slash_commander.md) | [`prompt_commander.md`](prompt_commander.md) | [`code_commander.md`](code_commander.md) | [`changes_commander.md`](changes_commander.md) | [`mcp_commander.md`](mcp_commander.md) | [`qa_commander.md`](qa_commander.md) | [`agent_commander.md`](agent_commander.md)
 > - **Dept Routing & Rules:** [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md) | [`departmental_rules.md`](departmental_rules.md)
-> - **Hierarchy & Core:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md)
-> - **Navigation & Index:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
+> - **Core:** [`foundation_core.md`](foundation_core.md)
+> - **Navigation & Index:** [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
 
@@ -116,7 +116,7 @@ flowchart LR
 | **WCAG 2.1 AA/AAA** | Contrast `>= 4.5:1` body / `>= 3:1` UI, visible `focus-visible` rings, dialog focus traps, ARIA landmarks, `prefers-reduced-motion`. | Dept 04 (`frontend-a11y`, `a11y-debugging`) |
 | **`/browser` Live Verification** | Route live/localhost web UI QA exclusively to `invoke_subagent(TypeName="browser", Model="flash")`; verify origins/screenshots via `BROWSER_HOST_FACTS`; ban `curl`/`wget` UI checks. | `slash_commander.md`, `browser-qa` |
 | **Rule 28 Feature-Sliced Layout** | Structure modules as `features/<domain>/{api,components,hooks,services,types,utils,index.ts}`; keep files `< 500 L` (`< 16 KB`), hard split `> 700 L` (`> 24 KB`), fn `<= 50 L`, nesting `<= 4`, CC `<= 10`, params `<= 4`. | Rule 28 ([`code_commander.md`](code_commander.md)) |
-| **Zero Secret Leaks** | Run `gitleaks detect --redact` and `--no-git` pre-commit/pre-push; enforce **`0`** leaks across code, tests, `.env.example`, and git history. | Rule 15 ([`git_commander.md`](git_commander.md)), Dept 10 (`secret-scanning`) |
+| **Zero Secret Leaks** | Run `gitleaks detect --redact` and `--no-git` pre-commit/pre-push; enforce **`0`** leaks across code, tests, `.env.example`, and git history. | Rule 15 ([`changes_commander.md`](changes_commander.md)), Dept 10 (`secret-scanning`) |
 
 ---
 
@@ -137,4 +137,4 @@ flowchart LR
 - [ ] **API & Billing Gate:** 8-step middleware pipeline active; `Zod`/`Pydantic` DTOs enforced; webhook raw-body signature verification and DB idempotency keys tested under replay.
 - [ ] **Frontend, A11y & Vitals Gate:** `tsc --noEmit` & lint `0` errors; `DESIGN.md` tokens applied; WCAG AA/AAA contrast & keyboard traps verified; `LCP < 2.5s`, `INP < 200ms`, `CLS < 0.1`.
 - [ ] **Independent QA & Browser Gate:** Level 4 QA subagent verified `100%` unit/integration/E2E tests (`exit 0` + raw proof, 8-Battery Pillar D per [`qa_commander.md`](qa_commander.md)) and `/browser` (`flash`) live UI verification via `BROWSER_HOST_FACTS`, with Rule 26 port/process cleanup ([`agent_commander.md`](agent_commander.md)).
-- [ ] **Security, Rules & Ship Gate:** `gitleaks detect --redact` `0` leaks; `npm run rules:check` `PASS`; Rule 6 `changes_log/` + `memory.md` synced; Rule 15 ([`git_commander.md`](git_commander.md)) local commit / autonomous push (`>= 3` files) complete.
+- [ ] **Security, Rules & Ship Gate:** `gitleaks detect --redact` `0` leaks; `npm run rules:check` `PASS`; Rule 6 `changes_log/` + `memory.md` synced; Rule 15 ([`changes_commander.md`](changes_commander.md)) local commit / autonomous push (`>= 3` files) complete.

@@ -1,25 +1,29 @@
 ﻿# -*- coding: utf-8 -*-
 """
 core.history.log_importer: One-time idempotent backfill of logs/smart_shutdown.log.
-Deduplicates paired shutdown/startup/abort lines and collapses 300s inhibitor polling.
+Handles power/session/blocker/AG-burst/DPMS/CLI lines and atomic batch insertion.
 Zero tkinter dependencies; Rule 28 modularity compliant.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 from datetime import datetime
-import hashlib
-import json
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.app_closer import is_running_under_test
 from core.config import DEFAULT_LOG_FILE
-from core.history.events import (
-    BlockerCooldownTracker,
-    build_blocker_event,
-    build_power_event,
-    build_session_event,
+from core.history.events import build_blocker_event, build_pause_event, build_session_event
+from core.history.log_parsers import (
+    LogImportState,
+    PowerSpec,
+    detect_cmd_action,
+    handle_telemetry_line,
+    parse_telemetry_json,
+    record_abort_event,
+    record_power_event,
+    record_startup_event,
+    within_window,
 )
 from core.history.models import HistoryEventInput
 
@@ -27,203 +31,227 @@ _LOG_LINE_RE = re.compile(r"^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] \[(\w+)\]
 _MIN_DATE = "2026-11-25"
 _INHIBITED_RE = re.compile(r"\[COORDINATOR\] Inhibited by ([^.]+)")
 _MODE_RE = re.compile(r"\[COORDINATOR\] Mode -> (.+)$")
-_CMD_ACTION_MAP = {
-    "shutdown.exe /h": "Hibernate",
-    "shutdown.exe /s": "Shutdown",
-    "setsuspendstate": "Sleep",
-    "lockworkstation": "Lock Screen",
-}
+_AG_TERM_RE = re.compile(r"\[(TERMINATE ANTIGRAVITY|SIMULATED ANTIGRAVITY CLOSE)\]\s*(?:PID\s*(\d+))?(?:\s*\(([^)]+)\))?", re.I)
+_GRACE_RE = re.compile(r"grace window\s*\((\d+)s\s*<=\s*(\d+)s\)", re.I)
+_ARMED_RE = re.compile(r"(?:armed countdown|countdown started):\s*(\d+)s", re.I)
+_FC_COUNT_RE = re.compile(r"(\d+)\s+process", re.I)
+_DRY_TOKENS = ("[safe", "simulation", "dry_run=true", "dry-run", "simulated")
+_CLI_TOKENS = ("[force_close_test]", "[force_close_live]", "[check_once]", "[mode_5_start]")
+
+_LogImportState = LogImportState
+_within_window = within_window
+_detect_cmd_action = detect_cmd_action
+_parse_telemetry_json = parse_telemetry_json
 
 
-class _LogImportState:
-    """Mutable deduplication state across streaming lines of smart_shutdown.log."""
-
-    def __init__(self) -> None:
-        self.blocker_tracker = BlockerCooldownTracker(cooldown_sec=300.0)
-        self.last_power_ts: Optional[float] = None
-        self.last_dry_ts: Optional[float] = None
-        self.last_startup_ts: Optional[float] = None
-        self.last_abort_ts: Optional[float] = None
-        self.last_check_ts: Optional[float] = None
-        self.uid_counts: Dict[str, int] = {}
-        self.events: List[HistoryEventInput] = []
-
-    def next_uid(self, ts_str: str, code: str, key: str) -> str:
-        """Build deterministic unique event_uid for an imported log record."""
-        base = f"{ts_str}|{code}|{key}"
-        occ = self.uid_counts.get(base, 0)
-        self.uid_counts[base] = occ + 1
-        digest = hashlib.sha256(f"{base}|{occ}".encode("utf-8")).hexdigest()[:20]
-        return f"logv1_{digest}"
-
-    def add(self, ev: HistoryEventInput, ts_ctx: Tuple[str, float], key: str) -> None:
-        """Attach epoch, deterministic UID, and log_import source before appending."""
-        ts_str, epoch = ts_ctx
-        ev.timestamp_epoch = epoch
-        ev.source = "log_import"
-        ev.pid = 0
-        ev.event_uid = self.next_uid(ts_str, ev.event_code, key)
-        self.events.append(ev)
-
-
-def _within_window(prev: Optional[float], curr: float, window_sec: float = 2.0) -> bool:
-    """Return True when curr timestamp is within `window_sec` of prev."""
-    return prev is not None and abs(curr - prev) <= window_sec
-
-
-def _detect_cmd_action(msg_low: str) -> str:
-    """Map `[SHUTDOWN_DISPATCH] Executing:` or dry-run line to normalized OS action."""
-    for token, action in _CMD_ACTION_MAP.items():
-        if token in msg_low:
-            return action
-    for word, action in (("hibernate", "Hibernate"), ("sleep", "Sleep"), ("lock", "Lock Screen")):
-        if word in msg_low:
-            return action
-    return "Shutdown"
-
-
-def _parse_telemetry_json(msg: str) -> Optional[Dict[str, Any]]:
-    """Extract JSON payload from a `[TELEMETRY] {...}` log message safely."""
-    idx = msg.find("{")
-    if idx < 0:
-        return None
-    try:
-        obj = json.loads(msg[idx:])
-        return obj if isinstance(obj, dict) else None
-    except (ValueError, TypeError):
-        return None
-
-
-def _handle_power_lines(st: _LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
-    """Handle paired coordinator/dispatch/dry-run power lines with 2s deduplication."""
+def _record_fc_sim_text(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
+    """Record simulated T-10s force-close trigger line paired with telemetry."""
     _ts_str, epoch = ts_ctx
+    if within_window(st.last_fc_ts, epoch):
+        return
+    m = _FC_COUNT_RE.search(msg)
+    cnt = int(m.group(1)) if m else 0
+    meta = {"dry_run": True, "simulated_count": cnt, "simulated_action": "Force Close Apps", "original_category": "power"}
+    ev = build_session_event("force_close_apps_simulated", "Dry-Run Force-Close Simulated", reason=msg.strip(), mode=st.current_mode, category="dry_run", is_dry_run=True, target_action="Force Close Apps", metadata=meta)
+    st.add(ev, ts_ctx, "fc_sim")
+    st.last_fc_ts, st.last_fc_ev = epoch, ev
+
+
+def _handle_power_lines(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
+    """Handle paired coordinator/dispatch/dry-run power lines with 2s deduplication."""
     low = msg.lower()
+    if "[safe test / dry run] t-10s trigger" in low:
+        _record_fc_sim_text(st, ts_ctx, msg)
+        return True
     if "[coordinator] countdown 00:00! dispatching power action" in low:
-        if not _within_window(st.last_power_ts, epoch):
-            st.last_power_ts = epoch
-            st.add(build_power_event("Shutdown", dry_run=False, reason="Countdown 00:00 dispatch", source="log_import"), ts_ctx, "Shutdown")
+        record_power_event(st, ts_ctx, PowerSpec("Shutdown", False, msg.strip(), {}))
         return True
     if "[shutdown_dispatch] executing:" in low:
-        action = _detect_cmd_action(low)
-        if not _within_window(st.last_power_ts, epoch):
-            st.last_power_ts = epoch
-            st.add(build_power_event(action, dry_run=False, reason="Log dispatch", source="log_import"), ts_ctx, action)
+        record_power_event(st, ts_ctx, PowerSpec(detect_cmd_action(low), False, msg.strip(), {}))
         return True
-    if "[safe test / dry run] simulating shutdown" in low:
-        if not _within_window(st.last_dry_ts, epoch):
-            st.last_dry_ts = epoch
-            st.add(build_power_event("Shutdown", dry_run=True, reason=msg[:120], source="log_import"), ts_ctx, "dry_run")
+    if "[safe test / dry run] simulating shutdown" in low or "[test_shutdown_skip]" in low:
+        record_power_event(st, ts_ctx, PowerSpec("Shutdown", True, msg.strip(), {}))
         return True
-    if "[safe dry run]" in low:
-        if "abort" not in low and not _within_window(st.last_dry_ts, epoch):
-            st.last_dry_ts = epoch
-            action = _detect_cmd_action(low)
-            st.add(build_power_event(action, dry_run=True, reason=msg[:120], source="log_import"), ts_ctx, "dry_run")
+    if "[safe dry run]" in low and "abort" not in low:
+        record_power_event(st, ts_ctx, PowerSpec(detect_cmd_action(low), True, msg.strip(), {}))
         return True
     return False
 
 
-def _handle_telemetry_line(st: _LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
-    """Handle structured `[TELEMETRY]` JSON events avoiding duplicate pairs."""
-    if not msg.startswith("[TELEMETRY]"):
+def _append_ag_burst_pid(ev: HistoryEventInput, pid_val: int, proc_name: str, is_dry: bool) -> None:
+    """Append a PID entry to an active antigravity_terminated burst summary event."""
+    pids = ev.metadata.setdefault("pids", [])
+    procs = ev.metadata.setdefault("processes", [])
+    if pid_val:
+        pids.append(pid_val)
+    procs.append({"pid": pid_val, "name": proc_name})
+    cnt = len(pids) or len(procs)
+    ev.metadata["count"] = cnt
+    ev.metadata["apps_closed_count"] = cnt
+    if is_dry:
+        ev.metadata["simulated_count"] = cnt
+    verb = "Simulated closing" if is_dry else "Terminated"
+    ev.reason = f"{verb} {cnt} Antigravity process(es) (PIDs: {', '.join(str(p) for p in pids)})"
+
+
+def _build_ag_burst_event(mode: str, reason: str, is_dry: bool) -> HistoryEventInput:
+    """Build initial antigravity_terminated HistoryEventInput for a burst."""
+    meta: Dict[str, Any] = {"pids": [], "processes": [], "count": 0, "apps_closed_count": 0, "action_type": "Terminate Antigravity"}
+    if is_dry:
+        meta.update({"simulated_count": 0, "simulated_action": "Terminate Antigravity", "original_category": "power"})
+    title = "Dry-Run Antigravity Close Simulated" if is_dry else "Antigravity Processes Terminated"
+    cat = "dry_run" if is_dry else "power"
+    return build_session_event("antigravity_terminated", title, reason=reason, mode=mode, category=cat, is_dry_run=is_dry, target_action="Terminate Antigravity", metadata=meta)
+
+
+def _handle_ag_termination(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
+    """Collapse `[TERMINATE ANTIGRAVITY]` / `[SIMULATED ANTIGRAVITY CLOSE]` bursts within 2.0s."""
+    m = _AG_TERM_RE.search(msg)
+    if not m:
         return False
-    rec = _parse_telemetry_json(msg)
-    if not rec:
-        return True
+    tag, pid_str, proc_name = m.group(1), m.group(2), (m.group(3) or "Antigravity.exe").strip()
+    is_dry = "SIMULATED" in tag.upper()
+    pid_val = int(pid_str) if pid_str else 0
     _ts_str, epoch = ts_ctx
-    ev_name = str(rec.get("event") or "").upper()
-    payload = rec.get("payload") if isinstance(rec.get("payload"), dict) else {}
-    if ev_name == "SHUTDOWN_DISPATCH_EXECUTED" and not _within_window(st.last_power_ts, epoch):
-        action = str(payload.get("action") or "Shutdown")
-        st.last_power_ts = epoch
-        st.add(build_power_event(action, dry_run=False, reason="Telemetry dispatch"), ts_ctx, action)
+    if within_window(st.last_ag_term_ts, epoch) and st.last_ag_ev is not None and st.last_ag_dry == is_dry:
+        st.last_ag_term_ts = epoch
+        _append_ag_burst_pid(st.last_ag_ev, pid_val, proc_name, is_dry)
         return True
-    if ev_name == "SHUTDOWN_DISPATCH_SIMULATED" and not _within_window(st.last_dry_ts, epoch):
-        action = str(payload.get("action") or "Shutdown")
-        st.last_dry_ts = epoch
-        st.add(build_power_event(action, dry_run=True, reason="Telemetry dry run"), ts_ctx, "dry_run")
-        return True
-    if ev_name in ("STARTUP_ENABLED", "STARTUP_DISABLED") and not _within_window(st.last_startup_ts, epoch):
-        st.last_startup_ts = epoch
-        label = "Enabled" if ev_name == "STARTUP_ENABLED" else "Disabled"
-        st.add(build_session_event("startup_toggled", f"Windows Auto-Startup {label}", reason=label), ts_ctx, label)
-        return True
-    if ev_name == "SHUTDOWN_ABORT_EXECUTED" and not _within_window(st.last_abort_ts, epoch):
-        st.last_abort_ts = epoch
-        st.add(build_session_event("user_abort", "Shutdown Aborted", reason="shutdown.exe /a"), ts_ctx, "abort")
+    ev = _build_ag_burst_event(st.current_mode, msg.strip(), is_dry)
+    _append_ag_burst_pid(ev, pid_val, proc_name, is_dry)
+    st.add(ev, ts_ctx, "ag_sim" if is_dry else "ag_term")
+    st.last_ag_term_ts, st.last_ag_ev, st.last_ag_dry = epoch, ev, is_dry
     return True
 
 
-def _handle_blocker_and_session_lines(st: _LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
-    """Handle inhibitors (300s collapse), launcher starts, mode changes, interrupts, and CLI runs."""
-    _ts_str, epoch = ts_ctx
+def _handle_dpms_line(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
+    """Import `[DPMS]` monitor power-off dispatch and failure lines."""
+    low = msg.lower()
+    if "[dpms] monitor power off command dispatched" in low:
+        method = "win32gui" if "win32gui" in low else ("ctypes" if "ctypes" in low else "")
+        meta = {"action_type": "Monitor DPMS Off", **({"method": method} if method else {})}
+        st.add(build_session_event("monitor_power_off", "Monitor Power Off Dispatched", reason=msg.strip(), mode=st.current_mode, category="power", status="dispatched", target_action="Monitor DPMS Off", metadata=meta), ts_ctx, "dpms_ok")
+        return True
+    if "[dpms] failed to toggle monitor power off" in low:
+        st.add(build_session_event("monitor_power_off", "Monitor Power Off Failed", reason=msg.strip(), mode=st.current_mode, category="power", status="failed", target_action="Monitor DPMS Off", metadata={"action_type": "Monitor DPMS Off"}), ts_ctx, "dpms_fail")
+        return True
+    return False
+
+
+def _handle_grace_window(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
+    """Import `[COORDINATOR] Grace window` into power or dry_run category."""
+    low = msg.lower()
+    is_dry = st.current_mode_dry or any(t in low for t in _DRY_TOKENS)
+    m_gr = _GRACE_RE.search(low)
+    meta: Dict[str, Any] = {"remaining_sec": int(m_gr.group(1)), "grace_sec": int(m_gr.group(2))} if m_gr else {}
+    if is_dry:
+        meta.update({"original_category": "power", "simulated_action": "Pre-Shutdown Grace"})
+    title = "Dry-Run Grace Window" if is_dry else "Pre-Shutdown Grace Window"
+    cat = "dry_run" if is_dry else "power"
+    st.add(build_session_event("pre_shutdown_grace", title, reason=msg.strip(), mode=st.current_mode, category=cat, is_dry_run=is_dry, target_action="Grace Window", metadata=meta), ts_ctx, "grace")
+
+
+def _handle_grace_and_arm(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
+    """Import countdown arming (clearing blockers) and pre-shutdown grace window entries."""
     low = msg.lower()
     if "[coordinator] armed countdown:" in low or "[coordinator] countdown started:" in low:
         st.blocker_tracker.clear()
+        m_rem = _ARMED_RE.search(low)
+        rem = int(m_rem.group(1)) if m_rem else None
+        st.add(build_pause_event("countdown_armed", "Countdown Armed", reason=msg.strip(), mode=st.current_mode, remaining_sec=rem, trigger_kind="countdown_armed"), ts_ctx, "armed")
+        return True
+    if "[coordinator] grace window" in low:
+        _handle_grace_window(st, ts_ctx, msg)
+        return True
+    return False
+
+
+def _emit_cli_diagnostic(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
+    """Emit deduplicated CLI diagnostic history events."""
+    _ts_str, epoch = ts_ctx
+    low = msg.lower()
+    if "[force_close_test]" in low:
+        if not within_window(st.last_fc_diag_ts, epoch):
+            st.last_fc_diag_ts = epoch
+            st.add(build_session_event("cli_diagnostic", "Force-Close Diagnostic Test", reason=msg.strip(), is_dry_run=True), ts_ctx, "fc_test")
+        return
+    if "[force_close_live]" in low:
+        if not within_window(st.last_fc_live_ts, epoch):
+            st.last_fc_live_ts = epoch
+            st.add(build_session_event("cli_diagnostic", "Force-Close Live Execution", reason=msg.strip()), ts_ctx, "fc_live")
+        return
+    if not within_window(st.last_check_ts, epoch, window_sec=5.0):
+        st.last_check_ts = epoch
+        st.add(build_session_event("cli_diagnostic", "CLI Session Check-Once", reason=msg.strip()), ts_ctx, "check_once")
+
+
+def _handle_launcher_or_mode(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> bool:
+    """Parse launcher initialization, test GUI, and coordinator mode transitions."""
+    low = msg.lower()
+    if "[launcher] initializing" in low or "[test_gui]" in low:
+        st.blocker_tracker.clear()
+        is_test_gui = "[test_gui]" in low
+        st.current_mode_dry = is_test_gui
+        code = "session_end" if (is_test_gui and "closed" in low) else "session_start"
+        title = "Legacy CountdownWindow Test GUI" if is_test_gui else "Smart Shutdown Session Started"
+        st.add(build_session_event(code, title, reason=msg.strip()), ts_ctx, title)
+        return True
+    if "[coordinator] mode ->" in low:
+        m_mode = _MODE_RE.search(msg)
+        raw_mode = m_mode.group(1).strip() if m_mode else "Unknown"
+        clean_mode = re.sub(r"\s*\(dry_run=[^)]+\)\s*$", "", raw_mode, flags=re.I).strip() or raw_mode
+        prev, st.current_mode = st.current_mode, clean_mode
+        st.prev_mode, st.current_mode_dry = prev, ("dry_run=true" in low)
+        st.add(build_session_event("mode_changed", f"Mode Changed to {clean_mode}", reason=msg.strip(), mode=clean_mode, metadata={"prev_mode": prev, "new_mode": clean_mode, "dry_run": st.current_mode_dry}), ts_ctx, clean_mode)
+        return True
+    return False
+
+
+def _handle_session_or_cli_line(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
+    """Parse startup, physical interrupt, abort, and CLI diagnostic entries."""
+    _ts_str, epoch = ts_ctx
+    low = msg.lower()
+    if _handle_launcher_or_mode(st, ts_ctx, msg):
+        return
+    if "[startup] windows auto-startup successfully" in low:
+        record_startup_event(st, ts_ctx, ("enabled" in low), (msg.strip(), {}))
+        return
+    if "[coordinator] physical input detected" in low:
+        st.last_physical_ts = epoch
+        st.blocker_tracker.clear()
+        st.add(build_session_event("physical_interrupt", "Physical Input Interrupt", reason=msg.strip(), mode=st.current_mode), ts_ctx, "physical")
+        return
+    is_dry_abort = "[safe dry run]" in low and "abort" in low
+    if "[shutdown_dispatch] aborting pending shutdown" in low or is_dry_abort:
+        record_abort_event(st, ts_ctx, is_dry_abort, (msg.strip(), {}))
+        return
+    if any(tok in low for tok in _CLI_TOKENS):
+        _emit_cli_diagnostic(st, ts_ctx, msg)
+
+
+def _handle_blocker_and_session_lines(st: LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
+    """Handle inhibitors (300s collapse), grace/arming, AG bursts, DPMS, sessions, and CLI runs."""
+    _ts_str, epoch = ts_ctx
+    if _handle_grace_and_arm(st, ts_ctx, msg):
         return
     m_inh = _INHIBITED_RE.search(msg)
     if m_inh:
         key = m_inh.group(1).strip().lower()
         if st.blocker_tracker.should_record(key, now=epoch):
-            st.add(build_blocker_event(key, details=key), ts_ctx, key)
+            st.add(build_blocker_event(key, details=msg.strip(), mode=st.current_mode), ts_ctx, key)
         return
-    if "[coordinator] waiting user prompt:" in low:
+    if "[coordinator] waiting user prompt:" in msg.lower():
         if st.blocker_tracker.should_record("waiting_user_input", now=epoch):
-            details = msg.split(":", 1)[-1].strip()
-            st.add(build_blocker_event("waiting_user_input", details=details), ts_ctx, "waiting")
+            st.add(build_blocker_event("waiting_user_input", details=msg.strip(), mode=st.current_mode), ts_ctx, "waiting")
+        return
+    if _handle_ag_termination(st, ts_ctx, msg) or _handle_dpms_line(st, ts_ctx, msg):
         return
     _handle_session_or_cli_line(st, ts_ctx, msg)
 
 
-def _handle_session_or_cli_line(st: _LogImportState, ts_ctx: Tuple[str, float], msg: str) -> None:
-    """Parse launcher, startup, mode change, physical interrupt, abort, and CLI diagnostic entries."""
-    _ts_str, epoch = ts_ctx
-    low = msg.lower()
-    if "[launcher] initializing" in low or "[test_gui]" in low:
-        st.blocker_tracker.clear()
-        title = "Legacy CountdownWindow Test GUI" if "[test_gui]" in low else "Smart Shutdown Session Started"
-        st.add(build_session_event("session_start", title, reason=msg[:120]), ts_ctx, title)
-        return
-    if "[startup] windows auto-startup successfully" in low:
-        st.last_startup_ts = epoch
-        state = "Enabled" if "enabled" in low else "Disabled"
-        st.add(build_session_event("startup_toggled", f"Windows Auto-Startup {state}", reason=msg[:120]), ts_ctx, state)
-        return
-    if "[coordinator] mode ->" in low:
-        m_mode = _MODE_RE.search(msg)
-        mode_str = m_mode.group(1).strip() if m_mode else "Unknown"
-        st.add(build_session_event("mode_changed", f"Mode Changed to {mode_str}", reason=mode_str, mode=mode_str), ts_ctx, mode_str)
-        return
-    if "[coordinator] physical input detected" in low:
-        st.blocker_tracker.clear()
-        st.add(build_session_event("physical_interrupt", "Physical Input Interrupt", reason=msg[:120]), ts_ctx, "physical")
-        return
-    if "[shutdown_dispatch] aborting pending shutdown" in low:
-        st.last_abort_ts = epoch
-        st.blocker_tracker.clear()
-        st.add(build_session_event("user_abort", "Shutdown Aborted", reason=msg[:120]), ts_ctx, "abort")
-        return
-    if any(tok in low for tok in ("[force_close_test]", "[force_close_live]", "[check_once]", "[mode_5_start]")):
-        _emit_cli_diagnostic(st, ts_ctx, low)
-
-
-def _emit_cli_diagnostic(st: _LogImportState, ts_ctx: Tuple[str, float], low: str) -> None:
-    """Emit deduplicated CLI diagnostic history events."""
-    _ts_str, epoch = ts_ctx
-    if "[force_close_test]" in low:
-        st.add(build_session_event("cli_diagnostic", "Force-Close Diagnostic Test", reason="--force-close-test", is_dry_run=True), ts_ctx, "fc_test")
-        return
-    if "[force_close_live]" in low:
-        st.add(build_session_event("cli_diagnostic", "Force-Close Live Execution", reason="--force-close"), ts_ctx, "fc_live")
-        return
-    if not _within_window(st.last_check_ts, epoch):
-        st.last_check_ts = epoch
-        st.add(build_session_event("cli_diagnostic", "CLI Session Check-Once", reason="--check-once"), ts_ctx, "check_once")
-
-
 def parse_legacy_log_lines(lines: Any) -> List[HistoryEventInput]:
     """Parse smart_shutdown.log lines (`>= 2026-11-25`) into deduplicated HistoryEventInput items."""
-    st = _LogImportState()
+    st = LogImportState()
     for raw in lines:
         m = _LOG_LINE_RE.match(raw.strip())
         if not m:
@@ -236,7 +264,7 @@ def parse_legacy_log_lines(lines: Any) -> List[HistoryEventInput]:
         except ValueError:
             continue
         ts_ctx = (ts_str, epoch)
-        if _handle_power_lines(st, ts_ctx, msg) or _handle_telemetry_line(st, ts_ctx, msg):
+        if _handle_power_lines(st, ts_ctx, msg) or handle_telemetry_line(st, ts_ctx, msg):
             continue
         _handle_blocker_and_session_lines(st, ts_ctx, msg)
     return st.events

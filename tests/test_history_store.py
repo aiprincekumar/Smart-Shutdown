@@ -299,7 +299,10 @@ class TestLegacyLogImporterAndStandards(unittest.TestCase):
         self.assertGreaterEqual(len(shutdowns), 3)
 
     def test_core_history_rule28_bom_size_and_zero_tk(self) -> None:
-        for name in ("__init__.py", "models.py", "events.py", "store.py", "log_importer.py"):
+        for name in (
+            "__init__.py", "schema.py", "migration.py", "models.py", "events.py",
+            "store.py", "queries.py", "dispatch.py", "log_importer.py", "log_parsers.py",
+        ):
             _assert_history_module_ok(self, ROOT_DIR / "core" / "history" / name)
 
 

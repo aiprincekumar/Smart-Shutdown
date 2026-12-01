@@ -1,9 +1,9 @@
 ﻿# MCP Commander Architecture, Schema & Plugin Governance
 
 > **Universal MCP, Plugin Account & Config SSOT (8-Commander Tier-1 SSOT Suite):**
-> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Git** [`git_commander.md`](git_commander.md) (`VCS`) | **QA** [`qa_commander.md`](qa_commander.md) (`QA`) | **Agent** [`agent_commander.md`](agent_commander.md) (`Runtime`)
-> - **Core & Ops:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`special_operations_guide.md`](special_operations_guide.md)
-> - **Nav & Matrix:** [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
+> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Changes** [`changes_commander.md`](changes_commander.md) (`VCS/Audit`) | **QA** [`qa_commander.md`](qa_commander.md) (`QA`) | **Agent** [`agent_commander.md`](agent_commander.md) (`Runtime`)
+> - **Core:** [`foundation_core.md`](foundation_core.md)
+> - **Nav & Matrix:** [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`dynamic_departments_matrix.md`](dynamic_departments_matrix.md)
 > - **Lead Depts (02, 06, 10):** [`departmental_rules.md`](departmental_rules.md) ([Dept 02](departmental_rules.md#dept-02-solution-architecture) | [Dept 06](departmental_rules.md#dept-06-backend-api-engineering) | [Dept 10](departmental_rules.md#dept-10-appsec-infosec))
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
@@ -40,7 +40,7 @@ Global MCP config lives at `C:\Users\Atul Verma\.gemini\config\mcp_config.json` 
 | Server Key | Launcher | Env Var Keys (Values Hidden) | Primary SSOT Ownership & Scope |
 | :--- | :--- | :--- | :--- |
 | **`notion-mcp-server`** | `npx` | `OPENAPI_MCP_HEADERS` | `mcp_commander.md` (Notion OpenAPI transport, 24 schemas) |
-| **`github`** | `npx` | `GITHUB_PERSONAL_ACCESS_TOKEN` | `mcp_commander.md` (Remote API/PRs) vs [`git_commander.md`](git_commander.md) (Git CLI) |
+| **`github`** | `npx` | `GITHUB_PERSONAL_ACCESS_TOKEN` | `mcp_commander.md` (Remote API/PRs) vs [`changes_commander.md`](changes_commander.md) (Git CLI) |
 | **`stitch-mcp`** | `npx` | `STITCH_API_KEY` | `mcp_commander.md` (MCP transport) vs [`skill_commander.md`](skill_commander.md) (Stitch skills) |
 | **`stitch-cli-proxy`** | `npx` | `STITCH_API_KEY` | `mcp_commander.md` (Stitch CLI proxy) vs [`skill_commander.md`](skill_commander.md) |
 | **`dak`** | `npx` | *(none configured)* | `mcp_commander.md` (Data Agent Kit setup via `dak-setup`) |
@@ -141,14 +141,14 @@ MCP usage operates under read-only config locks, zero-secret scanning, determini
 | Domain | MCP Server / Tool | Peer SSOT / Surface | Arbitration Rule |
 | :--- | :--- | :--- | :--- |
 | **Library Docs** | `context7_context7` (`resolve-library-id`, `query-docs`) | [`skill_commander.md`](skill_commander.md) (`context7-mcp`) | `mcp_commander.md` governs schema lookup & `call_mcp_tool`; `skill_commander.md` governs mandatory coding-workflow binding (`query-docs` / `query-code`). |
-| **GitHub vs VCS** | `github` / `github_github` (`26` MCP tools) | [`git_commander.md`](git_commander.md) (Rules 15 & 16) | Use GitHub MCP for remote APIs (issues, PRs, reviews, code search); use `git` CLI (`commit`, `ls-remote`, `push`, `gitleaks`, `git-cliff`) per [`git_commander.md`](git_commander.md). |
+| **GitHub vs VCS** | `github` / `github_github` (`26` MCP tools) | [`changes_commander.md`](changes_commander.md) (Rules 15 & 16) | Use GitHub MCP for remote APIs (issues, PRs, reviews, code search); use `git` CLI (`commit`, `ls-remote`, `push`, `gitleaks`, `git-cliff`) per [`changes_commander.md`](changes_commander.md). |
 | **Browser vs DevTools** | `chrome_devtools` (`31` tools, `a11y-debugging`, `memory-leak-debugging`) | [`slash_commander.md`](slash_commander.md) (`/browser`) | Use `chrome_devtools` for explicit DevTools audits/heap profiling; route interactive web UI & localhost viewing to `invoke_subagent(TypeName="browser", Model="flash")`. |
 | **Google Stitch UI** | `stitch-mcp` / `stitch-cli-proxy` (`19` tools) | [`skill_commander.md`](skill_commander.md) (`stitch-*`) | `mcp_commander.md` governs server transport (`STITCH_API_KEY` env ref) & schemas; `skill_commander.md` governs `design-md`, `react-components`, and `stitch-loop`. |
 | **Local Workspace** | `read_file`, `write_file`, `edit_file`, `run_command`, `repomix` | Heavy MCP loops / blind disk scans | Prefer native tools & `repomix` for local files; obey Rules 0 & 21 zero-scan anchoring ([`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)) and prohibit blind recursive scans. |
 
 ### 5.3 Level 3A Pre-Gate & Level 4 `AUTH-MGR-*` Execution Integration
 
-- **Level 3A Pre-Gate:** Within the Specialist Decision Gate ([`architecture_recommendation.md`](architecture_recommendation.md)), Level 3A (`skill_commander.md`) checks MCP/plugin dependencies (`list_plugin_accounts`, `search_marketplace`), binds `context7-mcp` + domain skills, and escalates disconnected OAuth/sign-in gaps to Level 2 -> Level 1 CEO before execution tokens issue.
+- **Level 3A Pre-Gate:** Within the Specialist Decision Gate ([`foundation_core.md`](foundation_core.md)), Level 3A (`skill_commander.md`) checks MCP/plugin dependencies (`list_plugin_accounts`, `search_marketplace`), binds `context7-mcp` + domain skills, and escalates disconnected OAuth/sign-in gaps to Level 2 -> Level 1 CEO before execution tokens issue.
 - **Level 4 `AUTH-MGR-*` & QA Gate:** Level 4 subagents ([`agent_commander.md`](agent_commander.md)) receive allocated `SKILL.md` paths and scoped `<serverName>` targets from Level 2, enforce schema-first reads (`instructions.md` + `<toolName>.json`), preserve read-only `mcp_config.json`, pass Dept 08 (`verification-loop` via [`qa_commander.md`](qa_commander.md)) + Dept 10 (`gitleaks`, `security-review`) QA, and clear `manage_task` (Rule 26) before completion.
 
 ---
@@ -158,4 +158,4 @@ MCP usage operates under read-only config locks, zero-secret scanning, determini
 - [ ] **Encoding & Size Ceiling:** `<= 16,384 B` optimal (`< 20,480 B` Rule 27 limit), `< 500` lines, single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`), pure LF (`CRLF=0`), `0` Devanagari (`[\u0900-\u097F]`).
 - [ ] **Structure & Link Integrity:** Balanced triple-backtick fences, quoted Mermaid nodes `id["..."]` (`0` HTML tags), non-empty leaf headings, and `100%` resolving relative / `file:///` links.
 - [ ] **Schema & Account Discipline:** `instructions.md` + `<toolName>.json` inspected pre-`call_mcp_tool`; `list_resources`/`read_resource` used for resources; `list_plugin_accounts` checked pre-CLI with `AGY_ACCOUNT=<accountName>` (never display label); `search_marketplace` used for external gaps without auto-install.
-- [ ] **Zero-Leak & Cross-SSOT Purity:** `mcp_config.json` read-only (`0` secret values/prefixes); `gitleaks detect --redact` and `--no-git --redact` pass (`exit 0`); cross-SSOT boundaries (`skill_commander.md`, `git_commander.md`, `slash_commander.md`) respected.
+- [ ] **Zero-Leak & Cross-SSOT Purity:** `mcp_config.json` read-only (`0` secret values/prefixes); `gitleaks detect --redact` and `--no-git --redact` pass (`exit 0`); cross-SSOT boundaries (`skill_commander.md`, `changes_commander.md`, `slash_commander.md`) respected.

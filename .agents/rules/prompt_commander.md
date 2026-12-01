@@ -2,8 +2,8 @@
 
 > **Authoritative Specification & Governance (Universal Rule 22, Level 3C SSOT):**
 > - **Specialist Role:** Level 3C Prompt Commander Specialist (`prompt_generation_specialist`)
-> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Code Commander** [`code_commander.md`](code_commander.md) | **Git Commander** [`git_commander.md`](git_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) | **QA Commander** [`qa_commander.md`](qa_commander.md) | **Agent Commander** [`agent_commander.md`](agent_commander.md)
-> - **Core & Navigation:** [`architecture_recommendation.md`](architecture_recommendation.md) | [`foundation_core.md`](foundation_core.md) | [`master_rules_navigator.md`](master_rules_navigator.md)
+> - **8-Commander Suite:** **Skill Commander** [`skill_commander.md`](skill_commander.md) | **Slash Commander** [`slash_commander.md`](slash_commander.md) | **Code Commander** [`code_commander.md`](code_commander.md) | **Changes Commander** [`changes_commander.md`](changes_commander.md) | **MCP Commander** [`mcp_commander.md`](mcp_commander.md) | **QA Commander** [`qa_commander.md`](qa_commander.md) | **Agent Commander** [`agent_commander.md`](agent_commander.md)
+> - **Core & Navigation:** [`foundation_core.md`](foundation_core.md) | [`rules_navigator.md`](rules_navigator.md)
 > - **Lead Department:** [`departmental_rules.md#dept-01-product-requirements`](departmental_rules.md#dept-01-product-requirements)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
@@ -212,8 +212,8 @@ The background **Sub Manager** continuously inspects the active process table an
 ### 8.1 Knowledge Crystallization
 Upon successful completion of all phases and independent QA Grade A+ certification per [`qa_commander.md`](qa_commander.md):
 1. Architectural decisions, schema changes, and defect resolutions are crystallized into [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) and `project_feature_memory.md`.
-2. All modifications are logged to the 5-tier changes log per Rule 6.
-3. Commits and upstream pushes are executed per Rule 15 ([`git_commander.md`](git_commander.md)).
+2. All modifications are logged to the 5-tier changes log per Rule 6 ([`changes_commander.md`](changes_commander.md)).
+3. Commits and upstream pushes are executed per Rule 15 ([`changes_commander.md`](changes_commander.md)).
 
 ### 8.2 Safe Pruning of Ephemeral Workspaces
 Once all permanent records are anchored, the temporary workspace `temp_prompt/<task_name>/` is safely pruned to maintain a clean repository root and eliminate workspace clutter.

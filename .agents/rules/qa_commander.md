@@ -1,8 +1,8 @@
 ﻿# QA Commander Architecture & Independent Verification Governance (Rule 13 & Pillar D)
 
 > **Universal QA, Testing & Verification SSOT (8-Commander Tier-1 SSOT Suite):**
-> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Git** [`git_commander.md`](git_commander.md) (`VCS`) | **MCP** [`mcp_commander.md`](mcp_commander.md) (`MCP`) | **Agent** [`agent_commander.md`](agent_commander.md) (`Runtime`)
-> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`architecture_recommendation.md`](architecture_recommendation.md) | [`master_rules_navigator.md`](master_rules_navigator.md) | [`universal_rules.md`](universal_rules.md) | [`special_operations_guide.md`](special_operations_guide.md)
+> - **8-Commander Peers:** **Skill** [`skill_commander.md`](skill_commander.md) (`3A`) | **Slash** [`slash_commander.md`](slash_commander.md) (`3B`) | **Prompt** [`prompt_commander.md`](prompt_commander.md) (`3C`) | **Code** [`code_commander.md`](code_commander.md) (`3D`) | **Changes** [`changes_commander.md`](changes_commander.md) (`VCS/Audit`) | **MCP** [`mcp_commander.md`](mcp_commander.md) (`MCP`) | **Agent** [`agent_commander.md`](agent_commander.md) (`Runtime`)
+> - **Core & Nav:** [`foundation_core.md`](foundation_core.md) | [`rules_navigator.md`](rules_navigator.md) | [`universal_rules.md`](universal_rules.md)
 > - **Lead Depts & Skill Directory:** [`departmental_rules.md`](departmental_rules.md) ([Dept 08](departmental_rules.md#dept-08-quality-assurance-testing) | [Dept 09](departmental_rules.md#dept-09-performance-web-vitals) | [Dept 10](departmental_rules.md#dept-10-appsec-infosec) | [Dept 12](departmental_rules.md#dept-12-devops-build-release)) | [`qa_testing_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/qa_testing_blueprint.md)
 > - **Active Working Memory:** [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md)
 > - **Developer Profile:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com` / [GitHub Profile](https://github.com/aiprincekumar))
@@ -38,7 +38,7 @@ flowchart TD
 | [`departmental_rules.md#dept-08-quality-assurance-testing`](departmental_rules.md#dept-08-quality-assurance-testing) | Engineering thresholds (`70/20/10` pyramid, `>= 80–85%` coverage, Playwright `getByRole`/`data-testid`, k6/Artillery, OWASP ZAP) and `Gate 8-A..8-C`. | 8-Battery sequence and Pillar D state rules stay here. |
 | [`qa_testing_blueprint.md`](file:///C:/Users/Atul%20Verma/.gemini/config/rules/archive/skill_archive/qa_testing_blueprint.md) | Level 3A QA skill inventory (`test-driven-development`, `verification-loop`, `e2e-testing`, `windows-desktop-e2e`, `eval-harness`) and gap queries. | Tier-1 governance and separation locks stay here. |
 | [`foundation_core.md`](foundation_core.md) (Rule 27) | Constitutional precedence of `antigravity-universal-rules` and dual-directory MD5 parity mandate. | `check-rules-health.js` QA gates and post-QA pruning order stay here. |
-| [`code_commander.md`](code_commander.md) & [`git_commander.md`](git_commander.md) | Rule 28 modularity (`< 500 L`, fn `<= 50 L`) and Rule 15 `gitleaks` / 3-point Git push proof. | QA Battery 3 & Battery 6 verification executes here. |
+| [`code_commander.md`](code_commander.md) & [`changes_commander.md`](changes_commander.md) | Rule 28 modularity (`< 500 L`, fn `<= 50 L`) and Rule 15 `gitleaks` / 3-point Git push proof + Rule 6/8 logs/BOM. | QA Battery 3 & Battery 6 verification executes here. |
 
 ---
 
@@ -66,11 +66,11 @@ Independent Level 4 QA (`verification-loop`, `production-audit`) executes all ap
 | Battery # & Name | Deterministic Checks & Pass Bar | Tools / Commands | SSOT Link |
 | :--- | :--- | :--- | :--- |
 | **1: Structural & Links** | `100%` resolving relative & `file:///` links (`Broken=0`, matching `#heading` anchors); even fences; quoted Mermaid `id["..."]` (`0` HTML tags); non-empty headings. | Node AST/regex verifier | `qa_commander.md`, [`prompt_commander.md`](prompt_commander.md) |
-| **2: Encoding & Purity** | Exact single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`); pure LF (`CRLF=0`) on rules/scripts; `0` Devanagari (`[\u0900-\u097F]`) outside `Rule In Hindi`. | Byte check, `check-rules-health.js` | [`special_operations_guide.md`](special_operations_guide.md) |
+| **2: Encoding & Purity** | Exact single UTF-8 BOM (`0xEF, 0xBB, 0xBF`, `DoubleBOM=False`); pure LF (`CRLF=0`) on rules/scripts; `0` Devanagari (`[\u0900-\u097F]`) outside `Rule In Hindi`. | Byte check, `check-rules-health.js` | [`changes_commander.md`](changes_commander.md) |
 | **3: Capacity & Rule 28** | Rule docs `< 20 KB` (`< 20,480 B`) target / `< 24 KB` max; `GEMINI.md < 24 KB` + lines `1–65` SHA-256 intact; code `< 500 L` (`> 700 L` / `> 24 KB` split, fn `<= 50 L`, depth `<= 4`, CC `<= 10`). | Byte counter, AST checks | [`code_commander.md`](code_commander.md) |
 | **4: Functional & E2E** | `100%` passing suites (`exit 0`, `0` skips); Red-Green regression tests; `/browser` checks citing `BROWSER_HOST_FACTS` only. | `pytest`, `unittest`, `npm test`, `npx vitest run`, `npx playwright test` | Dept 08, [`slash_commander.md`](slash_commander.md) |
 | **5: Static & Lint** | `0` compiler, type, syntax, or linter errors/warnings across modified languages. | `npx tsc --noEmit`, `pyright`, `npm run lint`, `npm run build`, `ruff check`, `py_compile`, `node --check` | Dept 05, Dept 08 |
-| **6: Security & Secrets** | `0` secret leaks in git history or working tree (`exit 0`); `0` High/Crit prod CVEs; OWASP Top 10 & input/auth safety verified. | `gitleaks detect --redact`, `gitleaks detect --no-git --redact`, `secret_scanner.py`, `security-review` | [`git_commander.md`](git_commander.md), Dept 10 |
+| **6: Security & Secrets** | `0` secret leaks in git history or working tree (`exit 0`); `0` High/Crit prod CVEs; OWASP Top 10 & input/auth safety verified. | `gitleaks detect --redact`, `gitleaks detect --no-git --redact`, `secret_scanner.py`, `security-review` | [`changes_commander.md`](changes_commander.md), Dept 10 |
 | **7: Rules Sentinel & Scope** | `npm run rules:check` / `task rules:check` `exit 0`; `.agents/rules/` MD5 parity; `npm run test:decision-gate` `exit 0`; `0` out-of-scope workspace edits. | `npm run rules:check`, `npm run test:decision-gate`, `git status --short` | `qa_commander.md`, [`foundation_core.md`](foundation_core.md) |
 | **8: Hygiene, Prune & Sync** | `manage_task` (`list`) & `manage_subagents` (`list`) show `0` dangling tasks/ports; `temp_prompt/<task>/` ready to prune; Rule 6 `changes_log/` + Rule 23 `memory.md` Sec 0 synced. | `manage_task`, `manage_subagents`, `changes_log_engine.py`, `memory-sync-sentinel` | [`agent_commander.md`](agent_commander.md), [`prompt_commander.md`](prompt_commander.md) |
 
@@ -90,7 +90,7 @@ Verified via `npm run test:decision-gate` (`scripts/gate-state-validator.js`). L
 
 1. **Step 1 — Independent 8-Battery QA (`GRADE_A_PLUS`) Runs FIRST:** Execute Batteries 1–8 while `temp_prompt/<task>/` artifacts remain inspectable on disk.
 2. **Step 2 — Ephemeral Pruning (`temp_prompt/<task>/`):** ONLY after `GRADE_A_PLUS` signoff, remove the task's `temp_prompt/<task>/` dossier per [`prompt_commander.md`](prompt_commander.md) (preserving permanent `temp_prompt/README.md` only where a repo explicitly uses one).
-3. **Step 3 — Post-Prune `gitleaks` & Rule 15 Release:** Execute final `gitleaks` scans and commit/push via [`git_commander.md`](git_commander.md) with 3-point terminal proof (`git log -1`, `git push`, `git status`).
+3. **Step 3 — Post-Prune `gitleaks` & Rule 15 Release:** Execute final `gitleaks` scans and commit/push via [`changes_commander.md`](changes_commander.md) with 3-point terminal proof (`git log -1`, `git push`, `git status`).
 4. **Step 4 — Final Rule 6 & Rule 23 Sync:** Finalize 5-tier `changes_log/` (`scripts/audit/changes_log_engine.py`) and [`memory.md`](file:///C:/Users/Atul%20Verma/.gemini/memory.md) Sec 0 (`COMPLETED`).
 
 ---
