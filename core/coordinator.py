@@ -14,6 +14,7 @@ from core.coordinator_helpers import (
     build_telemetry_payload, evaluate_waiting_gates, evaluate_system_blockers,
     clear_coord_blocker_latch, record_coord_lifecycle, close_apps_with_history,
     apply_update_config_cmd, prepare_power_action_history, flush_before_power_action,
+    clamp_effective_grace_window, compute_waiting_deadline_ts, is_ai_recheck_due,
 )
 from core.coordinator_monitoring import clear_disabled_hw_telemetry, evaluate_ai_if_enabled
 from core.history import HistoryStore, finalize_power_dispatch, get_runtime_history_store, record_grace_event
@@ -41,6 +42,7 @@ class SentinelCoordinator:
 
         self.state, self.ai_state = LifecycleState.IDLE_MONITORING, AntiGravityAIState.READY.value
         self._loop_counter = 0
+        self._reset_ai_schedule()
         self.remaining_countdown_seconds = self._default_mode_seconds()
         self.baseline_input_tick = input_hook.get_last_input_tick()
         self.apps_closed = self.shutdown_dispatched = False
@@ -52,17 +54,12 @@ class SentinelCoordinator:
         self._worker_thread: Optional[threading.Thread] = None
         self._stop_event, self._demo_timer, self._state_lock = threading.Event(), None, threading.RLock()
 
-    def _default_mode_seconds(self) -> int:
-        return resolve_mode_duration_seconds(self.target_mode, self.config.master_shutdown_timer_min, getattr(self.config, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS))
+    def _reset_ai_schedule(self) -> None:
+        self._last_ai_eval_ts, self._waiting_deadline_ts = 0.0, None
 
-    def _effective_grace_window(self) -> int:
-        if self.target_mode == TargetMode.DEMO_30S: return 10
-        if self.target_mode == TargetMode.SIMULATION: return min(10, self._default_mode_seconds())
-        if self.target_mode == TargetMode.DEMO_10S: return min(2, int(self.config.pre_shutdown_close_window_sec))
-        return int(self.config.pre_shutdown_close_window_sec)
-
-    def effective_user_inactivity_threshold(self) -> float:
-        return 10.0 if self.target_mode in (TargetMode.DEMO_30S, TargetMode.DEMO_10S) else float(self.config.user_inactivity_sec)
+    def _default_mode_seconds(self) -> int: return resolve_mode_duration_seconds(self.target_mode, self.config.master_shutdown_timer_min, getattr(self.config, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS))
+    def _effective_grace_window(self) -> int: return clamp_effective_grace_window(self.target_mode, self.config.pre_shutdown_close_window_sec, self._default_mode_seconds())
+    def effective_user_inactivity_threshold(self) -> float: return 10.0 if self.target_mode in (TargetMode.DEMO_30S, TargetMode.DEMO_10S) else float(self.config.user_inactivity_sec)
 
     def set_target_mode(self, mode: Union[TargetMode, str]) -> TargetMode:
         """Switch between LIVE, DEMO_30S, DEMO_10S, and SIMULATION modes."""
@@ -73,7 +70,7 @@ class SentinelCoordinator:
         if self.apps_closed:
             shutdown_dispatcher.abort_shutdown(dry_run=self.dry_run, logger=self.logger); self.apps_closed = False
         self.dry_run = self.target_mode in (TargetMode.SIMULATION, TargetMode.DEMO_10S)
-        clear_coord_blocker_latch(self)
+        clear_coord_blocker_latch(self); self._reset_ai_schedule()
         self.state = LifecycleState.IDLE_MONITORING
         self.is_paused = self.shutdown_dispatched = False
         self.remaining_countdown_seconds = self._default_mode_seconds()
@@ -101,14 +98,9 @@ class SentinelCoordinator:
     def _emit_state(self, **kwargs: Any) -> None: self.emit_event("STATE_CHANGE", self._state_payload(**kwargs))
     def _emit_ai(self, **kwargs: Any) -> None: self.emit_event("AI_STATE_CHANGE", {"ai_state": self.ai_state, "workers": self._last_subagent_count, **kwargs})
 
-    def _read_idle_seconds(self) -> float:
-        return read_idle_seconds(input_hook)
-
-    def _state_payload(self, **kwargs: Any) -> Dict[str, Any]:
-        return build_state_payload(self, input_hook, kwargs)
-
-    def _build_telemetry_payload(self, hw: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        return build_telemetry_payload(self, hw=hw)
+    def _read_idle_seconds(self) -> float: return read_idle_seconds(input_hook)
+    def _state_payload(self, **kwargs: Any) -> Dict[str, Any]: return build_state_payload(self, input_hook, kwargs)
+    def _build_telemetry_payload(self, hw: Optional[Dict[str, Any]] = None) -> Dict[str, Any]: return build_telemetry_payload(self, hw=hw)
 
     def _get_waiting_mode_enum(self) -> waiting_gate.WaitingMode:
         m = (self.config.waiting_mode or "").strip().lower()
@@ -121,18 +113,16 @@ class SentinelCoordinator:
             return True
         thresh = self.effective_user_inactivity_threshold()
         if input_hook.is_user_idle(threshold_seconds=thresh):
+            if self.state == LifecycleState.IDLE_MONITORING: self._reset_ai_schedule()
             self.state = LifecycleState.AI_EVALUATION
             self.logger.info(f"[COORDINATOR] User idle (>= {thresh}s) -> {self.state.value}.")
             self._emit_state(reason="user_idle"); return True
         if self.state != LifecycleState.IDLE_MONITORING:
-            self.state = LifecycleState.IDLE_MONITORING; self._emit_state(reason="user_active")
+            self._reset_ai_schedule(); self.state = LifecycleState.IDLE_MONITORING; self._emit_state(reason="user_active")
         return False
 
-    def _evaluate_waiting_gates(self, eval_res: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        return evaluate_waiting_gates(self, eval_res, waiting_gate)
-
-    def _evaluate_system_blockers(self, eval_res: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        return evaluate_system_blockers(self, eval_res, process_tree, evaluate_hardware_block)
+    def _evaluate_waiting_gates(self, eval_res: Dict[str, Any]) -> Optional[Dict[str, Any]]: return evaluate_waiting_gates(self, eval_res, waiting_gate)
+    def _evaluate_system_blockers(self, eval_res: Dict[str, Any]) -> Optional[Dict[str, Any]]: return evaluate_system_blockers(self, eval_res, process_tree, evaluate_hardware_block)
 
     def _update_ai_snapshot(self, eval_res: Dict[str, Any], emit: bool = True) -> None:
         self._last_active_count, self._last_subagent_count, self._last_summary = eval_res.get("active_count", 0), eval_res.get("subagent_count", 0), eval_res.get("summary", "")
@@ -142,12 +132,18 @@ class SentinelCoordinator:
             self.ai_state = new_ai
             self._emit_ai(summary=self._last_summary, active_count=self._last_active_count, subagent_count=self._last_subagent_count)
 
+    def _ai_recheck_due(self, now: Optional[float] = None) -> bool: return is_ai_recheck_due(self, now=now)
+
     def step_ai_evaluation(self, idle_buffer: int = 30) -> Dict[str, Any]:
         """Step 2: Inspect transcripts, process tree, waiting gates, and hardware limits."""
+        self._last_ai_eval_ts = time.monotonic()
         eval_res = evaluate_ai_if_enabled(self, idle_buffer=idle_buffer, emit=True, sentinel_cls=TranscriptSentinel)
         for check in (self._evaluate_waiting_gates, self._evaluate_system_blockers):
             blocked = check(eval_res)
-            if blocked: return blocked
+            if blocked:
+                self._waiting_deadline_ts = compute_waiting_deadline_ts(self, blocked, waiting_gate.WaitingMode.UNLIMITED)
+                return blocked
+        self._waiting_deadline_ts = None
         self.state, self.ai_state = LifecycleState.COUNTDOWN_ACTIVE, AntiGravityAIState.READY.value
         clear_coord_blocker_latch(self)
         self.remaining_countdown_seconds, self.baseline_input_tick = self._default_mode_seconds(), input_hook.get_last_input_tick()
@@ -159,8 +155,7 @@ class SentinelCoordinator:
 
     def check_physical_interrupt(self, current_tick: Optional[int] = None) -> bool:
         """Check for physical mouse/keyboard activity during countdown."""
-        if self.is_paused:
-            return False
+        if self.is_paused: return False
         curr = current_tick if current_tick is not None else input_hook.get_last_input_tick()
         if self.baseline_input_tick > 0 and curr > self.baseline_input_tick:
             self.logger.warning(f"[COORDINATOR] Physical input detected ({curr} > {self.baseline_input_tick}).")
@@ -186,9 +181,7 @@ class SentinelCoordinator:
         self._close_apps_for_shutdown(); self._emit_state(apps_closed=True)
         record_grace_event(self.history_store, self.emit_event, {"mode": self.target_mode.value, "dry_run": self.dry_run, "grace_sec": grace_window, "remaining_sec": self.remaining_countdown_seconds, "target_action": getattr(self.config, "target_action", "Shutdown"), "apps_closed_count": len(self.closed_apps_list)})
 
-    def _flush_before_power_action(self) -> None:
-        """Flush log handlers, checkpoint history WAL, and release single-instance lock prior to OS power action."""
-        flush_before_power_action(self, release_single_instance_lock)
+    def _flush_before_power_action(self) -> None: flush_before_power_action(self, release_single_instance_lock)
 
     def _execute_power_sequence(self, trigger_label: str, force: bool = False) -> None:
         pre_rec = prepare_power_action_history(self, trigger_label, force=force)
@@ -257,7 +250,7 @@ class SentinelCoordinator:
         self._demo_timer.daemon = True; self._demo_timer.start()
 
     def reset_to_idle(self, reason: str = "demo_completed") -> None:
-        self.is_paused = self.apps_closed = self.shutdown_dispatched = False
+        self.is_paused = self.apps_closed = self.shutdown_dispatched = False; self._reset_ai_schedule()
         self.state, self.remaining_countdown_seconds, self.baseline_input_tick = LifecycleState.IDLE_MONITORING, self._default_mode_seconds(), input_hook.get_last_input_tick()
         self._emit_state(reason=reason, remaining=self.remaining_countdown_seconds)
 
@@ -273,11 +266,12 @@ class SentinelCoordinator:
         self._execute_power_sequence("Manual force shutdown", force=True)
 
     def update_config(self, new_config: SettingsConfig) -> None:
-        self.config = new_config; self.config.clamp()
+        self.config = new_config; self.config.clamp(); self._reset_ai_schedule()
         enabled = resolve_enabled_monitors(self.config)
         self._last_hw_telemetry = clear_disabled_hw_telemetry(self._last_hw_telemetry, enabled)
         if not enabled.get("ai", True):
             self._last_active_count = self._last_subagent_count = 0; self._last_summary = ""; self.ai_state = AntiGravityAIState.READY.value
+            if self.state == LifecycleState.WAITING_USER_PROMPT: self.state = LifecycleState.AI_EVALUATION
         if self.state == LifecycleState.IDLE_MONITORING: self.remaining_countdown_seconds = self._default_mode_seconds()
         self.emit_event("CONFIG_UPDATED", self.config.to_dict())
         self.emit_event("TELEMETRY", self._build_telemetry_payload())
@@ -311,8 +305,7 @@ class SentinelCoordinator:
         except Exception: pass
 
     def _step_background_state(self) -> None:
-        if self.is_paused:
-            return
+        if self.is_paused: return
         if self.state in (LifecycleState.COUNTDOWN_ACTIVE, LifecycleState.PRE_SHUTDOWN_GRACE):
             self.check_physical_interrupt(); self.tick_countdown(1); return
         if self.state == LifecycleState.IDLE_MONITORING:
@@ -320,7 +313,7 @@ class SentinelCoordinator:
         if self.state in (LifecycleState.AI_EVALUATION, LifecycleState.WAITING_USER_PROMPT):
             if not input_hook.is_user_idle(threshold_seconds=self.effective_user_inactivity_threshold()):
                 self.step_user_inactivity_check()
-            elif self.state == LifecycleState.AI_EVALUATION or self._loop_counter % 2 == 0:
+            elif self._ai_recheck_due():
                 self.step_ai_evaluation()
 
     def _interruptible_sleep(self, duration: float, step: float = 0.2) -> None:

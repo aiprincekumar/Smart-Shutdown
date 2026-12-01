@@ -11,7 +11,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from core.app_targets import APP_PROCESS_MAPPING, CRITICAL_OS_WHITELIST, DEFAULT_APP_CLOSING_TARGETS, TARGETED_USER_APPS
+from core.app_targets import (
+    APP_PROCESS_MAPPING, CRITICAL_OS_WHITELIST, DEFAULT_APP_CLOSING_TARGETS,
+    TARGETED_USER_APPS, match_app_target as _match_app_target,
+)
 from core.instance_lock import (
     PROCESSENTRY32, _is_smart_shutdown_pid, _read_lock_pid, _terminate_stale_instance,
     _wait_for_pid_exit, acquire_single_instance_lock, get_ancestor_process_ids,
@@ -37,23 +40,6 @@ DEFAULT_COUNTDOWN_SECONDS = 900
 DEFAULT_IDLE_BUFFER_SECONDS = 60
 DEFAULT_POLL_INTERVAL = 5
 DEFAULT_WINDOW_HOURS = 2.0
-
-
-def _match_app_target(pname: str, title: str, app_targets: Dict[str, bool]) -> Optional[bool]:
-    """Match process name or window title against APP_PROCESS_MAPPING target entries."""
-    for app_name, spec in APP_PROCESS_MAPPING.items():
-        if app_name == "AntiGravity":
-            continue
-        if pname not in spec["processes"] and not any(kw in pname or kw in title for kw in spec["keywords"]):
-            continue
-        if app_name in app_targets:
-            return bool(app_targets[app_name])
-        if app_name == "Adobe Acrobat Reader" and "Adobe Acrobat" in app_targets:
-            return bool(app_targets["Adobe Acrobat"])
-        if app_name == "Opera Browser" and "Opera" in app_targets:
-            return bool(app_targets["Opera"])
-        return True
-    return None
 
 
 def should_close_process(
@@ -145,7 +131,7 @@ class SettingsConfig:
     monitoring_features: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_MONITORING_FEATURES))
 
     def _sync_monitoring_features(self) -> None:
-        """Normalize monitoring_features across 13 keys and enforce DEC-01/DEC-03 invariants."""
+        """Normalize monitoring_features across 14 keys and enforce DEC-01/DEC-03 invariants."""
         self.monitoring_features = normalize_monitoring_features(self.monitoring_features, enforce_locked=True)
         self.audio_inhibit_enabled = bool(self.audio_inhibit_enabled) and self.monitoring_features.get("audio") is not False
 

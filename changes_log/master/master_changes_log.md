@@ -1,4 +1,13 @@
-﻿## [CHG-20261202-002] - 2026-12-02 02:56:00
+﻿## [CHG-20261202-003] - 2026-12-02 04:18:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261202-003_2026-12-02_04-18-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-003_2026-12-02_04-18-00.md)
+- **Target Scope:** `core/app_targets.py` (`120` L), `core/config.py` (`220` L), `core/coordinator.py` (`340` L), `core/coordinator_helpers.py` (`195` L), `gui/app_event_bridge.py` (`341` L), `gui/unified_app.py` (`310` L), `gui/components/status_formatter.py` (`226` L), `gui/components/settings_app_grid.py` (`283` L), `gui/components/settings_card_builders.py` (`391` L), `gui/components/settings_deck.py` (`205` L), `gui/components/settings_monitoring_grid.py` (`226` L), `gui/components/settings_view.py` (`395` L), `tests/test_settings_e2e_full.py` (`332` L), `tests/test_settings_e2e_ui.py` (`188` L), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Completed Settings E2E Audit & Refinement (`TASK-SETTINGS-E2E-AUDIT-001` / `AUTH-MGR-20261202-SETTINGS-E2E-REL`): wired `ai_recheck_interval_min`, `gate_blocked`, grace clamping & `"grace"` banner, exact-process-first `match_app_target()`, `SettingsView` config isolation, atomic startup rollback & `sync_os_startup`, `_last_saved_config_dict` `execution_mode` diffs, `minimize_to_tray` `dock_to_tray()` fallback, and `SettingsDeck` `"Timer"` alignment; added dynamic `"Hybrid ({m}m)"` & disabled timeout slider in `"Unlimited"` mode, `3600s`/`10000` slider caps, active sub-tab border, search `✕`/`<Escape>`, responsive `wraplength`, collapse scroll sync, and dirty `*` indicator; authored `tests/test_settings_e2e_full.py` & `tests/test_settings_e2e_ui.py`, pruned `temp_prompt/settings_e2e_audit_refinement/`, and synced dual `memory.md` (`S.No 040`).
+- **Verification:** `pytest` **174/174** (+ 30 subtests), `unittest` **174/174**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git --redact`), `exit code 0`.
+
+---
+
+## [CHG-20261202-002] - 2026-12-02 02:56:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261202-002_2026-12-02_02-56-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-002_2026-12-02_02-56-00.md)
 - **Target Scope:** `gui/components/settings_view.py` (`353` L), `gui/components/settings_card_builders.py` (`292` L), `gui/components/settings_app_grid.py` (`273` L), `gui/components/settings_monitoring_grid.py` (`223` L), `gui/unified_app.py` (`309` L), `tests/test_settings_tab_ux.py` (`332` L), `scripts/check-rules-health.js` (`230` L), `.agents/rules/*` (`13/13`), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`

@@ -13,6 +13,7 @@ from core.monitoring_registry import (
     MONITORING_FEATURE_SPECS, MONITORING_KEYS, MonitorFeatureSpec, OPTIONAL_MONITOR_KEYS,
 )
 from gui.components.modern_checkbox import ModernCheckbox
+from gui.components.settings_card_builders import bind_responsive_wrap
 from gui.theme import (
     ACCENT_CYAN, BG_BASE, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD,
     FONT_BADGE, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
@@ -105,10 +106,12 @@ def _create_monitor_card(
     cb.pack(side="right", padx=(6, 2))
     if spec.locked:
         _apply_locked_checkbox(cb)
-    tk.Label(
+    desc_lbl = tk.Label(
         card, text=spec.description, font=FONT_BADGE, fg=TEXT_SECONDARY,
         bg=BG_SURFACE, wraplength=235, justify="left", anchor="w",
-    ).pack(anchor="w", pady=(3, 0))
+    )
+    desc_lbl.pack(anchor="w", pady=(3, 0))
+    bind_responsive_wrap(card, desc_lbl, 180, 56)
     return (card, spec, badge_lbl, cb)
 
 

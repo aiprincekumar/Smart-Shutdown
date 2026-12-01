@@ -36,7 +36,12 @@ def _resolve_active_countdown_banner(
         if "remaining" in telemetry_data and rem > 0:
             return (f"✔ Demo Mode — Simulated Countdown ({rem}s left)", "#34D399", "#152620", "#10B981")
         return ("✔ Demo Mode — Simulated Eligible for Shutdown", "#34D399", "#152620", "#10B981")
-    grace_win = int(telemetry_data.get("grace_window", telemetry_data.get("pre_shutdown_close_window_sec", 30)))
+    grace_win = int(
+        telemetry_data.get(
+            "grace_window",
+            telemetry_data.get("grace", telemetry_data.get("pre_shutdown_close_window_sec", 30)),
+        )
+    )
     if state == "PRE_SHUTDOWN_GRACE" or rem <= grace_win:
         return (f"⏳ Countdown Running ({rem}s) — Grace period active", STATUS_ORANGE, "#2E1C12", STATUS_ORANGE)
     grace_in = max(0, rem - grace_win)

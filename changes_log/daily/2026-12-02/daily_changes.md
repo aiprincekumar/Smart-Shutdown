@@ -6,6 +6,15 @@
 
 ---
 
+## [CHG-20261202-003] - 2026-12-02 04:18:00
+- **Change ID:** `CHG-20261202-003`
+- **Timestamp:** `2026-12-02 04:18:00`
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261202-003_2026-12-02_04-18-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-003_2026-12-02_04-18-00.md)
+- **Target Files:** `core/{app_targets,config,coordinator,coordinator_helpers}.py`, `gui/{app_event_bridge,unified_app}.py`, `gui/components/{status_formatter,settings_app_grid,settings_card_builders,settings_deck,settings_monitoring_grid,settings_view}.py`, `tests/test_settings_e2e_{full,ui}.py`, `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary Reason:** Executed `TASK-SETTINGS-E2E-AUDIT-001` (`AUTH-MGR-20261202-SETTINGS-E2E-REL`): wired `ai_recheck_interval_min`, `gate_blocked`, grace clamping & `"grace"` banner, exact-process-first `match_app_target()`, `SettingsView` config clone, startup rollback & `sync_os_startup`, `_last_saved_config_dict` mode diffs, `dock_to_tray()`, & `"Timer"` value; refined `"Hybrid ({m}m)"` & disabled timeout slider, `3600s`/`10000` caps, sub-tab border, search `✕`/`<Escape>`, responsive `wraplength`, collapse scroll sync, & dirty `*` indicator; authored `test_settings_e2e_full.py` & `test_settings_e2e_ui.py`, pruned `temp_prompt/settings_e2e_audit_refinement/`, and synced dual `memory.md` (`S.No 040`).
+- **Verification Proof:** `pytest` **174/174** (+ 30 subtests), `unittest` **174/174**, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks, `exit code 0`.
+
 ## [CHG-20261202-002] - 2026-12-02 02:56:00
 - **Change ID:** `CHG-20261202-002`
 - **Timestamp:** `2026-12-02 02:56:00`

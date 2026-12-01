@@ -7,11 +7,11 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from dataclasses import dataclass
 import tkinter as tk
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from gui.components.modern_checkbox import ModernCheckbox
 from gui.theme import (
-    ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
+    ACCENT_CYAN, BG_BASE, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
     FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD,
     TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 )
@@ -57,6 +57,24 @@ class RadioCardConfig:
     keywords: str
 
 
+def bind_responsive_wrap(card: tk.Widget, desc_lbl: tk.Label, min_wrap: int, pad_px: int) -> None:
+    """Dynamically adjust description wraplength on card resize when delta >= 8px."""
+    def _on_configure(event: tk.Event) -> None:
+        if getattr(event, "widget", None) is not card or int(getattr(event, "width", 0)) <= 1:
+            return
+        try:
+            if not desc_lbl.winfo_exists():
+                return
+            target = max(min_wrap, int(event.width) - pad_px)
+            current = int(float(desc_lbl.cget("wraplength") or 0))
+            if abs(target - current) >= 8:
+                desc_lbl.config(wraplength=target)
+        except (tk.TclError, ValueError):
+            pass
+
+    card.bind("<Configure>", _on_configure, add="+")
+
+
 def create_toggle_card(
     parent: tk.Widget,
     spec: ToggleCardConfig,
@@ -70,11 +88,14 @@ def create_toggle_card(
     lbl = tk.Frame(row, bg=BG_SURFACE)
     lbl.pack(side="left", fill="x", expand=True)
     tk.Label(lbl, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
-    wrap = wraplength or spec.wraplength or (235 if pad[0] <= 10 else 560)
-    tk.Label(
+    is_two_col = pad[0] <= 10
+    wrap = wraplength or spec.wraplength or (235 if is_two_col else 560)
+    desc_lbl = tk.Label(
         lbl, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
         bg=BG_SURFACE, wraplength=wrap, justify="left", anchor="w",
-    ).pack(anchor="w", fill="x", pady=(2, 0))
+    )
+    desc_lbl.pack(anchor="w", fill="x", pady=(2, 0))
+    bind_responsive_wrap(card, desc_lbl, 180 if is_two_col else 260, 56 if is_two_col else 80)
     ModernCheckbox(row, variable=spec.var, command=spec.on_toggle, bg=BG_SURFACE).pack(side="right", padx=4)
     return card
 
@@ -97,19 +118,22 @@ def bind_slider_label(var: Any, lbl_val: tk.Label, unit: str, is_double: bool) -
     var.trace_add("write", _sync)
 
 
-def add_slider_card(view: Any, spec: SliderCardConfig) -> None:
-    """Create a Fluent Dark horizontal slider card and register it in view._cards."""
+def add_slider_card(view: Any, spec: SliderCardConfig) -> Dict[str, Any]:
+    """Create a Fluent Dark horizontal slider card, register it, and return widget handles."""
     card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
     row_top = tk.Frame(card, bg=BG_SURFACE)
     row_top.pack(fill="x")
-    tk.Label(row_top, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(side="left")
+    title_lbl = tk.Label(row_top, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE)
+    title_lbl.pack(side="left")
     init_txt = f"{spec.var.get():.1f}{spec.unit}" if spec.is_double else f"{int(spec.var.get())}{spec.unit}"
     lbl_val = tk.Label(row_top, text=init_txt, font=FONT_BODY_BOLD, fg=ACCENT_CYAN, bg=BG_SURFACE)
     lbl_val.pack(side="right")
-    tk.Label(
+    desc_lbl = tk.Label(
         card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
-        bg=BG_SURFACE, wraplength=560, justify="left",
-    ).pack(anchor="w", pady=(2, 4))
+        bg=BG_SURFACE, wraplength=560, justify="left", anchor="w",
+    )
+    desc_lbl.pack(anchor="w", pady=(2, 4))
+    bind_responsive_wrap(card, desc_lbl, 260, 80)
     scale = tk.Scale(
         card, variable=spec.var, from_=spec.from_, to=spec.to_, orient="horizontal",
         bg=BG_SURFACE, fg=TEXT_PRIMARY, troughcolor=BG_SUBSURFACE, highlightthickness=0, bd=0,
@@ -119,25 +143,32 @@ def add_slider_card(view: Any, spec: SliderCardConfig) -> None:
     scale.pack(fill="x", pady=(2, 0))
     bind_slider_label(spec.var, lbl_val, spec.unit, spec.is_double)
     view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
+    return {"card": card, "title": title_lbl, "value": lbl_val, "desc": desc_lbl, "scale": scale}
 
 
-def add_radio_card(view: Any, spec: RadioCardConfig) -> None:
-    """Create a Fluent Dark radio selector card and register it in view._cards."""
+def add_radio_card(view: Any, spec: RadioCardConfig) -> Tuple[tk.Frame, Dict[str, tk.Radiobutton]]:
+    """Create a Fluent Dark radio selector card, register it, and return (card, buttons)."""
     card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
     tk.Label(card, text=spec.title, font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
-    tk.Label(
+    desc_lbl = tk.Label(
         card, text=spec.desc, font=FONT_BADGE, fg=TEXT_SECONDARY,
         bg=BG_SURFACE, wraplength=560, justify="left", anchor="w",
-    ).pack(anchor="w", pady=(2, 6))
+    )
+    desc_lbl.pack(anchor="w", pady=(2, 6))
+    bind_responsive_wrap(card, desc_lbl, 260, 80)
     radios = tk.Frame(card, bg=BG_SURFACE)
     radios.pack(fill="x")
+    buttons: Dict[str, tk.Radiobutton] = {}
     for label, val in spec.options:
-        tk.Radiobutton(
+        btn = tk.Radiobutton(
             radios, text=label, variable=spec.var, value=val,
             bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
             activebackground=BG_SURFACE, activeforeground=ACCENT_CYAN, font=FONT_BODY, cursor="hand2",
-        ).pack(side="left", padx=8)
+        )
+        btn.pack(side="left", padx=8)
+        buttons[val] = btn
     view._cards.append((card, spec.subtab, f"{spec.title} {spec.desc} {spec.keywords}"))
+    return card, buttons
 
 
 def build_general_cards(view: Any) -> None:
@@ -166,18 +197,60 @@ def build_general_cards(view: Any) -> None:
         "How often the daemon re-evaluates AI sessions when busy.",
         "ai recheck interval minutes polling transcript", False,
     ))
-    add_radio_card(view, RadioCardConfig(
+    _card_wait, view._waiting_mode_radios = add_radio_card(view, RadioCardConfig(
         "general", "💬 Interactive Prompt Waiting Mode",
         "Select how Smart Shutdown handles pending ask_question / grill-me prompts.",
         view.var_waiting_mode,
-        (("Unlimited", "Unlimited"), ("Timer", "Timer"), ("Hybrid (10m)", "Hybrid")),
+        (("Unlimited", "Unlimited"), ("Timer", "Timer"), (f"Hybrid ({int(view.var_hybrid_timeout.get())}m)", "Hybrid")),
         "waiting mode prompt unlimited timer hybrid grill-me ask_question",
     ))
-    add_slider_card(view, SliderCardConfig(
+    view._hybrid_radio_btn = view._waiting_mode_radios.get("Hybrid")
+    widgets = add_slider_card(view, SliderCardConfig(
         "general", "⏱️ Hybrid Prompt Timeout (minutes)", view.var_hybrid_timeout, 1, 60, "m",
         "Max wait duration in Hybrid or Fixed Timer waiting mode before countdown resumes.",
         "waiting hybrid timeout timer prompt minutes", False,
     ))
+    widgets["note"] = tk.Label(
+        widgets["card"], text="Inactive in Unlimited mode — prompt waits indefinitely",
+        font=FONT_BADGE, fg=TEXT_MUTED, bg=BG_SURFACE, anchor="w", justify="left",
+    )
+    view._hybrid_timeout_widgets = widgets
+
+
+def sync_waiting_mode_ui(view: Any) -> None:
+    """Sync Hybrid ({m}m) radio text and conditional disabled state of Hybrid timeout slider."""
+    try:
+        mins = int(float(view.var_hybrid_timeout.get()))
+    except (tk.TclError, ValueError):
+        mins = 10
+    hybrid_btn = getattr(view, "_hybrid_radio_btn", None) or getattr(view, "_waiting_mode_radios", {}).get("Hybrid")
+    try:
+        if hybrid_btn is not None and hybrid_btn.winfo_exists():
+            hybrid_btn.config(text=f"Hybrid ({mins}m)")
+    except tk.TclError:
+        pass
+    widgets = getattr(view, "_hybrid_timeout_widgets", None)
+    if not widgets:
+        return
+    unlimited = str(view.var_waiting_mode.get()) == "Unlimited"
+    try:
+        scale, title, val, note = widgets["scale"], widgets["title"], widgets["value"], widgets["note"]
+        if not (scale.winfo_exists() and title.winfo_exists() and val.winfo_exists() and note.winfo_exists()):
+            return
+        if unlimited:
+            scale.config(state="disabled", activebackground=BORDER_MUTED, troughcolor=BG_BASE, cursor="arrow")
+            title.config(fg=TEXT_MUTED)
+            val.config(fg=TEXT_MUTED)
+            if note.winfo_manager() != "pack":
+                note.pack(anchor="w", pady=(4, 0))
+        else:
+            scale.config(state="normal", activebackground=ACCENT_CYAN, troughcolor=BG_SUBSURFACE, cursor="hand2")
+            title.config(fg=TEXT_PRIMARY)
+            val.config(fg=ACCENT_CYAN)
+            if note.winfo_manager() == "pack":
+                note.pack_forget()
+    except tk.TclError:
+        pass
 
 
 def build_limits_cards(view: Any) -> None:
@@ -194,7 +267,7 @@ def build_limits_cards(view: Any) -> None:
             "master countdown timer shutdown minutes duration", False,
         ),
         SliderCardConfig(
-            "limits", "Simulation Duration (seconds)", view.var_sim_timer, 10, 900, "s",
+            "limits", "Simulation Duration (seconds)", view.var_sim_timer, 10, 3600, "s",
             "Dry-run countdown duration in Simulation mode (default: 300s / 5m).",
             "simulation duration timer dry run seconds", False,
         ),
@@ -204,7 +277,7 @@ def build_limits_cards(view: Any) -> None:
             "cpu processor activity threshold busy percent", True,
         ),
         SliderCardConfig(
-            "limits", "Network Throughput Threshold (KB/s)", view.var_net, 0, 1000, " KB/s",
+            "limits", "Network Throughput Threshold (KB/s)", view.var_net, 0, 10000, " KB/s",
             "Inhibits shutdown if download throughput exceeds this speed.",
             "network throughput download transfer speed kb threshold", True,
         ),
@@ -225,10 +298,12 @@ def build_actions_cards(view: Any) -> None:
 
     card_mode = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=8)
     tk.Label(card_mode, text="🧪 Coordinator Execution Mode", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
-    tk.Label(
+    mode_desc = tk.Label(
         card_mode, text="Toggle between live system shutdown, 30s/10s demos, or 5m simulation.",
-        font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE, wraplength=560, justify="left",
-    ).pack(anchor="w", pady=(2, 6))
+        font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE, wraplength=560, justify="left", anchor="w",
+    )
+    mode_desc.pack(anchor="w", pady=(2, 6))
+    bind_responsive_wrap(card_mode, mode_desc, 260, 80)
     modes = tk.Frame(card_mode, bg=BG_SURFACE)
     modes.pack(fill="x")
     for m_val, m_lbl in (("Live", "⚡ Live"), ("Demo (30s)", "⚡ Demo (30s)"), ("Demo (10s)", "🧪 Demo (10s)"), ("Simulation", "🛡️ Simulation")):
@@ -263,6 +338,7 @@ def build_top_toolbar(view: Any) -> None:
         btn = tk.Button(
             left, text=label, font=FONT_BADGE, relief="flat", bd=0, padx=6, pady=3, cursor="hand2",
             bg="#0D2535" if act else BG_SUBSURFACE, fg=ACCENT_CYAN if act else TEXT_SECONDARY,
+            highlightthickness=1, highlightbackground=ACCENT_CYAN if act else BORDER_MUTED,
             activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
             command=lambda t=tid: view.set_subtab(t),
         )
@@ -277,7 +353,30 @@ def build_top_toolbar(view: Any) -> None:
         highlightthickness=1, highlightbackground=BORDER_MUTED, width=15,
     )
     view.entry_search.pack(side="left", padx=2)
+    view.btn_clear_search = tk.Button(
+        right, text="✕", font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY,
+        activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
+        relief="flat", bd=0, padx=4, pady=1, cursor="hand2", command=view.clear_search,
+    )
+    view.entry_search.bind("<Escape>", lambda _e: view.clear_search())
     view.search_var.trace_add("write", lambda *_: view.filter_settings(view.search_var.get()))
+
+
+def sync_search_clear_button(view: Any) -> None:
+    """Show the compact search clear button only when search_var is non-empty."""
+    btn = getattr(view, "btn_clear_search", None)
+    if btn is None:
+        return
+    try:
+        if not btn.winfo_exists():
+            return
+        has_text = bool(getattr(view, "search_var", None) and view.search_var.get())
+        if has_text and btn.winfo_manager() != "pack":
+            btn.pack(side="left", padx=(0, 2))
+        elif not has_text and btn.winfo_manager() == "pack":
+            btn.pack_forget()
+    except tk.TclError:
+        pass
 
 
 def build_footer(view: Any) -> None:

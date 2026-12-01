@@ -25,6 +25,28 @@ from gui.theme import (
 )
 
 
+_SCALAR_VARS = (
+    ("var_ai_recheck", "ai_recheck_interval_min", tk.IntVar, 5),
+    ("var_waiting_mode", "waiting_mode", tk.StringVar, "Hybrid"),
+    ("var_hybrid_timeout", "waiting_hybrid_timeout_min", tk.IntVar, 10),
+    ("var_timer", "master_shutdown_timer_min", tk.IntVar, 15),
+    ("var_sim_timer", "simulation_timer_sec", tk.IntVar, DEFAULT_SIMULATION_SECONDS),
+    ("var_pre_close", "pre_shutdown_close_window_sec", tk.IntVar, 30),
+    ("var_cpu", "cpu_threshold_pct", tk.DoubleVar, 15.0),
+    ("var_net", "network_threshold_kb", tk.DoubleVar, 50.0),
+    ("var_minimize_tray", "minimize_to_tray", tk.BooleanVar, True),
+    ("var_mini_hud_startup", "mini_hud_on_startup", tk.BooleanVar, True),
+    ("var_target_action", "target_action", tk.StringVar, "Shutdown"),
+)
+
+
+def _clone_config(config: Optional[SettingsConfig]) -> SettingsConfig:
+    """Return a deep-cloned, clamped SettingsConfig so UI edits never alias app.config."""
+    cloned = SettingsConfig.from_dict(config.to_dict()) if config is not None else SettingsConfig()
+    cloned.clamp()
+    return cloned
+
+
 class SettingsView(tk.Frame):
     """Tab 5 Settings View with 5 sub-tabs, collapsible category grid, and monitoring controls."""
 
@@ -34,8 +56,7 @@ class SettingsView(tk.Frame):
         self.history_store = kwargs.pop("history_store", None)
         self.on_history_event = kwargs.pop("on_history_event", None)
         super().__init__(parent, bg=BG_BASE, **kwargs)
-        self.config = config or SettingsConfig()
-        self.config.clamp()
+        self.config = _clone_config(config)
         self.on_save_callback, self.on_mode_change = on_save, on_mode_change
         self.active_subtab, self.search_query = "general", ""
         self._cards: List[Tuple[tk.Frame, str, str]] = []
@@ -46,8 +67,13 @@ class SettingsView(tk.Frame):
         self._monitoring_badges: Dict[str, tk.Label] = {}
         self._subtab_buttons: Dict[str, tk.Button] = {}
         self._mode_buttons: Dict[str, tk.Button] = {}
+        self._waiting_mode_radios: Dict[str, tk.Radiobutton] = {}
+        self._hybrid_radio_btn: Optional[tk.Radiobutton] = None
+        self._hybrid_timeout_widgets: Dict[str, Any] = {}
         self._syncing_ag = False
         self._clearing_search = False
+        self._loading_config, self._dirty = True, False
+        self._saved_mini_hud_startup = bool(getattr(self.config, "mini_hud_on_startup", True))
         self._status_after_id: Optional[str] = None
         self._init_variables()
         self._build_ui()
@@ -56,35 +82,26 @@ class SettingsView(tk.Frame):
     def _init_variables(self) -> None:
         """Initialize Tkinter state variables for all settings and 14 monitors."""
         c = self.config
-        self.var_startup = tk.BooleanVar(value=is_startup_enabled())
-        self.var_minimize_tray = tk.BooleanVar(value=getattr(c, "minimize_to_tray", True))
-        self.var_mini_hud_startup = tk.BooleanVar(value=getattr(c, "mini_hud_on_startup", True))
-        self.var_ai_recheck = tk.IntVar(value=getattr(c, "ai_recheck_interval_min", 5))
-        self.var_waiting_mode = tk.StringVar(value=getattr(c, "waiting_mode", "Hybrid"))
-        self.var_hybrid_timeout = tk.IntVar(value=getattr(c, "waiting_hybrid_timeout_min", 10))
+        self.var_startup = tk.BooleanVar(value=False)
         self.var_inactivity = tk.IntVar(value=max(1, c.user_inactivity_sec // 60))
-        self.var_timer = tk.IntVar(value=c.master_shutdown_timer_min)
-        self.var_sim_timer = tk.IntVar(value=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS))
-        self.var_pre_close = tk.IntVar(value=getattr(c, "pre_shutdown_close_window_sec", 30))
-        self.var_cpu = tk.DoubleVar(value=getattr(c, "cpu_threshold_pct", 15.0))
-        self.var_net = tk.DoubleVar(value=getattr(c, "network_threshold_kb", 50.0))
-        resolved_mon = resolve_enabled_monitors(c)
-        if not getattr(c, "audio_inhibit_enabled", True):
-            resolved_mon["audio"] = False
-        self.var_monitoring = {
-            spec.key: tk.BooleanVar(value=(True if spec.locked else bool(resolved_mon.get(spec.key, True))))
-            for spec in MONITORING_FEATURE_SPECS
-        }
-        self.var_audio = self.var_monitoring["audio"]
-        self.var_target_action = tk.StringVar(value=getattr(c, "target_action", "Shutdown"))
         self.var_exec_mode = tk.StringVar(value=getattr(c, "execution_mode", "Live"))
         self.var_close_antigravity = tk.BooleanVar(value=getattr(c, "close_antigravity", True))
+        for vname, attr, var_cls, default in _SCALAR_VARS:
+            setattr(self, vname, var_cls(value=getattr(c, attr, default)))
+        self.var_monitoring = {spec.key: tk.BooleanVar(value=True) for spec in MONITORING_FEATURE_SPECS}
+        self.var_audio = self.var_monitoring["audio"]
         t = getattr(c, "app_closing_targets", {}) or {}
         self.var_app_targets = {k: tk.BooleanVar(value=bool(t.get(k, v))) for k, v in DEFAULT_APP_CLOSING_TARGETS.items()}
         if "AntiGravity" in self.var_app_targets:
             self.var_app_targets["AntiGravity"].set(self.var_close_antigravity.get())
             self.var_app_targets["AntiGravity"].trace_add("write", lambda *_: self._sync_antigravity(True))
         self.var_close_antigravity.trace_add("write", lambda *_: self._sync_antigravity(False))
+        self.var_waiting_mode.trace_add("write", lambda *_: self._sync_waiting_mode_ui())
+        self.var_hybrid_timeout.trace_add("write", lambda *_: self._sync_waiting_mode_ui())
+        for vname, *_ in _SCALAR_VARS:
+            getattr(self, vname).trace_add("write", lambda *_: self._mark_dirty())
+        for var in (self.var_inactivity, self.var_close_antigravity, *self.var_app_targets.values(), *self.var_monitoring.values()):
+            var.trace_add("write", lambda *_: self._mark_dirty())
         self._saved_close_antigravity = self.var_close_antigravity.get()
         self._saved_app_targets = {k: v.get() for k, v in self.var_app_targets.items()}
 
@@ -143,11 +160,13 @@ class SettingsView(tk.Frame):
     def _toggle_category_collapse(self, cat_id: str) -> None:
         self._category_collapsed[cat_id] = not self._category_collapsed.get(cat_id, False)
         app_grid.apply_category_collapse(self, cat_id)
+        self.refresh_scroll_region()
 
     def _set_all_categories_collapsed(self, collapsed: bool) -> None:
         for cat_id in self._category_collapsed:
             self._category_collapsed[cat_id] = collapsed
             app_grid.apply_category_collapse(self, cat_id)
+        self.refresh_scroll_region()
 
     def _on_expand_all_categories(self) -> None:
         self._set_all_categories_collapsed(False)
@@ -210,6 +229,7 @@ class SettingsView(tk.Frame):
                 self.search_var.set("")
             finally:
                 self._clearing_search = False
+        card_builders.sync_search_clear_button(self)
         self._refresh_cards_visibility()
         try:
             if hasattr(self, "canvas") and self.canvas.winfo_exists():
@@ -219,10 +239,33 @@ class SettingsView(tk.Frame):
         self.refresh_scroll_region()
 
     def filter_settings(self, query: str) -> None:
+        card_builders.sync_search_clear_button(self)
         if self._clearing_search:
             return
         self.search_query = query.strip().lower()
         self._refresh_cards_visibility()
+
+    def clear_search(self) -> None:
+        """Clear search text, reset filter, and restore active sub-tab cards."""
+        if hasattr(self, "search_var") and self.search_var.get() != "":
+            self.search_var.set("")
+        else:
+            self.search_query = ""
+            card_builders.sync_search_clear_button(self)
+            self._refresh_cards_visibility()
+
+    def _sync_waiting_mode_ui(self) -> None:
+        card_builders.sync_waiting_mode_ui(self)
+
+    def _mark_dirty(self) -> None:
+        """Flag unsaved settings changes in the footer outside config loading."""
+        if self._loading_config or self._syncing_ag:
+            return
+        self._dirty = True
+        startup_on = bool(self.var_startup.get())
+        mini_changed = bool(self.var_mini_hud_startup.get()) != self._saved_mini_hud_startup
+        msg = "● Unsaved changes — click Save to sync Startup shortcut" if (startup_on and mini_changed) else "● Unsaved changes"
+        self.set_footer_status(msg, STATUS_AMBER, clear_ms=0)
 
     def _refresh_cards_visibility(self) -> None:
         app_grid.refresh_cards_visibility(self)
@@ -263,62 +306,61 @@ class SettingsView(tk.Frame):
             pass
 
     def _on_reset_clicked(self) -> None:
-        saved_ag = self._saved_close_antigravity
+        saved_ag, saved_mini = self._saved_close_antigravity, self._saved_mini_hud_startup
         saved_targets = dict(self._saved_app_targets)
-        self.load_config(SettingsConfig())
-        self._saved_close_antigravity = saved_ag
-        self._saved_app_targets = saved_targets
+        self.load_config(SettingsConfig(), sync_os_startup=False)
+        self._saved_close_antigravity, self._saved_mini_hud_startup = saved_ag, saved_mini
+        self._saved_app_targets, self._dirty = saved_targets, True
         if self.history_store is not None:
             emit = (lambda _t, r: self.on_history_event(r)) if callable(self.on_history_event) else None
             record_tray_or_hud_event(
                 self.history_store, "settings_reset", "Settings Reset to Defaults",
                 reason="User clicked Reset Defaults", mode=self.var_exec_mode.get(), source="gui", emit_fn=emit,
             )
-        self.set_footer_status("↺ Defaults loaded — click Save to apply", STATUS_AMBER)
+        self.set_footer_status("↺ Defaults loaded — click Save to apply", STATUS_AMBER, clear_ms=0)
 
     def _on_save_clicked(self) -> None:
         cfg = self.get_config()
         self.config = cfg
         self._saved_close_antigravity = bool(self.var_close_antigravity.get())
+        self._saved_mini_hud_startup = bool(self.var_mini_hud_startup.get())
         self._saved_app_targets = {k: bool(v.get()) for k, v in self.var_app_targets.items()}
+        self._dirty = False
         if self.on_save_callback:
             self.on_save_callback(cfg)
         self.set_footer_status("✓ Settings saved", STATUS_EMERALD)
 
-    def load_config(self, config: SettingsConfig) -> None:
-        """Load clamped SettingsConfig into controls and sync live startup status."""
-        self.config = config
-        self.config.clamp()
-        c = self.config
-        self.var_ai_recheck.set(getattr(c, "ai_recheck_interval_min", 5))
-        self.var_waiting_mode.set(getattr(c, "waiting_mode", "Hybrid"))
-        self.var_hybrid_timeout.set(getattr(c, "waiting_hybrid_timeout_min", 10))
-        self.var_inactivity.set(max(1, c.user_inactivity_sec // 60))
-        self.var_timer.set(c.master_shutdown_timer_min)
-        self.var_sim_timer.set(getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS))
-        self.var_pre_close.set(getattr(c, "pre_shutdown_close_window_sec", 30))
-        self.var_cpu.set(getattr(c, "cpu_threshold_pct", 15.0))
-        self.var_net.set(getattr(c, "network_threshold_kb", 50.0))
-        resolved_mon = resolve_enabled_monitors(c)
-        if not getattr(c, "audio_inhibit_enabled", True):
-            resolved_mon["audio"] = False
-        for key, var in self.var_monitoring.items():
-            var.set(True if key == "inactivity" else bool(resolved_mon.get(key, True)))
-        self.var_startup.set(bool(is_startup_enabled()))
-        self.var_minimize_tray.set(getattr(c, "minimize_to_tray", True))
-        self.var_mini_hud_startup.set(getattr(c, "mini_hud_on_startup", True))
-        self.var_target_action.set(getattr(c, "target_action", "Shutdown"))
-        self.sync_mode_buttons(getattr(c, "execution_mode", "Live"))
-        close_ag = getattr(c, "close_antigravity", True)
-        self.var_close_antigravity.set(close_ag)
-        targets = getattr(c, "app_closing_targets", {}) or {}
-        for app_name, var in self.var_app_targets.items():
-            var.set(close_ag if app_name == "AntiGravity" else bool(targets.get(app_name, True)))
-        self._saved_close_antigravity = close_ag
-        self._saved_app_targets = {k: v.get() for k, v in self.var_app_targets.items()}
-        self._update_all_category_states()
-        app_grid.update_master_app_counter(self)
-        mon_grid.sync_monitoring_counters(self)
+    def load_config(self, config: SettingsConfig, sync_os_startup: bool = True) -> None:
+        """Load clamped SettingsConfig into controls and sync startup checkbox state."""
+        self._loading_config = True
+        try:
+            self.config = _clone_config(config)
+            c = self.config
+            for vname, attr, _var_cls, default in _SCALAR_VARS:
+                getattr(self, vname).set(getattr(c, attr, default))
+            self.var_inactivity.set(max(1, c.user_inactivity_sec // 60))
+            resolved_mon = resolve_enabled_monitors(c)
+            if not getattr(c, "audio_inhibit_enabled", True):
+                resolved_mon["audio"] = False
+            for key, var in self.var_monitoring.items():
+                var.set(True if key == "inactivity" else bool(resolved_mon.get(key, True)))
+            self.var_startup.set(bool(is_startup_enabled()) if sync_os_startup else bool(getattr(c, "start_with_windows", False)))
+            self.sync_mode_buttons(getattr(c, "execution_mode", "Live"))
+            close_ag = getattr(c, "close_antigravity", True)
+            self.var_close_antigravity.set(close_ag)
+            targets = getattr(c, "app_closing_targets", {}) or {}
+            for app_name, var in self.var_app_targets.items():
+                var.set(close_ag if app_name == "AntiGravity" else bool(targets.get(app_name, True)))
+            self._saved_close_antigravity = close_ag
+            self._saved_mini_hud_startup = bool(getattr(c, "mini_hud_on_startup", True))
+            self._saved_app_targets = {k: v.get() for k, v in self.var_app_targets.items()}
+            self._update_all_category_states()
+            app_grid.update_master_app_counter(self)
+            mon_grid.sync_monitoring_counters(self)
+        finally:
+            self._loading_config = False
+        self._dirty = False
+        self._sync_waiting_mode_ui()
 
     def get_config(self) -> SettingsConfig:
         """Build and clamp SettingsConfig from current UI variable values."""

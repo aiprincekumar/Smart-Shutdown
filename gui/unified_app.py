@@ -58,6 +58,7 @@ class UnifiedSentinelApp(tk.Tk):
         mode0 = resolve_startup_mode(self.config, self.dry_run)
         self.dry_run = mode0 in (TargetMode.SIMULATION, TargetMode.DEMO_10S)
         if self.dry_run and getattr(self.config, "execution_mode", "Live") == "Live": self.config.execution_mode = "Simulation"
+        self._last_saved_config_dict: Dict[str, Any] = self.config.to_dict()
         self.coordinator = coordinator or SentinelCoordinator(config=self.config, dry_run=self.dry_run, logger=self.logger)
         self.history_store = getattr(self.coordinator, "history_store", None) or get_runtime_history_store(logger=self.logger)
         self.history_store.begin_session(mode=mode0.value, details="Unified GUI startup")
@@ -281,7 +282,7 @@ class UnifiedSentinelApp(tk.Tk):
         self.terminal.append_log("Floating Mini-HUD detached.", "info")
 
     def _on_window_close_request(self) -> None:
-        if getattr(self.config, "minimize_to_tray", False) and self.tray_icon is not None: self.dock_to_tray()
+        if getattr(self.config, "minimize_to_tray", False): self.dock_to_tray()
         else: CloseConfirmDialog(parent=self, on_minimize=self._minimize_to_background, on_exit=self._shutdown_and_exit)
 
     def _minimize_to_background(self) -> None:

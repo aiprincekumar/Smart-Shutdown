@@ -5,7 +5,7 @@ Department 06 Backend & Systems Engineering / Department 02 Architecture Complia
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
-from typing import Dict, Any
+from typing import Any, Dict, Optional
 
 CRITICAL_OS_WHITELIST = {
     "system", "system idle process", "smss.exe", "csrss.exe", "wininit.exe",
@@ -80,9 +80,41 @@ APP_PROCESS_MAPPING: Dict[str, Dict[str, Any]] = {
 
 DEFAULT_APP_CLOSING_TARGETS: Dict[str, bool] = {name: True for name in APP_PROCESS_MAPPING}
 
+
+def _resolve_target_flag(app_name: str, app_targets: Dict[str, bool]) -> bool:
+    """Resolve boolean close flag for a canonical app name with legacy key aliases."""
+    if app_name in app_targets:
+        return bool(app_targets[app_name])
+    if app_name == "Adobe Acrobat Reader" and "Adobe Acrobat" in app_targets:
+        return bool(app_targets["Adobe Acrobat"])
+    if app_name == "Opera Browser" and "Opera" in app_targets:
+        return bool(app_targets["Opera"])
+    return True
+
+
+def match_app_target(pname: str, title: str, app_targets: Dict[str, bool]) -> Optional[bool]:
+    """Match process name first, then longest keyword against APP_PROCESS_MAPPING target entries."""
+    for app_name, spec in APP_PROCESS_MAPPING.items():
+        if app_name != "AntiGravity" and pname in spec["processes"]:
+            return _resolve_target_flag(app_name, app_targets)
+
+    best_match: Optional[tuple] = None
+    for app_name, spec in APP_PROCESS_MAPPING.items():
+        if app_name == "AntiGravity":
+            continue
+        hits = [len(kw) for kw in spec["keywords"] if kw in pname or kw in title]
+        if not hits:
+            continue
+        score = max(hits)
+        if best_match is None or score > best_match[0]:
+            best_match = (score, app_name)
+    return _resolve_target_flag(best_match[1], app_targets) if best_match is not None else None
+
+
 __all__ = [
     "CRITICAL_OS_WHITELIST",
     "TARGETED_USER_APPS",
     "DEFAULT_APP_CLOSING_TARGETS",
     "APP_PROCESS_MAPPING",
+    "match_app_target",
 ]

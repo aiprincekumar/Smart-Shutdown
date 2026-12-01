@@ -82,9 +82,9 @@ class SettingsDeck(tk.Frame):
         tk.Label(mode_frame, text="Waiting Gate Policy:", bg=BG_SURFACE, fg=TEXT_SECONDARY, font=FONT_BODY).pack(anchor="w")
         r_box = tk.Frame(mode_frame, bg=BG_SURFACE)
         r_box.pack(anchor="w", pady=(2, 0))
-        for mode in ("Hybrid", "Fixed Timer", "Unlimited"):
+        for label, mode in (("Hybrid", "Hybrid"), ("Fixed Timer", "Timer"), ("Unlimited", "Unlimited")):
             tk.Radiobutton(
-                r_box, text=mode, variable=self.var_mode, value=mode,
+                r_box, text=label, variable=self.var_mode, value=mode,
                 bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
                 activebackground=BG_SURFACE, activeforeground=TEXT_PRIMARY, font=FONT_BODY,
             ).pack(side="left", padx=3)

@@ -37,10 +37,10 @@ def build_application_toolbar(view: Any) -> None:
         ("📁 Collapse All", view._on_collapse_all_categories),
     ]
     for text, cmd in actions:
-        tk.Button(left, text=text, font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=8, pady=3, cursor="hand2", command=cmd).pack(side="left", padx=2)
+        tk.Button(left, text=text, font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=5, pady=3, cursor="hand2", command=cmd).pack(side="left", padx=2)
     right = tk.Frame(view.app_toolbar, bg=BG_SURFACE)
     right.pack(side="right")
-    badge = tk.Frame(right, bg=BG_SUBSURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=8, pady=3)
+    badge = tk.Frame(right, bg=BG_SUBSURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=6, pady=3)
     badge.pack(side="right")
     view.lbl_app_counter = tk.Label(badge, text="0 / 0 Apps Enabled", font=FONT_BADGE, fg=ACCENT_CYAN, bg=BG_SUBSURFACE)
     view.lbl_app_counter.pack()
@@ -252,22 +252,32 @@ def refresh_cards_visibility(view: Any) -> None:
 
 
 def handle_startup_toggle(view: Any) -> None:
-    """Apply Windows Startup toggle safely while guarding automated test runs."""
+    """Apply Windows Startup toggle safely with atomic rollback on OS failure."""
     if is_running_under_test():
         return
     start_win = bool(view.var_startup.get())
     mini_hud = bool(view.var_mini_hud_startup.get())
+    cd_sec = int(view.var_timer.get() * 60)
+    ib_sec = int(view.var_inactivity.get() * 60)
+    ok = enable_startup(countdown=cd_sec, idle_buffer=ib_sec, mini_hud=mini_hud) if start_win else disable_startup()
+    if not ok:
+        if hasattr(view.var_startup, "set"):
+            view.var_startup.set(not start_win)
+        if hasattr(view, "set_footer_status"):
+            view.set_footer_status("⚠ Failed to update Windows Startup shortcut", "#EF4444")
+        return
     if getattr(view, "config", None) is not None:
         view.config.start_with_windows = start_win
         view.config.mini_hud_on_startup = mini_hud
         save_settings_config(view.config)
-    cd_sec = int(view.var_timer.get() * 60)
-    ib_sec = int(view.var_inactivity.get() * 60)
-    ok = enable_startup(countdown=cd_sec, idle_buffer=ib_sec, mini_hud=mini_hud) if start_win else disable_startup()
-    if ok:
-        store = getattr(view, "history_store", None) or (None if is_running_under_test() else get_runtime_history_store())
-        on_ev = getattr(view, "on_history_event", None)
-        emit = (lambda _t, r: on_ev(r)) if callable(on_ev) else None
-        record_startup_event(
-            store, start_win, mini_hud, source="gui", countdown=cd_sec, idle_buffer=ib_sec, emit_fn=emit, checkpoint=True
-        )
+    if hasattr(view, "_saved_mini_hud_startup"):
+        view._saved_mini_hud_startup = mini_hud
+    store = getattr(view, "history_store", None) or get_runtime_history_store()
+    on_ev = getattr(view, "on_history_event", None)
+    emit = (lambda _t, r: on_ev(r)) if callable(on_ev) else None
+    record_startup_event(
+        store, start_win, mini_hud, source="gui", countdown=cd_sec, idle_buffer=ib_sec, emit_fn=emit, checkpoint=True
+    )
+    if hasattr(view, "set_footer_status"):
+        msg = "✓ Windows Startup enabled" if start_win else "✓ Windows Startup disabled"
+        view.set_footer_status(msg, STATUS_EMERALD if start_win else STATUS_AMBER)

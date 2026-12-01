@@ -229,8 +229,9 @@ def sync_monitoring_surfaces(app: Any, cfg_or_map: Any, only_if_changed: bool = 
 
 
 def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
-    old_dict = app.config.to_dict() if hasattr(app.config, "to_dict") else {}
-    old_mode, old_start = getattr(app.config, "execution_mode", "Live"), bool(getattr(app.config, "start_with_windows", False))
+    old_dict = dict(getattr(app, "_last_saved_config_dict", None) or (app.config.to_dict() if hasattr(app.config, "to_dict") else {}))
+    live_mode = mode_to_settings_str(app.coordinator.target_mode)
+    old_start = bool(old_dict.get("start_with_windows", getattr(app.config, "start_with_windows", False)))
     new_cfg.clamp(); app.config = new_cfg
     if not is_running_under_test(): save_settings_config(new_cfg)
     app.coordinator.update_config(new_cfg)
@@ -239,7 +240,7 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     if not audio_enabled:
         app._last_telemetry_snapshot["audio_active"] = False; clear_stale_blocker_reasons(app._last_telemetry_snapshot, {"audio_inhibit_enabled": False})
     sync_monitoring_surfaces(app, new_cfg)
-    if getattr(new_cfg, "execution_mode", "Live") != old_mode:
+    if getattr(new_cfg, "execution_mode", "Live") != live_mode:
         apply_mode_change(app, settings_str_to_mode(new_cfg.execution_mode)); app._update_title_bar_ai()
     else:
         app.total_countdown_seconds = resolve_initial_total_seconds(app.coordinator.target_mode, new_cfg)
@@ -253,6 +254,7 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
         app._update_title_bar_ai(); app._update_state_display(st_name, context=merged)
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
     record_saved_settings_history(app, old_dict, new_cfg, old_start)
+    app._last_saved_config_dict = new_cfg.to_dict()
     app.terminal.append_log(f"Saved settings: Inact={new_cfg.user_inactivity_sec}s, Timer={new_cfg.master_shutdown_timer_min}m", "success")
 
 
