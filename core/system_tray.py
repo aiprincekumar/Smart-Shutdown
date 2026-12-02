@@ -1,14 +1,14 @@
 ﻿# -*- coding: utf-8 -*-
 """
 core.system_tray: Windows 11 notification area / system tray integration.
-Provides background docking, detached event loop via pystray, and context menu.
+Provides background docking, pystray + native Win32 fallback, and context menu.
 Department 05 Frontend and Desktop / Department 06 Backend and Systems Engineering.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import logging
 import threading
-from typing import Optional, Any
+from typing import Any, Callable, Optional
 
 try:
     import tkinter as tk
@@ -55,9 +55,17 @@ except ImportError:
     def toggle_monitor_power_off(**_opts: Any) -> bool:
         return False
 
+try:
+    from core.win32_tray import TrayMenuItem, create_win32_tray_icon
+except ImportError:
+    TrayMenuItem = None  # type: ignore
+
+    def create_win32_tray_icon(*_args: Any, **_kwargs: Any) -> Optional[Any]:
+        return None
+
 
 def _create_default_tray_image(width: int = 64, height: int = 64) -> Optional[Any]:
-    """Generates a custom cyan/emerald shield icon for the Windows notification tray."""
+    """Generate a custom cyan/emerald shield icon for the Windows notification tray."""
     if not PIL_AVAILABLE or Image is None or ImageDraw is None:
         return None
     try:
@@ -79,36 +87,38 @@ def _create_default_tray_image(width: int = 64, height: int = 64) -> Optional[An
         return None
 
 
-def _safe_dispatch(app: Any, method_name: str, *args) -> None:
+def _invoke_app_method(app: Any, method_name: str, args: tuple) -> None:
+    """Invoke a callable attribute on app while guarding against Tk teardown errors."""
+    if not getattr(app, "_is_running", True):
+        return
+    fn = getattr(app, method_name, None)
+    if not callable(fn):
+        return
+    try:
+        fn(*args)
+    except _TK_ERRORS as exc:
+        logger_instance.debug(f"[SYSTEM_TRAY] Skipping {method_name} after Tk teardown: {exc}")
+    except Exception as exc:
+        logger_instance.error(f"[SYSTEM_TRAY] Error invoking {method_name}: {exc}")
+
+
+def _safe_dispatch(app: Any, method_name: str, *args: Any) -> None:
     """Dispatch a callback safely onto Tkinter's main event loop if alive."""
     if app is None or not getattr(app, "_is_running", True):
         return
-
-    def _call() -> None:
-        if not getattr(app, "_is_running", True):
-            return
-        fn = getattr(app, method_name, None)
-        if not callable(fn):
-            return
-        try:
-            fn(*args)
-        except _TK_ERRORS as exc:
-            logger_instance.debug(f"[SYSTEM_TRAY] Skipping {method_name} after Tk teardown: {exc}")
-        except Exception as exc:
-            logger_instance.error(f"[SYSTEM_TRAY] Error invoking {method_name}: {exc}")
-
-    if hasattr(app, "after") and callable(app.after):
+    after_fn = getattr(app, "after", None)
+    if callable(after_fn):
         try:
             if hasattr(app, "winfo_exists") and not app.winfo_exists():
                 return
-            app.after(0, _call)
+            after_fn(0, lambda: _invoke_app_method(app, method_name, args))
             return
         except _TK_ERRORS as exc:
             logger_instance.debug(f"[SYSTEM_TRAY] Tk loop unavailable for {method_name}: {exc}")
             return
         except Exception:
             pass
-    _call()
+    _invoke_app_method(app, method_name, args)
 
 
 def _dispatch_toggle_monitor(app_reference: Any) -> None:
@@ -130,47 +140,68 @@ def _dispatch_toggle_mini_hud(app_reference: Any) -> None:
     _safe_dispatch(app_reference, method)
 
 
-def create_system_tray_icon(app_reference: Any) -> Optional[Any]:
-    """
-    Constructs a pystray Icon instance bound to the master application.
-    Returns None gracefully if pystray or PIL is not installed or headless.
-    """
-    if not PYSTRAY_AVAILABLE or pystray is None or menu is None or item is None:
-        logger_instance.info("[SYSTEM_TRAY] pystray not installed; system tray running in fallback mode.")
-        return None
+def _build_tray_menu_entries(app_reference: Any) -> list[Any]:
+    """Return canonical tray menu entries shared by pystray and Win32TrayIcon."""
+    if TrayMenuItem is None:
+        return []
+    return [
+        TrayMenuItem(1001, "Show Cockpit", lambda: _safe_dispatch(app_reference, "restore_master_window"), is_default=True),
+        TrayMenuItem(1002, "🪟 Show / Hide Mini HUD", lambda: _dispatch_toggle_mini_hud(app_reference)),
+        TrayMenuItem(1003, "⏸️ Pause / Resume", lambda: _safe_dispatch(app_reference, "_on_pause_clicked")),
+        TrayMenuItem(1004, "💤 +15m Snooze", lambda: _safe_dispatch(app_reference, "_on_snooze_clicked", 900)),
+        TrayMenuItem(1005, "🖥️ Toggle Monitor", lambda: _dispatch_toggle_monitor(app_reference)),
+        TrayMenuItem(1006, "✕ Exit Smart Shutdown", lambda: _safe_dispatch(app_reference, "_shutdown_and_exit")),
+    ]
 
-    img = _create_default_tray_image()
-    if img is None:
-        return None
 
-    tray_menu = menu(
-        item("Show Cockpit", lambda _icon, _item: _safe_dispatch(app_reference, "restore_master_window")),
-        item("🪟 Show / Hide Mini HUD", lambda _icon, _item: _dispatch_toggle_mini_hud(app_reference)),
-        item("⏸️ Pause / Resume", lambda _icon, _item: _safe_dispatch(app_reference, "_on_pause_clicked")),
-        item("💤 +15m Snooze", lambda _icon, _item: _safe_dispatch(app_reference, "_on_snooze_clicked", 900)),
-        item("🖥️ Toggle Monitor", lambda _icon, _item: _dispatch_toggle_monitor(app_reference)),
-        item("✕ Exit Smart Shutdown", lambda _icon, _item: _safe_dispatch(app_reference, "_shutdown_and_exit")),
+def create_win32_fallback_icon(app_reference: Any) -> Optional[Any]:
+    """Construct native Win32TrayIcon fallback directly for Windows notification area."""
+    entries = _build_tray_menu_entries(app_reference)
+    win32_icon = create_win32_tray_icon(
+        app_reference, entries, on_activate=lambda: _safe_dispatch(app_reference, "restore_master_window")
     )
+    if win32_icon is not None:
+        logger_instance.info("[SYSTEM_TRAY] Using native Win32 Shell_NotifyIconW tray backend.")
+        return win32_icon
+    return None
 
-    try:
-        return pystray.Icon(
-            name="SmartShutdown",
-            icon=img,
-            title="Smart Shutdown Cockpit",
-            menu=tray_menu,
-        )
-    except Exception as exc:
-        logger_instance.warning(f"[SYSTEM_TRAY] Failed to initialize pystray.Icon: {exc}")
-        return None
+
+def _make_pystray_action(cb: Optional[Callable[[], None]]) -> Callable[[Any, Any], None]:
+    """Bind a zero-arg tray callback into a 2-arg pystray MenuItem action."""
+    return lambda _i, _m: cb() if cb else None
+
+
+def create_system_tray_icon(app_reference: Any) -> Optional[Any]:
+    """Construct a pystray Icon, falling back to native Win32TrayIcon when unavailable."""
+    entries = _build_tray_menu_entries(app_reference)
+    if PYSTRAY_AVAILABLE and pystray is not None and menu is not None and item is not None:
+        img = _create_default_tray_image()
+        if img is not None:
+            try:
+                tray_menu = menu(
+                    *(item(e.label, _make_pystray_action(e.callback), default=e.is_default) for e in entries)
+                )
+                return pystray.Icon(name="SmartShutdown", icon=img, title="Smart Shutdown Cockpit", menu=tray_menu)
+            except Exception as exc:
+                logger_instance.warning(f"[SYSTEM_TRAY] Failed to initialize pystray.Icon: {exc}")
+
+    win32_icon = create_win32_fallback_icon(app_reference)
+    if win32_icon is not None:
+        return win32_icon
+    logger_instance.info("[SYSTEM_TRAY] System tray backend unavailable on this platform.")
+    return None
 
 
 def start_tray_icon(icon: Optional[Any]) -> bool:
-    """Launches the system tray icon using run_detached() or a daemon thread."""
+    """Launch system tray icon via run_detached() or daemon thread, honoring bool False."""
     if icon is None:
         return False
     if hasattr(icon, "run_detached"):
         try:
-            icon.run_detached()
+            res = icon.run_detached()
+            if res is False:
+                logger_instance.warning("[SYSTEM_TRAY] run_detached returned False; tray icon inactive.")
+                return False
             logger_instance.info("[SYSTEM_TRAY] System tray icon running detached.")
             return True
         except Exception as exc:
@@ -186,7 +217,7 @@ def start_tray_icon(icon: Optional[Any]) -> bool:
 
 
 def stop_tray_icon(icon: Optional[Any]) -> bool:
-    """Stops and hides the system tray icon."""
+    """Stop and hide the system tray icon."""
     if icon is None:
         return False
     if hasattr(icon, "stop"):

@@ -14,7 +14,8 @@ from core.startup import is_startup_enabled, enable_startup, disable_startup, st
 from core.system_tray import stop_tray_icon
 from gui.components.monitoring_visibility import has_payload_metrics
 from gui.components.status_resolver import ResolvedPillState, resolve_ai_pill_state, resolve_hud_mode_label
-from gui.history_bridge import hydrate_app_history_view, record_mini_hud_history, record_saved_settings_history, record_tray_dock_history
+from gui.history_bridge import hydrate_app_history_view, record_saved_settings_history
+from gui.tray_lifecycle import cleanup_app_runtime, dock_app_to_tray, is_tray_active, toggle_mini_hud_visibility
 from gui.theme import STATUS_GREEN
 
 MODE_STR_TO_ENUM = {"Live": TargetMode.LIVE, "Demo (30s)": TargetMode.DEMO_30S, "Demo (10s)": TargetMode.DEMO_10S, "Simulation": TargetMode.SIMULATION}
@@ -233,6 +234,8 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     live_mode = mode_to_settings_str(app.coordinator.target_mode)
     old_start = bool(old_dict.get("start_with_windows", getattr(app.config, "start_with_windows", False)))
     new_cfg.clamp(); app.config = new_cfg
+    if hasattr(getattr(app, "title_bar", None), "set_close_tooltip"):
+        app.title_bar.set_close_tooltip(bool(getattr(new_cfg, "minimize_to_tray", True)))
     if not is_running_under_test(): save_settings_config(new_cfg)
     app.coordinator.update_config(new_cfg)
     audio_enabled = bool(getattr(new_cfg, "audio_inhibit_enabled", True))
@@ -289,53 +292,3 @@ def handle_snooze_action(app: Any, seconds: int = 300) -> None:
     app.update_countdown_display(new_rem, max(1, app.total_countdown_seconds))
     app._update_state_display(st)
     app.terminal.append_log(f"Snooze activated (+{seconds // 60}m). Remaining: {new_rem}s.", "info")
-
-
-def toggle_mini_hud_visibility(app: Any) -> None:
-    """Show, restore, or hide the floating Mini HUD from tray menu without losing idle state."""
-    if not (app.mini_hud and app.mini_hud.winfo_exists()):
-        app._toggle_mini_hud(); record_mini_hud_history(app, True); return
-    if app.mini_hud.wm_state() != "withdrawn":
-        app.mini_hud.withdraw(); app.terminal.append_log("Floating Mini-HUD hidden.", "info")
-        record_mini_hud_history(app, False); return
-    ctx = app._merged_context()
-    app.mini_hud.restore_hud(idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold", ctx.get("inactivity_threshold_sec")))
-    if hasattr(app.mini_hud, "set_ai_visible"):
-        app.mini_hud.set_ai_visible(is_monitor_enabled(getattr(app, "config", None), "ai"))
-    record_mini_hud_history(app, True)
-
-
-def _safe_ignore(fn: Any, *args: Any) -> Any:
-    try: return fn(*args)
-    except Exception: return None
-
-
-def dock_app_to_tray(app: Any) -> None:
-    """Dock to system tray, or safely fall back to Mini HUD / taskbar minimize if tray is unavailable."""
-    if app.tray_icon is None:
-        app.logger.warning("System tray unavailable (pystray missing); opening Mini HUD / minimizing to taskbar instead of hiding completely.")
-        app.terminal.append_log("System tray unavailable; opening Mini HUD / taskbar minimize instead.", "warn")
-        _safe_ignore(lambda: (app.withdraw(), None if (app.mini_hud and app.mini_hud.winfo_exists()) else app._toggle_mini_hud()))
-        if not (app.mini_hud and app.mini_hud.winfo_exists()): app.deiconify(); app.iconify()
-        record_tray_dock_history(app, False); return
-    if app.mini_hud and app.mini_hud.winfo_exists(): app.mini_hud.withdraw()
-    app.withdraw(); app.terminal.append_log("Smart Shutdown docked in system tray.", "info")
-    record_tray_dock_history(app, True)
-
-
-def cleanup_app_runtime(app: Any) -> None:
-    """Cancel scheduled event timer, detach log handler, stop tray, Mini HUD, and coordinator."""
-    app._is_running = False
-    for attr, fn in (("_event_after_id", app.after_cancel), ("tray_icon", stop_tray_icon)):
-        obj = getattr(app, attr, None)
-        if obj: setattr(app, attr, None); _safe_ignore(fn, obj)
-    handler = getattr(app, "_log_handler", None)
-    if handler is not None and getattr(app, "logger", None) is not None:
-        app._log_handler = None; _safe_ignore(app.logger.removeHandler, handler)
-    if getattr(app, "mini_hud", None) and app.mini_hud.winfo_exists():
-        _safe_ignore(app.mini_hud.destroy); app.mini_hud = None
-    store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
-    if store is not None:
-        _safe_ignore(store.end_session, "Application closed")
-    if getattr(app, "coordinator", None) is not None:
-        _safe_ignore(app.coordinator.stop_background_loop, 1.0)

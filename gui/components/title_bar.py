@@ -166,6 +166,12 @@ class TitleBarComponent(tk.Frame):
             btn.bind("<Leave>", lambda _e: btn.config(bg=BG_SURFACE, fg=TEXT_SECONDARY), add="+")
         return btn
 
+    def set_close_tooltip(self, minimize_to_tray: bool) -> None:
+        """Sync close [X] button tooltip with the minimize_to_tray configuration."""
+        self.btn_close.tooltip = (
+            "Close to System Tray" if minimize_to_tray else "Close & Exit Smart Shutdown"
+        )
+
     def set_ai_visible(self, visible: bool) -> None:
         """Show or hide pill_ai while preserving its exact slot before pill_sentinel."""
         self._ai_visible = bool(visible)

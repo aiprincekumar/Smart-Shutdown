@@ -32,7 +32,6 @@ from gui.components.modern_slider import (
     format_slider_value,
 )
 from gui.components.settings_card_builders import bind_slider_label
-from gui.dialogs.close_confirm_dialog import CloseConfirmDialog
 from gui.theme import ACCENT_CYAN, FONT_BADGE, SLIDER_PILL_BG, SLIDER_PILL_BORDER
 
 
@@ -274,12 +273,11 @@ class SettingsWindow(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_close_requested)
 
     def _on_close_requested(self) -> None:
-        """Prompt dual-choice dialog on window Close (X) click."""
-        CloseConfirmDialog(
-            parent=self,
-            on_minimize=self.minimize_to_background,
-            on_exit=self.exit_application,
-        )
+        """Route window Close (X) directly to tray minimize or clean exit per config."""
+        if getattr(self.config, "minimize_to_tray", True):
+            self.minimize_to_background()
+            return
+        self.exit_application()
 
     def minimize_to_background(self) -> None:
         """Dock silently into background / system tray."""

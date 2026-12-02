@@ -225,7 +225,7 @@ class TestGuiLockAndScriptHistoryEvents(unittest.TestCase):
         for expected in ("startup_toggled", "settings_saved", "settings_reset", "tray_docked", "mini_hud_toggled", "window_restored"):
             self.assertIn(expected, codes)
         hud_vis = [e["metadata"]["visible"] for e in store.get_events(newest_first=False) if e["event_code"] == "mini_hud_toggled"]
-        self.assertEqual(hud_vis, [False, True])
+        self.assertEqual(hud_vis, [True, False])
         saved_ev = next(e for e in store.get_events() if e["event_code"] == "settings_saved")
         self.assertIn("master_shutdown_timer_min", saved_ev["config_changed_keys"])
         self.assertEqual(codes.count("settings_saved"), 1)

@@ -24,8 +24,11 @@ from gui.app_event_handlers import (
 from gui.components import FloatingMiniOverlay, TitleBarComponent, TargetMode, DashboardView, TelemetryView, LogsView, HistoryView, SettingsView
 from gui.components.status_resolver import ResolvedPillState, resolve_sentinel_pill_state, resolve_ai_pill_state, resolve_mode_enum, extract_timer_snapshot
 from gui.dialogs import CloseConfirmDialog
-from gui.history_bridge import append_app_history_record, record_window_restore_history
+from gui.history_bridge import append_app_history_record
 from gui.theme import BG_BASE, BORDER_CARD, ACCENT_CYAN, STATUS_GREEN, STATUS_AMBER, STATUS_RED, TEXT_PRIMARY, TEXT_SECONDARY, FONT_BADGE
+from gui.tray_lifecycle import (
+    handle_window_close_request, init_app_tray_icon, minimize_app_to_background, restore_master_window_from_tray, shutdown_and_exit_app,
+)
 
 logger_instance = logging.getLogger("SmartShutdown")
 
@@ -65,6 +68,8 @@ class UnifiedSentinelApp(tk.Tk):
         if hasattr(self.history_store, "sync_active_session_mode"):
             self.history_store.sync_active_session_mode(mode0.value, details="Unified GUI startup")
         self.mini_hud: Optional[FloatingMiniOverlay] = None
+        self._close_dialog: Optional[CloseConfirmDialog] = None
+        self._cleanup_done: bool = False
         self._event_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, False, {}
         self.settings_visible, self._is_running, self.is_studio_view, self.current_tab = True, True, True, "dashboard"
         self.total_countdown_seconds = resolve_initial_total_seconds(mode0, self.config)
@@ -74,8 +79,7 @@ class UnifiedSentinelApp(tk.Tk):
         self.coordinator.attach_event_queue(self.coordinator.event_queue)
         self._log_handler: Optional[GuiLogQueueHandler] = GuiLogQueueHandler(self.coordinator)
         self.logger.addHandler(self._log_handler)
-        self.tray_icon = create_system_tray_icon(self)
-        if self.tray_icon: start_tray_icon(self.tray_icon)
+        self.tray_icon = init_app_tray_icon(self, create_system_tray_icon, start_tray_icon)
         self._start_runtime_loops()
 
     def _start_runtime_loops(self) -> None:
@@ -99,6 +103,7 @@ class UnifiedSentinelApp(tk.Tk):
         mode0 = resolve_startup_mode(self.config, self.dry_run)
         self.title_bar = TitleBarComponent(self, on_mode_change=self._on_mode_changed, on_detach_hud=self._toggle_mini_hud, on_tray_minimize=self.dock_to_tray, on_taskbar_minimize=self.iconify, on_close=self._on_window_close_request)
         self.title_bar.pack(fill="x"); self.title_bar.set_mode(mode0)
+        self.title_bar.set_close_tooltip(bool(getattr(self.config, "minimize_to_tray", True)))
         m_txt, m_bg = self.MODE_LABELS.get(mode0, ("⚡ LIVE SHUTDOWN", STATUS_RED))
         self.pill_status, self.chip_dryrun = tk.Label(self, text=" IDLE ", bg=STATUS_GREEN), tk.Label(self, text=f" {m_txt} ", bg=m_bg)
         self.btn_hud, self.btn_toggle_cfg = tk.Button(self, text="🪟 Detach Mini HUD", command=self._toggle_mini_hud), tk.Button(self, text="⚙️ Show Settings", command=self._toggle_settings)
@@ -260,15 +265,7 @@ class UnifiedSentinelApp(tk.Tk):
     def _on_save_settings(self, new_cfg: SettingsConfig) -> None: apply_save_settings(self, new_cfg)
     def _cleanup_runtime(self) -> None: cleanup_app_runtime(self)
 
-    def restore_master_window(self) -> None:
-        self.deiconify(); self.state("normal"); self.lift(); self.focus_force()
-        if self.mini_hud and self.mini_hud.winfo_exists():
-            try: self.mini_hud.destroy()
-            except Exception: pass
-            self.mini_hud = None
-        self.btn_hud.config(text="🪟 Detach Mini HUD"); self.title_bar.btn_hud.tooltip = "Detach Floating Mini HUD"
-        self.terminal.append_log("Master cockpit restored from Mini HUD.", "info")
-        record_window_restore_history(self)
+    def restore_master_window(self) -> None: restore_master_window_from_tray(self)
 
     def _toggle_mini_hud(self) -> None:
         if self.mini_hud and self.mini_hud.winfo_exists(): self._on_dock_mini_hud(); return
@@ -281,19 +278,9 @@ class UnifiedSentinelApp(tk.Tk):
         self.btn_hud.config(text="🪟 Dock Mini HUD"); self.title_bar.btn_hud.tooltip = "Dock Floating Mini HUD"
         self.terminal.append_log("Floating Mini-HUD detached.", "info")
 
-    def _on_window_close_request(self) -> None:
-        if getattr(self.config, "minimize_to_tray", False): self.dock_to_tray()
-        else: CloseConfirmDialog(parent=self, on_minimize=self._minimize_to_background, on_exit=self._shutdown_and_exit)
-
-    def _minimize_to_background(self) -> None:
-        self.withdraw(); self.terminal.append_log("Application running in background.", "info")
-        if self.mini_hud is None or not self.mini_hud.winfo_exists(): self._toggle_mini_hud()
-
-    def _shutdown_and_exit(self) -> None:
-        self._cleanup_runtime()
-        try:
-            if self.winfo_exists(): self.destroy()
-        except Exception: pass
+    def _on_window_close_request(self) -> None: handle_window_close_request(self, dialog_cls=CloseConfirmDialog)
+    def _minimize_to_background(self) -> None: minimize_app_to_background(self)
+    def _shutdown_and_exit(self) -> None: shutdown_and_exit_app(self)
 
     def destroy(self) -> None:
         self._cleanup_runtime()

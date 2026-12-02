@@ -61,7 +61,7 @@ def record_saved_settings_history(app: Any, old_dict: Dict[str, Any], new_cfg: A
 def record_tray_dock_history(app: Any, tray_available: bool) -> None:
     """Record tray_docked session event and append to HistoryView."""
     store = resolve_app_history_store(app)
-    reason = "Docked to Windows system tray" if tray_available else "Tray unavailable; minimized to Mini-HUD/taskbar"
+    reason = "Docked to Windows system tray" if tray_available else "Tray unavailable; minimized to taskbar"
     rec = record_tray_or_hud_event(
         store, "tray_docked", "Docked to System Tray" if tray_available else "Minimized (Tray Unavailable)",
         reason=reason, mode=_app_mode_str(app), source="gui",

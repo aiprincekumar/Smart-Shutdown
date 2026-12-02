@@ -205,7 +205,7 @@ def build_general_cards(view: Any) -> None:
         ),
         ToggleCardConfig(
             "general", "Minimize to System Tray on close [X]",
-            "Keep Smart Shutdown active in system tray when main window close is pressed.",
+            "Dock to system tray on Close [X] instead of exiting Smart Shutdown immediately.",
             view.var_minimize_tray, "tray minimize close background notification",
         ),
         ToggleCardConfig(
