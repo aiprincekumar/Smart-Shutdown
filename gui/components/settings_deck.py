@@ -38,14 +38,15 @@ class _DeckSliderSpec:
     step: float = 1.0
     page_step: Optional[float] = None
     resolution: float = 1.0
+    default_value: Optional[float] = None
 
 
 _DECK_SLIDER_SPECS: Tuple[_DeckSliderSpec, ...] = (
-    _DeckSliderSpec("var_inactivity", "lbl_inactivity", "user_inactivity_sec", 0, 0, "User Inactivity (10-300s):", 10, 300, "s", 5, 30, 1),
-    _DeckSliderSpec("var_recheck", "lbl_recheck", "ai_recheck_interval_min", 0, 1, "AI Recheck Interval (1-30m):", 1, 30, "m", 1, 5, 1),
-    _DeckSliderSpec("var_timer", "lbl_timer", "master_shutdown_timer_min", 1, 0, "Master Shutdown Timer (1-60m):", 1, 60, "m", 1, 5, 1),
-    _DeckSliderSpec("var_close_win", "lbl_close_win", "pre_shutdown_close_window_sec", 1, 1, "Pre-Shutdown Close Window (10-120s):", 10, 120, "s", 5, 15, 1),
-    _DeckSliderSpec("var_hybrid", "lbl_hybrid", "waiting_hybrid_timeout_min", 2, 0, "Hybrid Prompt Timeout (1-60m):", 1, 60, "m", 1, 5, 1),
+    _DeckSliderSpec("var_inactivity", "lbl_inactivity", "user_inactivity_sec", 0, 0, "User Inactivity (10-300s):", 10, 300, "s", 5, 30, 1, 60),
+    _DeckSliderSpec("var_recheck", "lbl_recheck", "ai_recheck_interval_min", 0, 1, "AI Recheck Interval (1-30m):", 1, 30, "m", 1, 5, 1, 5),
+    _DeckSliderSpec("var_timer", "lbl_timer", "master_shutdown_timer_min", 1, 0, "Master Shutdown Timer (1-60m):", 1, 60, "m", 1, 5, 1, 15),
+    _DeckSliderSpec("var_close_win", "lbl_close_win", "pre_shutdown_close_window_sec", 1, 1, "Pre-Shutdown Close Window (10-120s):", 10, 120, "s", 5, 15, 1, 30),
+    _DeckSliderSpec("var_hybrid", "lbl_hybrid", "waiting_hybrid_timeout_min", 2, 0, "Hybrid Prompt Timeout (1-60m):", 1, 60, "m", 1, 5, 1, 10),
 )
 
 
@@ -175,7 +176,7 @@ class SettingsDeck(tk.Frame):
         lbl_val.pack(side="right")
         slider = ModernSlider(
             frame,
-            SliderSpec(var, spec.from_, spec.to_, spec.unit, spec.step, spec.page_step, spec.resolution),
+            SliderSpec(var, spec.from_, spec.to_, spec.unit, spec.step, spec.page_step, spec.resolution, default_value=spec.default_value),
             SliderStyle(bg=BG_SURFACE, show_range_labels=True, compact=True),
         )
         slider.pack(fill="x", pady=(4, 0))

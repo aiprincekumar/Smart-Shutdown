@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import tkinter as tk
 from typing import Any, Callable, Dict, Optional, Tuple
 
+from core.models import DEFAULT_SIMULATION_SECONDS
 from gui.components.modern_checkbox import ModernCheckbox
 from gui.components.modern_slider import (
     ModernSlider,
@@ -52,6 +53,7 @@ class SliderCardConfig:
     step: float = 1.0
     page_step: Optional[float] = None
     resolution: float = 1.0
+    default_value: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -160,7 +162,7 @@ def add_slider_card(view: Any, spec: SliderCardConfig) -> Dict[str, Any]:
         SliderSpec(
             variable=spec.var, from_=spec.from_, to_=spec.to_, unit=spec.unit,
             step=spec.step, page_step=spec.page_step, resolution=spec.resolution,
-            is_double=spec.is_double,
+            is_double=spec.is_double, default_value=spec.default_value,
         ),
         SliderStyle(bg=BG_SURFACE, show_range_labels=True),
     )
@@ -219,7 +221,7 @@ def build_general_cards(view: Any) -> None:
     add_slider_card(view, SliderCardConfig(
         "general", "🤖 AI Re-Check Interval (minutes)", view.var_ai_recheck, 1, 30, "m",
         "How often the daemon re-evaluates AI sessions when busy.",
-        "ai recheck interval minutes polling transcript", False, 1, 5, 1,
+        "ai recheck interval minutes polling transcript", False, 1, 5, 1, 5,
     ))
     _card_wait, view._waiting_mode_radios = add_radio_card(view, RadioCardConfig(
         "general", "💬 Interactive Prompt Waiting Mode",
@@ -232,7 +234,7 @@ def build_general_cards(view: Any) -> None:
     widgets = add_slider_card(view, SliderCardConfig(
         "general", "⏱️ Hybrid Prompt Timeout (minutes)", view.var_hybrid_timeout, 1, 60, "m",
         "Max wait duration in Hybrid or Fixed Timer waiting mode before countdown resumes.",
-        "waiting hybrid timeout timer prompt minutes", False, 1, 5, 1,
+        "waiting hybrid timeout timer prompt minutes", False, 1, 5, 1, 10,
     ))
     widgets["note"] = tk.Label(
         widgets["card"], text="Inactive in Unlimited mode — prompt waits indefinitely",
@@ -286,27 +288,27 @@ def build_limits_cards(view: Any) -> None:
         SliderCardConfig(
             "limits", "Inactivity Timeout (minutes)", view.var_inactivity, 1, 120, "m",
             "Time without user mouse or keyboard input before countdown triggers.",
-            "inactivity timeout idle input user minutes", False, 1, 10, 1,
+            "inactivity timeout idle input user minutes", False, 1, 10, 1, 1,
         ),
         SliderCardConfig(
             "limits", "Master Countdown Timer (minutes)", view.var_timer, 1, 60, "m",
             "Duration of grace countdown before target power action executes.",
-            "master countdown timer shutdown minutes duration", False, 1, 5, 1,
+            "master countdown timer shutdown minutes duration", False, 1, 5, 1, 15,
         ),
         SliderCardConfig(
             "limits", "Simulation Duration (seconds)", view.var_sim_timer, 10, 3600, "s",
             "Dry-run countdown duration in Simulation mode (default: 300s / 5m).",
-            "simulation duration timer dry run seconds", False, 10, 60, 5,
+            "simulation duration timer dry run seconds", False, 10, 60, 5, DEFAULT_SIMULATION_SECONDS,
         ),
         SliderCardConfig(
             "limits", "CPU Activity Threshold (%)", view.var_cpu, 1, 100, "%",
             "Inhibits shutdown if background CPU utilization exceeds this value.",
-            "cpu processor activity threshold busy percent", True, 1.0, 10.0, 0.5,
+            "cpu processor activity threshold busy percent", True, 1.0, 10.0, 0.5, 15.0,
         ),
         SliderCardConfig(
             "limits", "Network Throughput Threshold (KB/s)", view.var_net, 0, 10000, " KB/s",
             "Inhibits shutdown if download throughput exceeds this speed.",
-            "network throughput download transfer speed kb threshold", True, 50.0, 250.0, 10.0,
+            "network throughput download transfer speed kb threshold", True, 50.0, 250.0, 10.0, 50.0,
         ),
     )
     for spec in specs:
@@ -342,7 +344,7 @@ def build_actions_cards(view: Any) -> None:
     add_slider_card(view, SliderCardConfig(
         "actions", "🪟 Pre-Shutdown App Close Window (seconds)", view.var_pre_close, 10, 120, "s",
         "Grace period before power action to cleanly close user applications.",
-        "pre shutdown close window grace seconds apps", False, 5, 15, 1,
+        "pre shutdown close window grace seconds apps", False, 5, 15, 1, 30,
     ))
 
 
@@ -355,15 +357,15 @@ def build_empty_search_label(view: Any) -> None:
 
 
 def build_top_toolbar(view: Any) -> None:
-    """Build single-row 5-subtab navigation bar and search entry fitting 720px width."""
-    view.toolbar = tk.Frame(view, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
+    """Build single-row 6-subtab navigation bar and search entry fitting 720px width."""
+    view.toolbar = tk.Frame(view, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=4, pady=4)
     view.toolbar.pack(fill="x", padx=4, pady=(2, 4))
     left = tk.Frame(view.toolbar, bg=BG_SURFACE)
     left.pack(side="left")
     for tid, label in view.SUBTABS:
         act = (tid == view.active_subtab)
         btn = tk.Button(
-            left, text=label, font=FONT_BADGE, relief="flat", bd=0, padx=6, pady=3, cursor="hand2",
+            left, text=label, font=FONT_BADGE, relief="flat", bd=0, padx=4, pady=3, cursor="hand2",
             bg="#0D2535" if act else BG_SUBSURFACE, fg=ACCENT_CYAN if act else TEXT_SECONDARY,
             highlightthickness=1, highlightbackground=ACCENT_CYAN if act else BORDER_MUTED,
             activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
@@ -377,7 +379,7 @@ def build_top_toolbar(view: Any) -> None:
     view.entry_search = tk.Entry(
         right, textvariable=view.search_var, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
         insertbackground=TEXT_PRIMARY, font=FONT_BODY, relief="flat",
-        highlightthickness=1, highlightbackground=BORDER_MUTED, width=15,
+        highlightthickness=1, highlightbackground=BORDER_MUTED, width=12,
     )
     view.entry_search.pack(side="left", padx=2)
     view.btn_clear_search = tk.Button(

@@ -7,11 +7,11 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 from contextlib import ExitStack
+import gc
 import os
 from types import SimpleNamespace
 import tkinter as tk
 import unittest
-from unittest.mock import patch
 
 os.environ.setdefault("ANTIGRAVITY_TEST_MODE", "1")
 
@@ -22,71 +22,28 @@ from gui.components.settings_view import SettingsView
 from gui.settings_window import SettingsWindow
 from gui.theme import (
     ACCENT_CYAN, BG_SUBSURFACE, BORDER_MUTED,
+    SLIDER_DEFAULT_MARKER, SLIDER_DEFAULT_MARKER_DISABLED,
     SLIDER_PILL_BG, SLIDER_PILL_BORDER, TEXT_MUTED,
+)
+from tests.test_modern_slider_default_marker import (
+    assert_marker_style,
+    click_default_marker,
+    enter_settings_patches,
+    find_pill_label,
+    iter_descendants,
+    make_root,
+    subtab_sliders,
 )
 
 
-def _enter_settings_patches(stack: ExitStack) -> None:
-    """Patch startup, test-mode, and persistence side-effects for hermetic tests."""
-    for target, val in (
-        ("gui.components.settings_view.is_startup_enabled", False),
-        ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True),
-        ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True),
-        ("gui.components.settings_app_grid.is_running_under_test", True),
-    ):
-        stack.enter_context(patch(target, return_value=val))
-
-
-def _make_root(width: int = 420, height: int = 200) -> tk.Tk:
-    """Create an offscreen alpha-0.0 Tk root settled at width x height."""
-    root = tk.Tk()
-    root.attributes("-alpha", 0.0)
-    root.geometry(f"{width}x{height}+-2500+-2500")
-    root.update_idletasks()
-    root.update()
-    return root
-
-
-def _make_offscreen_settings(width: int = 720, height: int = 500) -> tuple:
+def make_offscreen_settings(width: int = 720, height: int = 500) -> tuple:
     """Create an offscreen alpha-0.0 Tk root and packed SettingsView."""
-    root = _make_root(width, height)
+    root = make_root(width, height)
     view = SettingsView(root, config=SettingsConfig())
     view.pack(fill="both", expand=True)
     root.update_idletasks()
     root.update()
     return root, view
-
-
-def _iter_descendants(widget: tk.Widget) -> list:
-    """Return all descendant widgets under widget in breadth-first order."""
-    out, queue = [], list(widget.winfo_children())
-    while queue:
-        curr = queue.pop(0)
-        out.append(curr)
-        queue.extend(curr.winfo_children())
-    return out
-
-
-def _subtab_sliders(view: SettingsView, subtab: str) -> list:
-    """Return (card, ModernSlider) pairs registered under a SettingsView subtab."""
-    pairs = []
-    for card, tab, _ in view._cards:
-        if tab != subtab:
-            continue
-        for w in _iter_descendants(card):
-            if isinstance(w, ModernSlider):
-                pairs.append((card, w))
-    return pairs
-
-
-def _find_pill_label(card: tk.Widget) -> tk.Label:
-    """Locate the numeric pill badge tk.Label inside a SettingsView slider card."""
-    for w in _iter_descendants(card):
-        if isinstance(w, tk.Label) and int(str(w.cget("highlightthickness"))) == 1:
-            return w
-    raise AssertionError(f"Pill badge label missing in card {card}")
 
 
 def _assert_row_in_card(case: unittest.TestCase, card: tk.Widget, widgets: list) -> None:
@@ -111,13 +68,14 @@ def _assert_row_in_card(case: unittest.TestCase, card: tk.Widget, widgets: list)
 class TestBattery1ModernSliderCore(unittest.TestCase):
     """Battery 1: ModernSlider pointer, nudge, focus-gated wheel, keys, state & lifecycle."""
 
-    def _build_slider(self, stack: ExitStack, value: int = 20) -> tuple:
-        root = _make_root(420, 180)
+    def _build_slider(self, stack: ExitStack, value: int = 20, default_value=None, on_change=None) -> tuple:
+        root = make_root(420, 180)
+        stack.callback(gc.collect)
         stack.callback(root.destroy)
         var = tk.IntVar(value=value)
         other = tk.Entry(root)
         other.pack(pady=4)
-        slider = ModernSlider(root, var, from_=0, to_=100, unit="m", step=5, page_step=20, resolution=1)
+        slider = ModernSlider(root, var, from_=0, to_=100, unit="m", step=5, page_step=20, resolution=1, default_value=default_value, on_change=on_change)
         slider.pack(fill="x", padx=16, pady=8)
         root.update_idletasks()
         root.update()
@@ -211,26 +169,57 @@ class TestBattery1ModernSliderCore(unittest.TestCase):
             self.assertLess(len(var.trace_info()), traces_before)
             var.set(88)
 
+    def test_default_marker_render_click_drag_and_disabled(self) -> None:
+        with ExitStack() as stack:
+            _, _, no_def, _ = self._build_slider(stack, value=20)
+            self.assertEqual(len(no_def.canvas.find_withtag("default_marker")), 0)
+            seen = []
+            root, var, slider, _ = self._build_slider(stack, value=20, default_value=25, on_change=seen.append)
+            mx = slider._value_to_x(25)
+            assert_marker_style(self, slider, SLIDER_DEFAULT_MARKER, mx)
+            y_mid = max(1, slider.canvas.winfo_height() // 2)
+            for dx in (0, 5):
+                seen.clear()
+                var.set(80)
+                root.update_idletasks()
+                click_default_marker(root, slider, offset_x=dx)
+                self.assertEqual(var.get(), 25)
+                self.assertAlmostEqual(slider._value_to_x(var.get()), mx, delta=0.5)
+                self.assertEqual(seen, [25.0])
+            x_drag = int(round(mx)) + 25
+            slider.canvas.event_generate("<ButtonPress-1>", x=int(round(mx)), y=y_mid)
+            slider.canvas.event_generate("<B1-Motion>", x=x_drag, y=y_mid)
+            root.update_idletasks()
+            self.assertTrue(slider._dragging)
+            self.assertGreater(var.get(), 25)
+            slider.canvas.event_generate("<ButtonRelease-1>", x=x_drag, y=y_mid)
+            dragged_val = var.get()
+            slider.set_state("disabled")
+            assert_marker_style(self, slider, SLIDER_DEFAULT_MARKER_DISABLED, mx)
+            click_default_marker(root, slider)
+            self.assertEqual(var.get(), dragged_val)
+
 
 class TestBattery2SettingsViewSliders(unittest.TestCase):
     """Battery 2: All 8 SettingsView sliders, range labels, pills, nudge dirty, Unlimited."""
 
     def test_slider_counts_labels_pills_and_nudge_dirty(self) -> None:
         with ExitStack() as stack:
-            _enter_settings_patches(stack)
-            root, view = _make_offscreen_settings(780, 520)
+            enter_settings_patches(stack)
+            root, view = make_offscreen_settings(780, 520)
+            stack.callback(gc.collect)
             stack.callback(root.destroy)
-            gen, lim, act = _subtab_sliders(view, "general"), _subtab_sliders(view, "limits"), _subtab_sliders(view, "actions")
+            gen, lim, act = subtab_sliders(view, "general"), subtab_sliders(view, "limits"), subtab_sliders(view, "actions")
             self.assertEqual((len(gen), len(lim), len(act)), (2, 5, 1))
-            all_sliders = [w for w in _iter_descendants(view) if isinstance(w, ModernSlider)]
+            all_sliders = [w for w in iter_descendants(view) if isinstance(w, ModernSlider)]
             self.assertEqual(len(all_sliders), 8)
-            lim_scales = [w for c, _ in lim for w in _iter_descendants(c) if isinstance(w, tk.Scale)]
+            lim_scales = [w for c, _ in lim for w in iter_descendants(c) if isinstance(w, tk.Scale)]
             self.assertEqual(len(lim_scales), 5)
             expected_units = ("m", "m", "m", "m", "s", "%", " KB/s", "s")
             for (card, slider), unit in zip(gen + lim + act, expected_units):
                 self.assertTrue(slider.lbl_min.cget("text").endswith(unit))
                 self.assertTrue(slider.lbl_max.cget("text").endswith(unit))
-                pill = _find_pill_label(card)
+                pill = find_pill_label(card)
                 self.assertEqual(int(str(pill.cget("highlightthickness"))), 1)
                 self.assertEqual(pill.cget("bg"), SLIDER_PILL_BG)
                 self.assertEqual(pill.cget("highlightbackground"), SLIDER_PILL_BORDER)
@@ -241,13 +230,14 @@ class TestBattery2SettingsViewSliders(unittest.TestCase):
             first_slider.btn_plus.invoke()
             root.update_idletasks()
             self.assertEqual(view.var_inactivity.get(), before_val + 1)
-            self.assertEqual(_find_pill_label(first_card).cget("text"), f"{before_val + 1}m")
+            self.assertEqual(find_pill_label(first_card).cget("text"), f"{before_val + 1}m")
             self.assertTrue(view._dirty)
 
     def test_unlimited_disables_hybrid_slider_buttons_and_pill(self) -> None:
         with ExitStack() as stack:
-            _enter_settings_patches(stack)
-            root, view = _make_offscreen_settings(780, 520)
+            enter_settings_patches(stack)
+            root, view = make_offscreen_settings(780, 520)
+            stack.callback(gc.collect)
             stack.callback(root.destroy)
             hw = view._hybrid_timeout_widgets
             slider, pill = hw["slider"], hw["value"]
@@ -275,9 +265,9 @@ class TestBattery3ResponsiveGeometryAndScroll(unittest.TestCase):
         view.set_subtab(subtab)
         root.update_idletasks()
         root.update()
-        for card, slider in _subtab_sliders(view, subtab):
-            pill = _find_pill_label(card)
-            title = next(w for w in _iter_descendants(pill.master) if isinstance(w, tk.Label) and w is not pill)
+        for card, slider in subtab_sliders(view, subtab):
+            pill = find_pill_label(card)
+            title = next(w for w in iter_descendants(pill.master) if isinstance(w, tk.Label) and w is not pill)
             _assert_row_in_card(self, card, [title, pill])
             _assert_row_in_card(self, card, [slider.btn_minus, slider.canvas, slider.btn_plus])
             _assert_row_in_card(self, card, [slider.lbl_min, slider.lbl_max])
@@ -285,16 +275,18 @@ class TestBattery3ResponsiveGeometryAndScroll(unittest.TestCase):
     def test_720x500_and_780x520_slider_card_geometry(self) -> None:
         for width, height in ((720, 500), (780, 520)):
             with self.subTest(size=f"{width}x{height}"), ExitStack() as stack:
-                _enter_settings_patches(stack)
-                root, view = _make_offscreen_settings(width, height)
+                enter_settings_patches(stack)
+                root, view = make_offscreen_settings(width, height)
+                stack.callback(gc.collect)
                 stack.callback(root.destroy)
                 for subtab in ("general", "limits", "actions"):
                     self._assert_subtab_cards_fit(root, view, subtab)
 
     def test_limits_unfocused_wheel_scrolls_page_without_mutating_sliders(self) -> None:
         with ExitStack() as stack:
-            _enter_settings_patches(stack)
-            root, view = _make_offscreen_settings(720, 500)
+            enter_settings_patches(stack)
+            root, view = make_offscreen_settings(720, 500)
+            stack.callback(gc.collect)
             stack.callback(root.destroy)
             view.set_subtab("limits")
             root.update_idletasks()
@@ -304,7 +296,7 @@ class TestBattery3ResponsiveGeometryAndScroll(unittest.TestCase):
             lim_vars = [view.var_inactivity, view.var_timer, view.var_sim_timer, view.var_cpu, view.var_net]
             before_vals = [v.get() for v in lim_vars]
             y_before = view.canvas.yview()[0]
-            target_slider = _subtab_sliders(view, "limits")[0][1]
+            target_slider = subtab_sliders(view, "limits")[0][1]
             target_slider.canvas.event_generate("<MouseWheel>", delta=-120)
             root.update_idletasks()
             self.assertGreater(view.canvas.yview()[0], y_before)
@@ -316,14 +308,15 @@ class TestBattery4DeckAndWindowParity(unittest.TestCase):
 
     def test_settings_deck_sliders_presets_and_unlimited(self) -> None:
         with ExitStack() as stack:
-            root = _make_root(760, 460)
+            root = make_root(760, 460)
+            stack.callback(gc.collect)
             stack.callback(root.destroy)
             deck = SettingsDeck(root, config=SettingsConfig())
             deck.pack(fill="both", expand=True)
             root.update_idletasks()
-            sliders = [w for w in _iter_descendants(deck) if isinstance(w, ModernSlider)]
+            sliders = [w for w in iter_descendants(deck) if isinstance(w, ModernSlider)]
             self.assertEqual(len(sliders), 5)
-            btn_prod = next(w for w in _iter_descendants(deck) if isinstance(w, tk.Button) and w.cget("text") == "15m Prod")
+            btn_prod = next(w for w in iter_descendants(deck) if isinstance(w, tk.Button) and w.cget("text") == "15m Prod")
             btn_prod.invoke()
             root.update_idletasks()
             self.assertEqual(deck.lbl_inactivity.cget("text"), "60s")
@@ -339,15 +332,16 @@ class TestBattery4DeckAndWindowParity(unittest.TestCase):
     def test_settings_window_380x480_sliders_unclipped_actions_and_config(self) -> None:
         with ExitStack() as stack:
             win = SettingsWindow(config=SettingsConfig())
+            stack.callback(gc.collect)
             stack.callback(win.destroy)
             win.attributes("-alpha", 0.0)
             win.geometry("380x480+-2500+-2500")
             win.update_idletasks()
             win.update()
-            sliders = [w for w in _iter_descendants(win) if isinstance(w, ModernSlider)]
+            sliders = [w for w in iter_descendants(win) if isinstance(w, ModernSlider)]
             self.assertEqual(len(sliders), 4)
-            btn_min = next(w for w in _iter_descendants(win) if isinstance(w, tk.Button) and "Minimize" in w.cget("text"))
-            btn_save = next(w for w in _iter_descendants(win) if isinstance(w, tk.Button) and "Save & Apply" in w.cget("text"))
+            btn_min = next(w for w in iter_descendants(win) if isinstance(w, tk.Button) and "Minimize" in w.cget("text"))
+            btn_save = next(w for w in iter_descendants(win) if isinstance(w, tk.Button) and "Save & Apply" in w.cget("text"))
             wy = win.winfo_rooty()
             for btn in (btn_min, btn_save):
                 self.assertGreater(btn.winfo_width(), 0)

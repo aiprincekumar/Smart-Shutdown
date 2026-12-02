@@ -14,10 +14,11 @@ from typing import Any, Callable, Dict, Optional, Tuple, Union
 from gui.theme import (
     ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD,
     BORDER_CARD_HOVER, BORDER_FOCUS, BORDER_MUTED, FONT_BADGE, FONT_BODY_BOLD,
-    SLIDER_FILL_ACTIVE, SLIDER_FILL_DISABLED, SLIDER_THUMB_BG,
-    SLIDER_THUMB_BORDER, SLIDER_THUMB_DISABLED, SLIDER_THUMB_HALO,
-    SLIDER_THUMB_HOVER, SLIDER_TRACK_BG, SLIDER_TRACK_BORDER,
-    SLIDER_TRACK_DISABLED, TEXT_MUTED, TEXT_PRIMARY,
+    SLIDER_DEFAULT_MARKER, SLIDER_DEFAULT_MARKER_DISABLED,
+    SLIDER_DEFAULT_MARKER_HOVER, SLIDER_FILL_ACTIVE, SLIDER_FILL_DISABLED,
+    SLIDER_THUMB_BG, SLIDER_THUMB_BORDER, SLIDER_THUMB_DISABLED,
+    SLIDER_THUMB_HALO, SLIDER_THUMB_HOVER, SLIDER_TRACK_BG,
+    SLIDER_TRACK_BORDER, SLIDER_TRACK_DISABLED, TEXT_MUTED, TEXT_PRIMARY,
 )
 
 
@@ -43,6 +44,7 @@ class SliderSpec:
     resolution: float = 1.0
     is_double: bool = False
     on_change: Optional[Callable[[float], None]] = None
+    default_value: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -103,11 +105,13 @@ def _resolve_slider_args(
         return spec, style or SliderStyle()
     if "from_" not in kwargs or "to_" not in kwargs:
         raise TypeError("ModernSlider requires SliderSpec or 'from_' and 'to_' keyword arguments")
+    raw_default = kwargs.pop("default_value", None)
     resolved_spec = SliderSpec(
         variable=spec, from_=float(kwargs.pop("from_")), to_=float(kwargs.pop("to_")),
         unit=str(kwargs.pop("unit", "")), step=float(kwargs.pop("step", 1.0)),
         page_step=kwargs.pop("page_step", None), resolution=float(kwargs.pop("resolution", 1.0)),
         is_double=bool(kwargs.pop("is_double", False)), on_change=kwargs.pop("on_change", None),
+        default_value=None if raw_default is None else float(raw_default),
     )
     resolved_style = style or SliderStyle(
         bg=str(kwargs.pop("bg", BG_SURFACE)),
@@ -133,6 +137,8 @@ class ModernSlider(tk.Frame):
         self.spec, self._style = _resolve_slider_args(spec, style, kwargs)
         self._var = self.spec.variable
         self._state, self._hovered, self._dragging, self._focused = "normal", False, False, False
+        self._marker_hovered = False
+        self._marker_press_x: Optional[float] = None
         self._updating_var = False
         self._trace_id: Optional[str] = None
         super().__init__(parent, bg=self._style.bg, highlightthickness=0, bd=0, **kwargs)
@@ -200,7 +206,8 @@ class ModernSlider(tk.Frame):
             ("<ButtonPress-1>", self._on_press), ("<B1-Motion>", self._on_motion),
             ("<ButtonRelease-1>", self._on_release),
             ("<Enter>", lambda _e: self._set_flag("_hovered", True)),
-            ("<Leave>", lambda _e: self._set_flag("_hovered", False)),
+            ("<Leave>", self._on_leave),
+            ("<Motion>", self._on_hover_motion),
             ("<FocusIn>", lambda _e: self._set_flag("_focused", True)),
             ("<FocusOut>", lambda _e: self._set_flag("_focused", False)),
             ("<Configure>", self._redraw), ("<KeyPress>", self._on_key),
@@ -214,6 +221,17 @@ class ModernSlider(tk.Frame):
 
     def _set_flag(self, attr: str, value: bool) -> None:
         setattr(self, attr, value)
+        self._redraw()
+
+    def _on_hover_motion(self, event: tk.Event) -> None:
+        hovered = self._state == "normal" and self._is_default_marker_hit(event.x, event.y)
+        if hovered != self._marker_hovered:
+            self._marker_hovered = hovered
+            self._redraw()
+
+    def _on_leave(self, _event: tk.Event) -> None:
+        self._hovered = False
+        self._marker_hovered = False
         self._redraw()
 
     def _canvas_size(self) -> Tuple[int, int]:
@@ -233,6 +251,18 @@ class ModernSlider(tk.Frame):
             return x_left
         ratio = max(0.0, min(1.0, (val - self.spec.from_) / span))
         return x_left + ratio * (x_right - x_left)
+
+    def _default_x(self) -> Optional[float]:
+        if self.spec.default_value is None:
+            return None
+        return self._value_to_x(float(self.spec.default_value))
+
+    def _is_default_marker_hit(self, x: float, y: float) -> bool:
+        mx = self._default_x()
+        if mx is None:
+            return False
+        _, _, cy = self._track_bounds()
+        return abs(float(x) - mx) <= 7.0 and abs(float(y) - cy) <= 11.0
 
     def _x_to_value(self, x: float) -> float:
         x_left, x_right, _ = self._track_bounds()
@@ -273,19 +303,38 @@ class ModernSlider(tk.Frame):
         page = self.spec.page_step if self.spec.page_step is not None else self.spec.step * 5.0
         self._apply_value(self._safe_get_var() + direction * (page if use_page else self.spec.step))
 
+    def reset_to_default(self) -> bool:
+        """Reset slider value to spec.default_value when enabled and configured."""
+        if self._state != "normal" or self.spec.default_value is None:
+            return False
+        self._apply_value(self.spec.default_value)
+        return True
+
     def _on_press(self, event: tk.Event) -> Optional[str]:
         if self._state != "normal":
             return None
         self.canvas.focus_set()
+        if self._is_default_marker_hit(event.x, event.y):
+            self.reset_to_default()
+            self._marker_press_x = float(event.x)
+            self._dragging = False
+            return "break"
+        self._marker_press_x = None
         self._dragging = True
         self._apply_value(self._x_to_value(event.x))
         return "break"
 
     def _on_motion(self, event: tk.Event) -> None:
-        if self._state == "normal" and self._dragging:
+        if self._state != "normal":
+            return
+        if self._marker_press_x is not None and abs(float(event.x) - self._marker_press_x) >= 4.0:
+            self._marker_press_x = None
+            self._dragging = True
+        if self._dragging:
             self._apply_value(self._x_to_value(event.x))
 
     def _on_release(self, _event: tk.Event) -> None:
+        self._marker_press_x = None
         if self._dragging:
             self._dragging = False
             self._redraw()
@@ -344,7 +393,22 @@ class ModernSlider(tk.Frame):
         self.canvas.create_line(x_left, cy, x_right, cy, width=th, capstyle="round", fill=t_bg)
         if thumb_x - x_left > 1.0:
             self.canvas.create_line(x_left, cy, thumb_x, cy, width=th, capstyle="round", fill=f_clr)
+        self._draw_default_marker(cy, enabled)
         self._draw_thumb(thumb_x, cy, enabled)
+
+    def _draw_default_marker(self, cy: float, enabled: bool) -> None:
+        mx = self._default_x()
+        if mx is None:
+            return
+        dy = (5 if self._style.compact else 6) / 2.0 + 4.5
+        if not enabled:
+            clr = SLIDER_DEFAULT_MARKER_DISABLED
+        elif self._marker_hovered:
+            clr = SLIDER_DEFAULT_MARKER_HOVER
+        else:
+            clr = SLIDER_DEFAULT_MARKER
+        self.canvas.create_line(mx, cy - dy, mx, cy + dy, width=2, capstyle="round", fill=clr, tags=("default_marker",))
+        self.canvas.create_oval(mx - 2.0, cy - 2.0, mx + 2.0, cy + 2.0, fill=clr, outline="", tags=("default_marker",))
 
     def _draw_thumb(self, tx: float, cy: float, enabled: bool) -> None:
         if enabled and (self._hovered or self._dragging or self._focused):
@@ -362,6 +426,8 @@ class ModernSlider(tk.Frame):
         self._state = norm
         if norm == "disabled":
             self._dragging = False
+            self._marker_hovered = False
+            self._marker_press_x = None
         self.scale.apply_owner_state(norm)
         fg = TEXT_PRIMARY if norm == "normal" else TEXT_MUTED
         bg = BG_SUBSURFACE if norm == "normal" else SLIDER_TRACK_DISABLED

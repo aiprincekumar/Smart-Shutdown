@@ -1,4 +1,13 @@
-﻿## [CHG-20261202-005] - 2026-12-02 05:45:00
+﻿## [CHG-20261203-001] - 2026-12-03 01:28:00
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261203-001_2026-12-03_01-28-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-03/change_CHG-20261203-001_2026-12-03_01-28-00.md)
+- **Target Scope:** `gui/theme.py` (`102` L), `gui/components/modern_slider.py` (`459` L), `gui/components/settings_card_builders.py` (`420` L), `gui/components/settings_deck.py` (`240` L), `gui/settings_window.py` (`353` L), `tests/test_modern_slider_default_marker.py` (`145` L), `tests/test_settings_sliders_ux.py` (`360` L), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Completed ModernSlider Default Value Marker & Click-to-Reset (`TASK-MODERN-SLIDER-DEFAULT-MARKER-001` / `AUTH-MGR-20261203-SLIDER-REL-001`, QA `AUTH-MGR-20261203-SLIDER-QA-002`): added `SLIDER_DEFAULT_MARKER*` tokens in `gui/theme.py` (`102` L) and extended `ModernSlider` (`gui/components/modern_slider.py` `459` L) with `SliderSpec.default_value`, `_draw_default_marker()` (`default_marker` tick + center dot), `_is_default_marker_hit()` (`7x11px`), hover highlight, `reset_to_default()`, and `4px` drag-guard click-to-reset; wired `SettingsConfig` defaults across all 8 `SettingsView` (`settings_card_builders.py` `420` L), 5 `SettingsDeck` (`240` L), and 4 `SettingsWindow` (`353` L) sliders; authored `tests/test_modern_slider_default_marker.py` (`145` L) & aligned `tests/test_settings_sliders_ux.py` (`360` L), cleaned caches, and synced dual `memory.md` (`S.No 043`).
+- **Verification:** `pytest` **201/201** (`58.89s`), `unittest discover` **201/201** (`53.927s`, 0 skips, 0 `Tcl_AsyncDelete`), `py_compile` & `--help` `exit code 0`, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git --redact`), `exit code 0`.
+
+---
+
+## [CHG-20261202-005] - 2026-12-02 05:45:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261202-005_2026-12-02_05-45-00.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-02/change_CHG-20261202-005_2026-12-02_05-45-00.md)
 - **Target Scope:** `core/system_tray.py` (`230` L), `core/win32_tray.py` (`236` L), `gui/tray_lifecycle.py` (`133` L), `gui/unified_app.py` (`297` L), `gui/components/title_bar.py` (`268` L), `gui/app_event_bridge.py` (`294` L), `gui/components/settings_card_builders.py` (`418` L), `gui/settings_window.py` (`351` L), `gui/history_bridge.py` (`103` L), `tests/test_window_close_and_tray_regression.py` (`337` L), `tests/test_history_all_events_wiring.py` (`306` L), `memory.md`, `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`

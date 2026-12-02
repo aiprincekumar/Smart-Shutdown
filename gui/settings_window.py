@@ -47,6 +47,7 @@ class _WindowSliderSpec:
     step: float = 1.0
     page_step: Optional[float] = None
     resolution: float = 1.0
+    default_value: Optional[float] = None
 
 
 class SettingsWindow(tk.Tk):
@@ -148,10 +149,10 @@ class SettingsWindow(tk.Tk):
         card = tk.Frame(self, bg=BG_SURFACE, padx=12, pady=4, highlightbackground=BORDER_COLOR, highlightthickness=1)
         card.pack(fill="x", padx=14, pady=3)
         specs = (
-            _WindowSliderSpec("User Inactivity Threshold", 10, 300, self.user_inactivity_var, "s", 5, 30, 1),
-            _WindowSliderSpec("AI Re-Check Interval", 1, 30, self.ai_recheck_var, "m", 1, 5, 1),
-            _WindowSliderSpec("Master Shutdown Timer", 1, 60, self.shutdown_timer_var, "m", 1, 5, 1),
-            _WindowSliderSpec("Pre-Shutdown App Close Window", 10, 120, self.app_close_var, "s", 5, 15, 1),
+            _WindowSliderSpec("User Inactivity Threshold", 10, 300, self.user_inactivity_var, "s", 5, 30, 1, 60),
+            _WindowSliderSpec("AI Re-Check Interval", 1, 30, self.ai_recheck_var, "m", 1, 5, 1, 5),
+            _WindowSliderSpec("Master Shutdown Timer", 1, 60, self.shutdown_timer_var, "m", 1, 5, 1, 15),
+            _WindowSliderSpec("Pre-Shutdown App Close Window", 10, 120, self.app_close_var, "s", 5, 15, 1, 30),
         )
         for spec in specs:
             self._create_slider(card, spec)
@@ -187,6 +188,7 @@ class SettingsWindow(tk.Tk):
                 step=spec.step,
                 page_step=spec.page_step,
                 resolution=spec.resolution,
+                default_value=spec.default_value,
             ),
             SliderStyle(bg=BG_SURFACE, show_range_labels=False, compact=True),
         )
@@ -315,6 +317,7 @@ class SettingsWindow(tk.Tk):
             mini_hud_on_startup=getattr(c, "mini_hud_on_startup", True),
             target_action=getattr(c, "target_action", "Shutdown"),
             execution_mode=getattr(c, "execution_mode", "Live"),
+            dashboard_custom_button_action=getattr(c, "dashboard_custom_button_action", "toggle_monitor"),
             simulation_timer_sec=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS),
             close_antigravity=getattr(c, "close_antigravity", True),
             app_closing_targets=dict(getattr(c, "app_closing_targets", {}) or {}),
