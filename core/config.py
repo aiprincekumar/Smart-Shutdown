@@ -15,6 +15,7 @@ from core.app_targets import (
     APP_PROCESS_MAPPING, CRITICAL_OS_WHITELIST, DEFAULT_APP_CLOSING_TARGETS,
     TARGETED_USER_APPS, match_app_target as _match_app_target,
 )
+from core.dashboard_actions import DEFAULT_DASHBOARD_ACTION, normalize_dashboard_action
 from core.instance_lock import (
     PROCESSENTRY32, _is_smart_shutdown_pid, _read_lock_pid, _terminate_stale_instance,
     _wait_for_pid_exit, acquire_single_instance_lock, get_ancestor_process_ids,
@@ -126,9 +127,14 @@ class SettingsConfig:
     mini_hud_on_startup: bool = True
     target_action: str = "Shutdown"
     execution_mode: str = "Live"
+    dashboard_custom_button_action: str = DEFAULT_DASHBOARD_ACTION
     close_antigravity: bool = True
     app_closing_targets: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_APP_CLOSING_TARGETS))
     monitoring_features: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_MONITORING_FEATURES))
+
+    def __post_init__(self) -> None:
+        """Normalize dashboard_custom_button_action on dataclass initialization."""
+        self.dashboard_custom_button_action = normalize_dashboard_action(self.dashboard_custom_button_action)
 
     def _sync_monitoring_features(self) -> None:
         """Normalize monitoring_features across 14 keys and enforce DEC-01/DEC-03 invariants."""
@@ -165,6 +171,7 @@ class SettingsConfig:
             self.target_action = "Shutdown"
         if self.execution_mode not in ("Live", "Demo (30s)", "Demo (10s)", "Simulation"):
             self.execution_mode = "Live"
+        self.dashboard_custom_button_action = normalize_dashboard_action(self.dashboard_custom_button_action)
         self._sync_app_targets()
         self._sync_monitoring_features()
 
@@ -193,6 +200,7 @@ class SettingsConfig:
             "waiting_hybrid_timeout_min", "cpu_threshold_pct", "network_threshold_kb",
             "audio_inhibit_enabled", "start_with_windows", "minimize_to_tray",
             "mini_hud_on_startup", "target_action", "execution_mode",
+            "dashboard_custom_button_action",
         ):
             if k in d:
                 kwargs[k] = type(getattr(defaults, k))(d[k])

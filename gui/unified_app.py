@@ -7,7 +7,7 @@ from typing import Optional, Dict, Any
 from core.config import SettingsConfig
 from core.coordinator import SentinelCoordinator, LifecycleState
 from core.history import get_runtime_history_store
-from core.monitor_power import toggle_monitor_power_off
+from gui.dashboard_action_bridge import execute_custom_dashboard_action, sync_dashboard_action_button
 from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
 from core.system_tray import create_system_tray_icon, start_tray_icon
 from gui.app_event_bridge import (
@@ -154,7 +154,8 @@ class UnifiedSentinelApp(tk.Tk):
         self.btn_toggle_cfg.config(text="⚙️ Hide Settings" if self.settings_visible else "⚙️ Show Settings")
 
     def _build_dashboard_deck(self) -> None:
-        self.dashboard_view = DashboardView(self.main_container, on_pause=self._on_pause_clicked, on_snooze=lambda: self._on_snooze_clicked(900), on_toggle_monitor=self._on_toggle_monitor_clicked, on_abort=self._on_cancel_clicked, on_bypass_toggle=self._on_bypass_toggle_clicked, on_shutdown_now=self._on_force_shutdown_clicked)
+        self.dashboard_view = DashboardView(self.main_container, on_pause=self._on_pause_clicked, on_snooze=lambda: self._on_snooze_clicked(900), on_toggle_monitor=self._on_toggle_monitor_clicked, on_abort=self._on_cancel_clicked, on_bypass_toggle=self._on_bypass_toggle_clicked, on_shutdown_now=self._on_force_shutdown_clicked, on_custom_action=self._on_custom_action_clicked)
+        sync_dashboard_action_button(self)
         self.countdown_card = self.dashboard_view
         self.lbl_timer, self.btn_pause, self.btn_snooze, self.btn_cancel, self.canvas_prog = (
             self.dashboard_view.lbl_timer, self.dashboard_view.btn_pause, self.dashboard_view.btn_snooze, self.dashboard_view.btn_abort, self.dashboard_view.canvas_gauge,
@@ -219,11 +220,11 @@ class UnifiedSentinelApp(tk.Tk):
 
     def _on_snooze_clicked(self, seconds: int = 300) -> None: handle_snooze_action(self, seconds)
 
+    def _on_custom_action_clicked(self) -> None: execute_custom_dashboard_action(self)
+
     def _on_toggle_monitor_clicked(self) -> None:
-        src = getattr(self, "_dpms_source", "gui"); self._dpms_source = "gui"
-        mode_v = getattr(getattr(self.coordinator, "target_mode", None), "value", "")
-        ok = toggle_monitor_power_off(history_store=self.history_store, source=src, mode=mode_v, emit_fn=lambda _t, r: append_app_history_record(self, r))
-        self.terminal.append_log("Displays powered off." if ok else "Failed to toggle monitor power.", "info" if ok else "warn")
+        from gui.dashboard_action_bridge import _exec_toggle_monitor
+        _exec_toggle_monitor(self)
 
     def _on_bypass_toggle_clicked(self) -> None:
         active = self.coordinator.toggle_bypass_inhibitors() if hasattr(self.coordinator, "toggle_bypass_inhibitors") else not getattr(self.coordinator, "bypass_inhibitors", False)

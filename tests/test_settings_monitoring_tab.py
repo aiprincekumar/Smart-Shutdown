@@ -120,6 +120,7 @@ class TestSettingsSubtabsAndToolbarGeometry(unittest.TestCase):
             ("monitoring", "📡 Monitoring"),
             ("limits", "🎯 Limits"),
             ("actions", "⚡ Actions"),
+            ("interface", "🎨 Interface"),
         ]
         self.assertEqual(SettingsView.SUBTABS, expected)
         self.assertEqual(SettingsView.SUBTABS[2][0], "monitoring")

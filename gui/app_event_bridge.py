@@ -243,6 +243,8 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     if not audio_enabled:
         app._last_telemetry_snapshot["audio_active"] = False; clear_stale_blocker_reasons(app._last_telemetry_snapshot, {"audio_inhibit_enabled": False})
     sync_monitoring_surfaces(app, new_cfg)
+    from gui.dashboard_action_bridge import sync_dashboard_action_button
+    sync_dashboard_action_button(app, new_cfg)
     if getattr(new_cfg, "execution_mode", "Live") != live_mode:
         apply_mode_change(app, settings_str_to_mode(new_cfg.execution_mode)); app._update_title_bar_ai()
     else:

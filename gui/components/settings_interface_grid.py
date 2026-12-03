@@ -1,0 +1,105 @@
+﻿# -*- coding: utf-8 -*-
+"""
+gui.components.settings_interface_grid: Settings 'Interface' sub-tab builder.
+Provides a 7-action Dashboard Dynamic Button selector with live preview badge.
+Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
+"""
+
+import tkinter as tk
+from typing import Any, Dict
+
+from core.dashboard_actions import (
+    DASHBOARD_ACTION_SPECS,
+    DashboardActionSpec,
+    get_dashboard_action_spec,
+    normalize_dashboard_action,
+)
+from gui.components.settings_card_builders import bind_responsive_wrap
+from gui.theme import (
+    ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
+    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
+)
+
+
+def _style_pill(pill: tk.Frame, selected: bool) -> None:
+    bg = "#0D2535" if selected else BG_SUBSURFACE
+    fg = ACCENT_CYAN if selected else TEXT_PRIMARY
+    pill.config(bg=bg, highlightbackground=ACCENT_CYAN if selected else BORDER_MUTED)
+    for child in pill.winfo_children():
+        if isinstance(child, (tk.Label, tk.Radiobutton)):
+            child.config(bg=bg, fg=fg)
+
+
+def _sync_interface_preview(view: Any) -> None:
+    """Update the live preview badge and pill highlights for the selected action."""
+    var = getattr(view, "var_dashboard_action", None)
+    if var is None:
+        return
+    key = normalize_dashboard_action(var.get())
+    spec = get_dashboard_action_spec(key)
+    badge = getattr(view, "_iface_preview_badge", None)
+    desc_lbl = getattr(view, "_iface_preview_desc", None)
+    if badge is not None and badge.winfo_exists():
+        badge.config(text=f" {spec.button_text} ")
+    if desc_lbl is not None and desc_lbl.winfo_exists():
+        desc_lbl.config(text=spec.description)
+    pills: Dict[str, tk.Frame] = getattr(view, "_iface_action_pills", {})
+    for action_key, pill in pills.items():
+        if pill.winfo_exists():
+            _style_pill(pill, action_key == key)
+
+
+def _create_action_pill(parent: tk.Widget, view: Any, spec: DashboardActionSpec) -> tk.Frame:
+    """Create a clickable radio pill card for a single DashboardActionSpec."""
+    pill = tk.Frame(parent, bg=BG_SUBSURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=10, pady=8, cursor="hand2")
+    radio = tk.Radiobutton(
+        pill, text=f"{spec.icon}  {spec.label}", variable=view.var_dashboard_action, value=spec.key,
+        font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SUBSURFACE, selectcolor="#0D2535",
+        activebackground=BG_HOVER, activeforeground=ACCENT_CYAN, relief="flat", bd=0, highlightthickness=0, cursor="hand2", anchor="w",
+    )
+    radio.pack(anchor="w", fill="x")
+    desc = tk.Label(pill, text=spec.description, font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SUBSURFACE, wraplength=260, justify="left", anchor="w")
+    desc.pack(anchor="w", fill="x", pady=(2, 0))
+    bind_responsive_wrap(pill, desc, 180, 28)
+    pill.bind("<Button-1>", lambda _e, k=spec.key: view.var_dashboard_action.set(k))
+    desc.bind("<Button-1>", lambda _e, k=spec.key: view.var_dashboard_action.set(k))
+    return pill
+
+
+def _build_header_and_preview(card: tk.Frame, view: Any) -> None:
+    header = tk.Frame(card, bg=BG_SURFACE)
+    header.pack(fill="x", pady=(0, 8))
+    title_box = tk.Frame(header, bg=BG_SURFACE)
+    title_box.pack(side="left", fill="x", expand=True)
+    tk.Label(title_box, text="Dashboard Quick-Action Button", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
+    sub_lbl = tk.Label(title_box, text="Choose what the customizable 3rd pill button on the Dashboard executes when clicked.", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE, wraplength=440, justify="left", anchor="w")
+    sub_lbl.pack(anchor="w", fill="x", pady=(2, 0))
+    bind_responsive_wrap(card, sub_lbl, 240, 220)
+    preview_box = tk.Frame(header, bg="#0D2535", highlightbackground=ACCENT_CYAN, highlightthickness=1, padx=10, pady=6)
+    preview_box.pack(side="right", padx=(10, 0))
+    tk.Label(preview_box, text="LIVE PREVIEW", font=FONT_BADGE, fg=STATUS_EMERALD, bg="#0D2535").pack(anchor="e")
+    view._iface_preview_badge = tk.Label(preview_box, text="", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg="#0D2535")
+    view._iface_preview_badge.pack(anchor="e", pady=(2, 0))
+    view._iface_preview_desc = tk.Label(card, text="", font=FONT_BODY, fg=TEXT_SECONDARY, bg=BG_SURFACE, anchor="w", justify="left")
+    view._iface_preview_desc.pack(fill="x", pady=(0, 8))
+
+
+def build_interface_cards(view: Any) -> None:
+    """Build the Settings 'Interface' sub-tab with 7-action selector and live preview."""
+    card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=10)
+    _build_header_and_preview(card, view)
+    grid = tk.Frame(card, bg=BG_SURFACE)
+    grid.pack(fill="x")
+    grid.grid_columnconfigure(0, weight=1, uniform="iface_col")
+    grid.grid_columnconfigure(1, weight=1, uniform="iface_col")
+    view._iface_action_pills = {}
+    all_keywords = ["interface", "dashboard", "button", "quick action", "custom"]
+    for idx, spec in enumerate(DASHBOARD_ACTION_SPECS):
+        pill = _create_action_pill(grid, view, spec)
+        row, col = divmod(idx, 2)
+        pill.grid(row=row, column=col, padx=4, pady=4, sticky="nsew")
+        view._iface_action_pills[spec.key] = pill
+        all_keywords.extend((spec.label, *spec.keywords))
+    view.var_dashboard_action.trace_add("write", lambda *_: _sync_interface_preview(view))
+    _sync_interface_preview(view)
+    view._cards.append((card, "interface", f"Dashboard Quick-Action Button {' '.join(all_keywords)}"))

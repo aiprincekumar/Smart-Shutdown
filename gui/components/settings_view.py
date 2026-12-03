@@ -9,6 +9,7 @@ import tkinter as tk
 from typing import Optional, Callable, List, Tuple, Any, Dict
 
 from core.config import SettingsConfig, DEFAULT_APP_CLOSING_TARGETS
+from core.dashboard_actions import DEFAULT_DASHBOARD_ACTION, normalize_dashboard_action
 from core.history.dispatch import record_tray_or_hud_event
 from core.models import DEFAULT_SIMULATION_SECONDS
 from core.monitoring_registry import MONITORING_FEATURE_SPECS, resolve_enabled_monitors
@@ -17,6 +18,7 @@ from gui.components.app_catalog import APP_CATEGORIES
 from gui.components.modern_checkbox import TriStateCheckbox
 from gui.components import settings_app_grid as app_grid
 from gui.components import settings_card_builders as card_builders
+from gui.components import settings_interface_grid as iface_grid
 from gui.components import settings_monitoring_grid as mon_grid
 from gui.components.slim_scrollbar import SlimScrollableFrame
 from gui.theme import (
@@ -37,6 +39,7 @@ _SCALAR_VARS = (
     ("var_minimize_tray", "minimize_to_tray", tk.BooleanVar, True),
     ("var_mini_hud_startup", "mini_hud_on_startup", tk.BooleanVar, True),
     ("var_target_action", "target_action", tk.StringVar, "Shutdown"),
+    ("var_dashboard_action", "dashboard_custom_button_action", tk.StringVar, DEFAULT_DASHBOARD_ACTION),
 )
 
 
@@ -48,9 +51,9 @@ def _clone_config(config: Optional[SettingsConfig]) -> SettingsConfig:
 
 
 class SettingsView(tk.Frame):
-    """Tab 5 Settings View with 5 sub-tabs, collapsible category grid, and monitoring controls."""
+    """Tab 5 Settings View with 6 sub-tabs, collapsible category grid, and monitoring controls."""
 
-    SUBTABS = [("general", "⚙️ General"), ("application", "📱 Application"), ("monitoring", "📡 Monitoring"), ("limits", "🎯 Limits"), ("actions", "⚡ Actions")]
+    SUBTABS = [("general", "⚙️ General"), ("application", "📱 Application"), ("monitoring", "📡 Monitoring"), ("limits", "🎯 Limits"), ("actions", "⚡ Actions"), ("interface", "🎨 Interface")]
 
     def __init__(self, parent: tk.Widget, config: Optional[SettingsConfig] = None, on_save: Optional[Callable[[SettingsConfig], None]] = None, on_mode_change: Optional[Callable[[str], None]] = None, **kwargs: Any):
         self.history_store = kwargs.pop("history_store", None)
@@ -116,6 +119,7 @@ class SettingsView(tk.Frame):
         mon_grid.build_monitoring_cards(self)
         card_builders.build_limits_cards(self)
         card_builders.build_actions_cards(self)
+        iface_grid.build_interface_cards(self)
         card_builders.build_empty_search_label(self)
         card_builders.build_footer(self)
         self._refresh_cards_visibility()
@@ -387,6 +391,7 @@ class SettingsView(tk.Frame):
             mini_hud_on_startup=bool(self.var_mini_hud_startup.get()),
             target_action=str(self.var_target_action.get()),
             execution_mode=str(self.var_exec_mode.get()),
+            dashboard_custom_button_action=normalize_dashboard_action(self.var_dashboard_action.get()),
             close_antigravity=close_ag,
             app_closing_targets=targets,
             monitoring_features=monitoring,

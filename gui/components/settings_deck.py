@@ -231,6 +231,7 @@ class SettingsDeck(tk.Frame):
             mini_hud_on_startup=getattr(c, "mini_hud_on_startup", True),
             target_action=getattr(c, "target_action", "Shutdown"),
             execution_mode=getattr(c, "execution_mode", "Live"),
+            dashboard_custom_button_action=getattr(c, "dashboard_custom_button_action", "toggle_monitor"),
             simulation_timer_sec=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS),
             close_antigravity=getattr(c, "close_antigravity", True),
             app_closing_targets=dict(getattr(c, "app_closing_targets", {}) or {}),

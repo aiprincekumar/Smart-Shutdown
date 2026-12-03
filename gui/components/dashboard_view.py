@@ -14,6 +14,7 @@ from gui.theme import (
     BORDER_BUTTON_SHUTDOWN, TEXT_BUTTON_SHUTDOWN, BG_BANNER_ELIGIBLE, BORDER_BANNER_ELIGIBLE,
     STATUS_EMERALD, STATUS_SLATE, TEXT_PRIMARY, FONT_BODY, FONT_BODY_BOLD, FONT_HEALTH_HEADER,
 )
+from core.dashboard_actions import DashboardActionSpec
 from core.monitor_power import toggle_monitor_power_off
 from gui.components.pill_button import PillButton
 from gui.components.circular_gauge import CircularCountdownGauge
@@ -38,15 +39,13 @@ class DashboardView(tk.Frame):
         on_abort: Optional[Callable[[], None]] = None,
         on_bypass_toggle: Optional[Callable[[], None]] = None,
         on_shutdown_now: Optional[Callable[[], None]] = None,
+        on_custom_action: Optional[Callable[[], None]] = None,
         **kwargs: Any,
     ):
         super().__init__(parent, bg=BG_BASE, **kwargs)
-        self.on_pause = on_pause
-        self.on_snooze = on_snooze
-        self.on_toggle_monitor = on_toggle_monitor
-        self.on_abort = on_abort
-        self.on_bypass_toggle = on_bypass_toggle
-        self.on_shutdown_now = on_shutdown_now
+        self.on_pause, self.on_snooze, self.on_toggle_monitor = on_pause, on_snooze, on_toggle_monitor
+        self.on_abort, self.on_bypass_toggle, self.on_shutdown_now = on_abort, on_bypass_toggle, on_shutdown_now
+        self.on_custom_action = on_custom_action
         self.is_paused = False
         self.bypass_active = False
         self.is_studio_view = True
@@ -138,7 +137,7 @@ class DashboardView(tk.Frame):
         btn_specs = [
             ("btn_pause", "|| Pause", self._handle_pause, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 0),
             ("btn_snooze", "zᶻ +15m Snooze", self._handle_snooze, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 1),
-            ("btn_monitor", "🖥 Toggle Monitor", self._handle_toggle_monitor, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 2),
+            ("btn_custom_action", "⏯ Toggle Monitor", self._handle_toggle_monitor, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 2),
             ("btn_abort", "✕ Abort", self._handle_abort, BG_BUTTON_ABORT, "#352920", "#181310", BORDER_BUTTON_ABORT, "#F59E0B", "#D97706", TEXT_BUTTON_ABORT, 1, 0),
             ("btn_bypass", "🛡 Bypass Blocks", self._handle_bypass_toggle, BG_BUTTON_BYPASS, "#1A3542", "#0D1C22", BORDER_BUTTON_BYPASS, "#22D3EE", "#0891B2", TEXT_BUTTON_BYPASS, 1, 1),
             ("btn_shutdown", "⚡ Shutdown Now", self._handle_shutdown_now, BG_BUTTON_SHUTDOWN, "#451A20", "#200D10", BORDER_BUTTON_SHUTDOWN, "#F87171", "#EF4444", TEXT_BUTTON_SHUTDOWN, 1, 2),
@@ -152,6 +151,7 @@ class DashboardView(tk.Frame):
             btn.grid(row=r, column=c, padx=2, pady=3, sticky="ew")
             setattr(self, attr, btn)
 
+        self.btn_monitor = self.btn_custom_action
         self.btn_cancel = self.btn_abort
 
     def _clear_layout_bindings(self) -> None:
@@ -316,12 +316,29 @@ class DashboardView(tk.Frame):
         self.btn_bypass.config(text="🛡 Bypass: ON" if active else "🛡 Bypass Blocks")
         self._recalculate_eligibility()
 
+    def set_custom_action(self, spec: DashboardActionSpec, active: bool = False) -> None:
+        """Update the dynamic 3rd dashboard button's label, style, and active state."""
+        btn = getattr(self, "btn_custom_action", None)
+        if btn is None:
+            return
+        style_map = {
+            "accent": ("#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF"),
+            "neutral": ("#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF"),
+            "info": ("#162A38", "#1F3B4D", "#101E28", "#2E5B78", "#38BDF8", "#0284C7", "#E0F2FE"),
+            "warning": ("#2C2217", "#3D2F20", "#1C150E", "#78532A", "#F59E0B", "#D97706", "#FEF3C7"),
+            "danger": ("#33181C", "#451A20", "#200D10", "#7F2A35", "#F87171", "#EF4444", "#FEE2E2"),
+            "success": ("#142C24", "#1A3D31", "#0E1F19", "#28644F", "#34D399", "#10B981", "#D1FAE5"),
+        }
+        palette = style_map["success"] if active else style_map.get(spec.style_token, style_map["accent"])
+        btn.configure(text=f"{spec.button_text} (ON)" if active else spec.button_text)
+        btn.set_colors(*palette)
     def _handle_pause(self) -> None:
         if self.on_pause: self.on_pause()
     def _handle_snooze(self) -> None:
         if self.on_snooze: self.on_snooze()
     def _handle_toggle_monitor(self) -> None:
-        if self.on_toggle_monitor: self.on_toggle_monitor()
+        if self.on_custom_action: self.on_custom_action()
+        elif self.on_toggle_monitor: self.on_toggle_monitor()
         else: toggle_monitor_power_off()
     def _handle_abort(self) -> None:
         if self.on_abort: self.on_abort()
