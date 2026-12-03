@@ -1,1 +1,3 @@
-# Repository gitleaks suppressions (none currently required)
+# Repository gitleaks suppressions (verified third-party .venv false positives in pywin32)
+.venv/Lib/site-packages/win32/lib/win32cryptcon.py:generic-api-key:1128
+.venv/Lib/site-packages/win32/lib/win32cryptcon.py:generic-api-key:1129

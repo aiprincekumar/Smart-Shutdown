@@ -2,9 +2,9 @@
 ; Developer: Atul Verma (aiprincekumar)
 
 #define MyAppName "Smart Shutdown"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Atul Verma"
-#define MyAppURL "https://github.com/aiprincekumar/smart-shutdown"
+#define MyAppURL "https://github.com/aiprincekumar/Smart-Shutdown"
 #define MyAppExeName "SmartShutdown.exe"
 
 [Setup]
@@ -20,7 +20,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=..\output
-OutputBaseFilename=Setup_Smart_Shutdown_v1.0.0
+OutputBaseFilename=Setup_Smart_Shutdown_v{#MyAppVersion}
 SetupIconFile=..\assets\smart_shutdown.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
