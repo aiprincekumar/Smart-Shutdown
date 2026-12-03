@@ -294,3 +294,19 @@ def handle_snooze_action(app: Any, seconds: int = 300) -> None:
     app.update_countdown_display(new_rem, max(1, app.total_countdown_seconds))
     app._update_state_display(st)
     app.terminal.append_log(f"Snooze activated (+{seconds // 60}m). Remaining: {new_rem}s.", "info")
+
+
+def update_title_bar_ai(app: Any, data: Optional[Dict[str, Any]] = None) -> None:
+    """Sync AI visibility and pill state across TitleBar and Mini HUD."""
+    src = data if (isinstance(data, dict) and "monitoring_features" in data) else app.config
+    ai_vis = is_monitor_enabled(src, "ai")
+    if ai_vis:
+        sync_ai_snapshot(app._last_telemetry_snapshot, data)
+    else:
+        app._last_telemetry_snapshot.update({"ai_state": "READY", "subagent_count": 0, "active_count": 0, "workers": 0})
+    app.title_bar.set_ai_visible(ai_vis)
+    ai_key = resolve_ai_pill_state(app._merged_context(), fallback_ai=getattr(app.coordinator, "ai_state", "READY")) if ai_vis else "READY"
+    app.title_bar.set_ai_state(ai_key)
+    if app.mini_hud and app.mini_hud.winfo_exists():
+        app.mini_hud.set_ai_visible(ai_vis)
+        app.mini_hud.set_triple_status(ai_state=ai_key)

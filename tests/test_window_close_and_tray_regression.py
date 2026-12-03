@@ -228,6 +228,37 @@ class TestSystemTrayFallback(unittest.TestCase):
         system_tray._safe_dispatch(app, "restore_master_window")
         self.assertEqual(called, ["ok"])
 
+    def test_tray_menu_entries_include_timer_only_1007_1008_and_dispatch(self) -> None:
+        calls = []
+        app = SimpleNamespace(
+            _is_running=True, winfo_exists=lambda: True, after=lambda _ms, fn: fn(),
+            toggle_timer_only_fullscreen=lambda: calls.append("fullscreen"),
+            toggle_timer_only_mini=lambda: calls.append("mini"),
+        )
+        entries = system_tray._build_tray_menu_entries(app)
+        expected = [
+            (1001, "Show Cockpit"), (1002, "🪟 Show / Hide Mini HUD"),
+            (1007, "⏱️ Show/Hide Timer Only"), (1008, "⏱️ Show/Hide Mini Timer HUD Only"),
+            (1003, "⏸️ Pause / Resume"), (1004, "💤 +15m Snooze"),
+            (1005, "🖥️ Toggle Monitor"), (1006, "✕ Exit Smart Shutdown"),
+        ]
+        self.assertEqual([(e.item_id, e.label) for e in entries], expected)
+        u32, sh32, k32, _ = _make_mock_win32_libs(nim_add_ok=True)
+        with patch.object(win32_tray, "_get_win32_libs", return_value=(u32, sh32, k32)):
+            icon = win32_tray.Win32TrayIcon("SmartShutdown", "Smart Shutdown", entries)
+            icon._window_proc(1001, win32_tray.WM_COMMAND, 1007, 0)
+            icon._window_proc(1001, win32_tray.WM_COMMAND, 1008, 0)
+        self.assertEqual(calls, ["fullscreen", "mini"])
+        captured, fake_pystray = [], SimpleNamespace(Icon=MagicMock(return_value=SimpleNamespace(kind="pystray")))
+        with patch.object(system_tray, "PYSTRAY_AVAILABLE", True), patch.object(system_tray, "pystray", fake_pystray), patch.object(system_tray, "menu", lambda *a: a), patch.object(system_tray, "item", lambda *a, **kw: captured.append((a, kw)) or (a, kw)), patch.object(system_tray, "_create_default_tray_image", return_value=object()):
+            system_tray.create_system_tray_icon(app)
+        self.assertEqual([a[0] for a, _ in captured], [lbl for _, lbl in expected])
+        for idx in (2, 3):
+            cb = captured[idx][0][1]
+            self.assertLessEqual(cb.__code__.co_argcount, 2)
+            cb(None, None)
+        self.assertEqual(calls, ["fullscreen", "mini", "fullscreen", "mini"])
+
 
 class TestWindowCloseAndTrayRouting(unittest.TestCase):
     """Verify UnifiedSentinelApp close/minimize/exit/restore routing and zero-Mini-HUD guarantees."""
@@ -331,6 +362,23 @@ class TestWindowCloseAndTrayRouting(unittest.TestCase):
                 exit_m.assert_called_once(); min_m.assert_not_called()
         finally:
             sw_exit.destroy()
+
+    def test_cleanup_app_runtime_destroys_open_timer_only_window(self) -> None:
+        store = HistoryStore(db_path=None)
+        with ExitStack() as stack:
+            _enter_app_patches(stack, tray_icon=None, start_ok=False)
+            cfg = SettingsConfig(execution_mode="Simulation")
+            coord = SentinelCoordinator(config=cfg, dry_run=True, history_store=store)
+            app = UnifiedSentinelApp(coordinator=coord, config=cfg, dry_run=True, auto_start=False)
+            try:
+                app.attributes("-alpha", 0.0); app.show_timer_only("fullscreen")
+                to_win = app.timer_only_win
+                self.assertIsNotNone(to_win); to_win.attributes("-alpha", 0.0)
+                self.assertTrue(bool(to_win.winfo_exists()))
+                cleanup_app_runtime(app)
+                self.assertIsNone(app.timer_only_win); self.assertFalse(bool(to_win.winfo_exists()))
+            finally:
+                app.destroy(); store.close()
 
 
 if __name__ == "__main__":

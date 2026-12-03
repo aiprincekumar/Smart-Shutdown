@@ -1,13 +1,14 @@
-﻿# Change Entry: CHG-20261203-001
-- **Change ID:** CHG-20261203-001
-- **Timestamp:** 2026-12-03 01:28:00
+﻿# Change Entry: CHG-20261203-002
+- **Change ID:** CHG-20261203-002
+- **Timestamp:** 2026-12-04 00:04:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-MODERN-SLIDER-DEFAULT-MARKER-001
-- **Authorization Token:** AUTH-MGR-20261203-SLIDER-REL-001 (QA: AUTH-MGR-20261203-SLIDER-QA-002)
+- **Task ID:** TASK-DASHBOARD-DYNAMIC-ACTION-INTERFACE-001
+- **Authorization Token:** AUTH-MGR-20261203-DYNBTN-QA3 (Independent Level 4 QA Pass 3)
 - **Target Files:**
-  - `gui/theme.py` (`102` L), `gui/components/modern_slider.py` (`459` L), `gui/components/settings_card_builders.py` (`420` L), `gui/components/settings_deck.py` (`240` L), `gui/settings_window.py` (`353` L)
-  - `tests/test_modern_slider_default_marker.py` (`145` L), `tests/test_settings_sliders_ux.py` (`360` L), `memory.md` (`S.No 043`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Completed `TASK-MODERN-SLIDER-DEFAULT-MARKER-001`: added `SLIDER_DEFAULT_MARKER*` tokens (`gui/theme.py` `102` L); extended `ModernSlider` (`gui/components/modern_slider.py` `459` L) with `SliderSpec.default_value`, `_default_x()`, `_is_default_marker_hit()` (`7x11px`), `_draw_default_marker()` (`default_marker` tick + center dot), hover highlight, `reset_to_default()`, and `4px` drag-guard click-to-reset; wired `SettingsConfig` `default_value` across all 8 `SettingsView` (`settings_card_builders.py` `420` L), 5 `SettingsDeck` (`240` L), and 4 `SettingsWindow` (`353` L) sliders; authored `tests/test_modern_slider_default_marker.py` (`145` L) & aligned `tests/test_settings_sliders_ux.py` (`360` L), cleaned caches, and synced dual `memory.md` (`S.No 043`).
+  - `core/dashboard_actions.py` (`162` L), `core/config.py` (`228` L), `gui/dashboard_action_bridge.py` (`139` L), `gui/app_event_bridge.py` (`296` L), `gui/unified_app.py` (`298` L)
+  - `gui/components/dashboard_view.py` (`349` L), `gui/components/settings_interface_grid.py` (`105` L), `gui/components/settings_view.py` (`400` L), `gui/components/settings_deck.py` (`241` L)
+  - `tests/test_dashboard_dynamic_action.py` (`246` L), `tests/test_settings_monitoring_tab.py` (`362` L), `memory.md` (`S.No 044`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-DASHBOARD-DYNAMIC-ACTION-INTERFACE-001`: created 7-action `DASHBOARD_ACTION_SPECS` SSOT (`core/dashboard_actions.py` `162` L) and persisted `dashboard_custom_button_action` in `SettingsConfig` (`core/config.py` `228` L); added `gui/dashboard_action_bridge.py` (`139` L) with `_ACTION_HANDLERS` dispatch + `execute_shutdown()` + `is_running_under_test()` guard and upgraded `DashboardView` slot `(0, 2)` (`349` L, `set_custom_action()`, `btn_monitor` alias, preserved Tray DPMS `_on_toggle_monitor_clicked` in `unified_app.py` `298` L, live Save sync in `app_event_bridge.py` `296` L); built 6th `Interface` sub-tab (`settings_interface_grid.py` `105` L, `settings_view.py` `400` L) and preserved field in `SettingsDeck.get_config()` (`241` L); authored `test_dashboard_dynamic_action.py` (`246` L) & aligned `test_settings_monitoring_tab.py` (`362` L), pruned `temp_prompt/dashboard_dynamic_action_button/`, and synced dual `memory.md` (`S.No 044`).
 - **Verification & Certification:**
-  - `pytest` **201/201** (`58.89s`) | `unittest discover` **201/201** (`53.927s`, 0 skips, 0 `Tcl_AsyncDelete`) | `py_compile` & `--help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
+  - `pytest` **211/211** (+ 41 subtests, `55.06s`) | `unittest discover` **211/211** (`49.131s`, 0 skips, 0 errors) | `py_compile` & `--help` `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)

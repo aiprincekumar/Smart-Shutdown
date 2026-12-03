@@ -147,6 +147,8 @@ def _build_tray_menu_entries(app_reference: Any) -> list[Any]:
     return [
         TrayMenuItem(1001, "Show Cockpit", lambda: _safe_dispatch(app_reference, "restore_master_window"), is_default=True),
         TrayMenuItem(1002, "🪟 Show / Hide Mini HUD", lambda: _dispatch_toggle_mini_hud(app_reference)),
+        TrayMenuItem(1007, "⏱️ Show/Hide Timer Only", lambda: _safe_dispatch(app_reference, "toggle_timer_only_fullscreen")),
+        TrayMenuItem(1008, "⏱️ Show/Hide Mini Timer HUD Only", lambda: _safe_dispatch(app_reference, "toggle_timer_only_mini")),
         TrayMenuItem(1003, "⏸️ Pause / Resume", lambda: _safe_dispatch(app_reference, "_on_pause_clicked")),
         TrayMenuItem(1004, "💤 +15m Snooze", lambda: _safe_dispatch(app_reference, "_on_snooze_clicked", 900)),
         TrayMenuItem(1005, "🖥️ Toggle Monitor", lambda: _dispatch_toggle_monitor(app_reference)),

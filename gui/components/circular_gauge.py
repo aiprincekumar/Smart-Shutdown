@@ -48,8 +48,17 @@ def _build_gauge_geometry(size: int) -> GaugeGeometry:
     outer_pad = round(16 * scale)
     outer_width = max(2, round(10 * scale))
     halo_width = max(4, round(16 * scale))
-    inner_pad = max(outer_pad + 12, round(28 * scale) + (1 if canvas_size > 240 else 0))
     inner_width = max(3, round(4.4 * scale))
+    if canvas_size < 200:
+        inner_pad = max(outer_pad + 7, round(28 * scale) + 1)
+        clock_sz = max(14, round(FONT_CLOCK[1] * scale))
+        sub_sz = max(6, round(FONT_BADGE[1] * scale))
+        label_pady = 1
+    else:
+        inner_pad = max(outer_pad + 12, round(28 * scale) + (1 if canvas_size > 240 else 0))
+        clock_sz = max(12, round(FONT_CLOCK[1] * scale))
+        sub_sz = max(8, round(FONT_BADGE[1] * scale))
+        label_pady = max(1, round(1.5 * scale))
     return GaugeGeometry(
         size=canvas_size,
         center=center,
@@ -62,9 +71,9 @@ def _build_gauge_geometry(size: int) -> GaugeGeometry:
         inner_radius=center - inner_pad,
         inner_width=inner_width,
         inner_cap_r=inner_width / 2.0,
-        clock_font=(FONT_CLOCK[0], max(12, round(FONT_CLOCK[1] * scale)), FONT_CLOCK[2]),
-        sub_font=(FONT_BADGE[0], max(8, round(FONT_BADGE[1] * scale)), FONT_BADGE[2]),
-        label_pady=max(1, round(1.5 * scale)),
+        clock_font=(FONT_CLOCK[0], clock_sz, FONT_CLOCK[2]),
+        sub_font=(FONT_BADGE[0], sub_sz, FONT_BADGE[2]),
+        label_pady=label_pady,
     )
 
 
@@ -91,14 +100,21 @@ class CircularCountdownGauge(tk.Frame):
         "cap", "cap_outer", "arc_inner", "cap_inner",
     )
 
-    def __init__(self, parent: tk.Widget, size: int = 268, **kwargs: Any):
+    def __init__(
+        self,
+        parent: tk.Widget,
+        size: int = 268,
+        compact: bool = False,
+        **kwargs: Any,
+    ):
         super().__init__(parent, bg=BG_BASE, highlightthickness=0, bd=0, **kwargs)
+        self._compact = bool(compact)
         self._geom = _build_gauge_geometry(size)
         g = self._geom
         self.canvas = tk.Canvas(
             self, width=g.size, height=g.size, bg=BG_BASE, highlightthickness=0, bd=0,
         )
-        self.canvas.pack(anchor="center", expand=True, pady=(2, 4))
+        self.canvas.pack(anchor="center", expand=True, pady=0 if self._compact else (2, 4))
         self.canvas.create_oval(*g.outer_bbox, outline=TRACK_RING, width=g.outer_width, tags=("track", "track_outer"))
         self.canvas.create_oval(*g.inner_bbox, outline="#181F2A", width=g.inner_width, tags="track_inner")
         self._build_center_labels()
@@ -107,12 +123,13 @@ class CircularCountdownGauge(tk.Frame):
     def _build_center_labels(self) -> None:
         """Create centered digital clock, status subtitle, and inactivity readout."""
         g = self._geom
+        lbl_pad = {"padx": 0, "pady": 0, "bd": 0} if (self._compact or g.size < 200) else {}
         self.center_frame = tk.Frame(self.canvas, bg=BG_BASE)
-        self.lbl_clock = tk.Label(self.center_frame, text="15:00", font=g.clock_font, fg=TEXT_PRIMARY, bg=BG_BASE)
+        self.lbl_clock = tk.Label(self.center_frame, text="15:00", font=g.clock_font, fg=TEXT_PRIMARY, bg=BG_BASE, **lbl_pad)
         self.lbl_clock.pack(pady=(0, g.label_pady))
-        self.lbl_subtitle = tk.Label(self.center_frame, text="MINUTES REMAINING", font=g.sub_font, fg=TEXT_MUTED, bg=BG_BASE)
+        self.lbl_subtitle = tk.Label(self.center_frame, text="MINUTES REMAINING", font=g.sub_font, fg=TEXT_MUTED, bg=BG_BASE, **lbl_pad)
         self.lbl_subtitle.pack(pady=(0, g.label_pady))
-        self.lbl_inactivity = tk.Label(self.center_frame, text="USER IDLE", font=g.sub_font, fg="#94A3B8", bg=BG_BASE)
+        self.lbl_inactivity = tk.Label(self.center_frame, text="USER IDLE", font=g.sub_font, fg="#94A3B8", bg=BG_BASE, **lbl_pad)
         self.lbl_inactivity.pack()
         self.center_win = self.canvas.create_window(g.center, g.center, window=self.center_frame, tags="center_win")
 

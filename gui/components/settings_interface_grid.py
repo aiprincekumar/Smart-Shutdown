@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """
 gui.components.settings_interface_grid: Settings 'Interface' sub-tab builder.
-Provides a 7-action Dashboard Dynamic Button selector with live preview badge.
+Provides an 8-action Dashboard Dynamic Button selector with live preview badge.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
@@ -85,7 +85,7 @@ def _build_header_and_preview(card: tk.Frame, view: Any) -> None:
 
 
 def build_interface_cards(view: Any) -> None:
-    """Build the Settings 'Interface' sub-tab with 7-action selector and live preview."""
+    """Build the Settings 'Interface' sub-tab with 8-action selector and live preview."""
     card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=10)
     _build_header_and_preview(card, view)
     grid = tk.Frame(card, bg=BG_SURFACE)

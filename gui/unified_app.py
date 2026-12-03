@@ -14,18 +14,21 @@ from gui.app_event_bridge import (
     GuiLogQueueHandler, apply_mode_change, apply_save_settings, build_merged_context,
     cleanup_app_runtime, dock_app_to_tray, drain_coordinator_events,
     handle_pause_toggle_action, handle_snooze_action, hydrate_history_view, resolve_initial_total_seconds,
-    resolve_startup_mode, settings_str_to_mode, sync_ai_snapshot, sync_mini_hud_badges,
-    toggle_mini_hud_visibility,
+    resolve_startup_mode, settings_str_to_mode, sync_mini_hud_badges,
+    toggle_mini_hud_visibility, update_title_bar_ai,
 )
 from gui.app_event_handlers import (
     handle_history_event, handle_mode_change_event, handle_state_change_event, handle_telemetry_data_event,
     handle_tick_event, sync_idle_snap, update_state_display,
 )
 from gui.components import FloatingMiniOverlay, TitleBarComponent, TargetMode, DashboardView, TelemetryView, LogsView, HistoryView, SettingsView
-from gui.components.status_resolver import ResolvedPillState, resolve_sentinel_pill_state, resolve_ai_pill_state, resolve_mode_enum, extract_timer_snapshot
+from gui.components.status_resolver import ResolvedPillState, resolve_sentinel_pill_state, resolve_mode_enum, extract_timer_snapshot
 from gui.dialogs import CloseConfirmDialog
 from gui.history_bridge import append_app_history_record
 from gui.theme import BG_BASE, BORDER_CARD, ACCENT_CYAN, STATUS_GREEN, STATUS_AMBER, STATUS_RED, TEXT_PRIMARY, TEXT_SECONDARY, FONT_BADGE
+from gui.timer_only_bridge import (
+    TimerCountdownSnapshot, show_timer_only_window, sync_timer_only_countdown, toggle_timer_only_window,
+)
 from gui.tray_lifecycle import (
     handle_window_close_request, init_app_tray_icon, minimize_app_to_background, restore_master_window_from_tray, shutdown_and_exit_app,
 )
@@ -68,6 +71,7 @@ class UnifiedSentinelApp(tk.Tk):
         if hasattr(self.history_store, "sync_active_session_mode"):
             self.history_store.sync_active_session_mode(mode0.value, details="Unified GUI startup")
         self.mini_hud: Optional[FloatingMiniOverlay] = None
+        self.timer_only_win = None
         self._close_dialog: Optional[CloseConfirmDialog] = None
         self._cleanup_done: bool = False
         self._event_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, False, {}
@@ -192,16 +196,7 @@ class UnifiedSentinelApp(tk.Tk):
     def _handle_history_event(self, data: Dict[str, Any]) -> None: handle_history_event(self, data)
     def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data, push_sparklines=False)
 
-    def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None:
-        src = data if (isinstance(data, dict) and "monitoring_features" in data) else self.config
-        ai_vis = is_monitor_enabled(src, "ai")
-        if ai_vis: sync_ai_snapshot(self._last_telemetry_snapshot, data)
-        else: self._last_telemetry_snapshot.update({"ai_state": "READY", "subagent_count": 0, "active_count": 0, "workers": 0})
-        self.title_bar.set_ai_visible(ai_vis)
-        ai_key = resolve_ai_pill_state(self._merged_context(), fallback_ai=getattr(self.coordinator, "ai_state", "READY")) if ai_vis else "READY"
-        self.title_bar.set_ai_state(ai_key)
-        if self.mini_hud and self.mini_hud.winfo_exists():
-            self.mini_hud.set_ai_visible(ai_vis); self.mini_hud.set_triple_status(ai_state=ai_key)
+    def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None: update_title_bar_ai(self, data)
 
     def _sync_mini_hud_badges(self, resolved: ResolvedPillState, hud_state: Optional[str] = None, ctx: Optional[Dict[str, Any]] = None) -> None:
         sync_mini_hud_badges(self, resolved, hud_state=hud_state, ctx=ctx)
@@ -215,6 +210,14 @@ class UnifiedSentinelApp(tk.Tk):
         if idle_threshold is None: idle_threshold = self._last_telemetry_snapshot.get("idle_threshold", self._last_telemetry_snapshot.get("inactivity_threshold_sec"))
         self.dashboard_view.update_countdown(remaining, total, is_p, idle_sec=idle_sec, idle_threshold=idle_threshold)
         if self.mini_hud and self.mini_hud.winfo_exists(): self.mini_hud.update_countdown(remaining, total, is_p, idle_sec=idle_sec, idle_threshold=idle_threshold)
+        sync_timer_only_countdown(self, TimerCountdownSnapshot(
+            remaining_sec=remaining, total_sec=total, is_paused=bool(is_p), idle_sec=idle_sec, idle_threshold=idle_threshold,
+            state_name=self._coord_state_name(), has_user_input=self._last_telemetry_snapshot.get("has_user_input"),
+        ))
+
+    def show_timer_only(self, mode: str = "fullscreen") -> None: show_timer_only_window(self, mode)
+    def toggle_timer_only_fullscreen(self) -> None: toggle_timer_only_window(self, "fullscreen")
+    def toggle_timer_only_mini(self) -> None: toggle_timer_only_window(self, "mini")
 
     def _on_pause_clicked(self) -> None: handle_pause_toggle_action(self)
 

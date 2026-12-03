@@ -1,14 +1,13 @@
-﻿# Change Entry: CHG-20261202-001
-- **Change ID:** CHG-20261202-001
-- **Timestamp:** 2026-12-02 01:45:30
+﻿# Change Entry: CHG-20261202-002
+- **Change ID:** CHG-20261202-002
+- **Timestamp:** 2026-12-02 02:56:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-HISTORY-MULTITABLE-RESTRUCTURING-001
-- **Authorization Token:** AUTH-MGR-20261202-HIST-P6REL
+- **Task ID:** TASK-SETTINGS-TAB-UX-001
+- **Authorization Token:** AUTH-MGR-20261202-SETTINGS-UX-REL
 - **Target Files:**
-  - `core/history/{__init__,dispatch,events,log_importer,log_parsers,migration,models,queries,schema,store}.py` (`10` files), `core/*` (`13` files)
-  - `gui/history_bridge.py` (`103` L), `gui/{app_event_bridge,unified_app}.py`, `gui/components/{history_presenter,history_view,settings_app_grid,settings_view}.py`, `smart_shutdown.py`, `scripts/{06_*,07_*,check-rules-health.js}`
-  - `tests/test_history_*.py` (`5` suites incl. `test_history_all_events_wiring.py` `306` L & `test_history_multitable_and_events.py` `300` L), `.agents/rules/*` (`15/15`), `memory.md` (`S.No 038`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Executed `TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`: partitioned `history_events` into 5 normalized SQLite `v2` tables + unified `VIEW` (`INSTEAD OF` triggers), atomically migrated live `data/smart_shutdown_history.db` (`368` rows `quick_check='ok'`), fixed in-place power failure rollback / `Hibernate` / multi-event recovery / session duration & mode sync, overhauled `log_importer.py` + `log_parsers.py`, wired all missing runtime/GUI/tray/lock/script events (`dispatch.py`, `gui/history_bridge.py`) + full CSV/UID upsert, authored 2 + updated 3 test suites, synced `15/15` rules parity, pruned `temp_prompt/history_storage_restructuring/`, launched live daemon `PID 14956`, and synced dual `memory.md`.
+  - `gui/components/settings_view.py` (`353` L), `gui/components/settings_card_builders.py` (`292` L), `gui/components/settings_app_grid.py` (`273` L), `gui/components/settings_monitoring_grid.py` (`223` L), `gui/unified_app.py` (`309` L)
+  - `tests/test_settings_tab_ux.py` (`332` L), `scripts/check-rules-health.js` (`230` L), `.agents/rules/*` (`13/13`), `memory.md` (`S.No 039`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-SETTINGS-TAB-UX-001`: surfaced `ai_recheck_interval_min`, `waiting_mode`, `waiting_hybrid_timeout_min`, `pre_shutdown_close_window_sec`, and `"Demo (10s)"` across General/Actions (preserving 5 Limits sliders); upgraded Settings viewport to `SlimScrollableFrame` with `UnifiedSentinelApp.switch_tab()` hook; fixed `set_subtab()` search/scroll reset, `_on_reset_clicked()` saved-target preservation & `mode=` logging, footer status feedback (`lbl_status`), `wraplength` clipping at `720x500`, toolbar `before=` ordering, and `"No matching settings found"` empty state; authored `test_settings_tab_ux.py`, synced `13/13` rules parity, pruned `temp_prompt/settings_tab_ux_updates/`, and synced dual `memory.md`.
 - **Verification & Certification:**
-  - `pytest` **157/157** (+ 21 subtests) | `unittest` **157/157** | `smart_shutdown.py --help` `exit 0`
-  - `npm run rules:check`: **15/15 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live DB `v2` `368` rows `quick_check='ok'` | `PID 14956` active
+  - `pytest` **164/164** (+ 21 subtests) | `unittest` **164/164** | `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | `PID 14956` active

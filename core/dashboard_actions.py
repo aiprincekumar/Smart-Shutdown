@@ -14,7 +14,7 @@ ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
 ES_DISPLAY_REQUIRED = 0x00000002
 
-DEFAULT_DASHBOARD_ACTION = "toggle_monitor"
+DEFAULT_DASHBOARD_ACTION = "timer_only"
 
 
 @dataclass(frozen=True)
@@ -101,6 +101,16 @@ DASHBOARD_ACTION_SPECS: Tuple[DashboardActionSpec, ...] = (
         tooltip="Snooze Smart Shutdown enforcement",
         style_token="info",
         keywords=("snooze", "delay", "defer", "postpone", "later"),
+    ),
+    DashboardActionSpec(
+        key="timer_only",
+        label="Timer Only",
+        button_text="⏱ Timer Only",
+        icon="⏱",
+        description="Open the dedicated Timer Only window.",
+        tooltip="Open dedicated Timer Only window",
+        style_token="accent",
+        keywords=("timer", "only", "countdown", "hud", "fullscreen", "window"),
     ),
 )
 

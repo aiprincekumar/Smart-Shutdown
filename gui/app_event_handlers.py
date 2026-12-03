@@ -8,8 +8,13 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 from typing import Any, Dict, Optional
 
 from core.monitoring_registry import resolve_enabled_monitors
-from gui.app_event_bridge import _read_safe_idle_seconds, clear_stale_blocker_reasons, sync_mini_hud_badges, sync_monitoring_surfaces
-from gui.components.status_resolver import resolve_hud_mode_label, resolve_mode_enum, resolve_sentinel_pill_state
+from gui.app_event_bridge import (
+    _read_safe_idle_seconds, clear_stale_blocker_reasons, sync_mini_hud_badges, sync_monitoring_surfaces,
+)
+from gui.components.status_resolver import (
+    resolve_hud_mode_label, resolve_mode_enum, resolve_sentinel_pill_state,
+)
+from gui.timer_only_bridge import sync_timer_only_state
 
 
 def build_state_change_health_payload(data: Dict[str, Any], reason: Optional[str]) -> Dict[str, Any]:
@@ -125,6 +130,7 @@ def update_state_display(
         tv_ctx = {k: ctx[k] for k in app._TV_SYNC_KEYS if k in ctx}
         tv_ctx["state"] = state_name
         app.telemetry_view.update_telemetry(tv_ctx, push_sparklines=False)
+    sync_timer_only_state(app, state_name, ctx)
 
 
 __all__ = [

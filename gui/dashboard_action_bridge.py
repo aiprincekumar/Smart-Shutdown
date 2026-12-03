@@ -120,6 +120,14 @@ def _exec_snooze(app: Any) -> None:
     handle_snooze_action(app, 900)
 
 
+def _exec_timer_only(app: Any) -> None:
+    """Open the dedicated Timer Only window."""
+    if hasattr(app, "show_timer_only"):
+        app.show_timer_only(mode="fullscreen")
+    if hasattr(app, "terminal"):
+        app.terminal.append_log("Timer Only window opened.", "info")
+
+
 _ACTION_HANDLERS: Dict[str, Callable[[Any], None]] = {
     "toggle_monitor": _exec_toggle_monitor,
     "timer_reset": _exec_timer_reset,
@@ -128,6 +136,7 @@ _ACTION_HANDLERS: Dict[str, Callable[[Any], None]] = {
     "hibernate": _exec_hibernate,
     "keep_awake": _exec_keep_awake,
     "snooze": _exec_snooze,
+    "timer_only": _exec_timer_only,
 }
 
 
@@ -135,5 +144,5 @@ def execute_custom_dashboard_action(app: Any) -> None:
     """Dispatch the configured Dashboard 3rd button action."""
     raw_key = getattr(getattr(app, "config", None), "dashboard_custom_button_action", DEFAULT_DASHBOARD_ACTION)
     key = normalize_dashboard_action(raw_key)
-    handler = _ACTION_HANDLERS.get(key, _exec_toggle_monitor)
+    handler = _ACTION_HANDLERS.get(key, _ACTION_HANDLERS.get(DEFAULT_DASHBOARD_ACTION, _exec_timer_only))
     handler(app)

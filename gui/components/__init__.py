@@ -23,6 +23,7 @@ from gui.components.telemetry_view import TelemetryView
 from gui.components.logs_view import LogsView
 from gui.components.history_view import HistoryView
 from gui.components.settings_view import SettingsView
+from gui.components.timer_only import TimerOnlyWindow
 
 _LAZY_EXPORTS: Dict[str, Tuple[str, str]] = {
     "TelemetryCardsDeck": ("gui.components.telemetry_cards", "TelemetryCardsDeck"),
@@ -47,6 +48,7 @@ __all__ = [
     "LogsView",
     "HistoryView",
     "SettingsView",
+    "TimerOnlyWindow",
 ]
 
 

@@ -7,6 +7,7 @@ from core.monitoring_registry import is_monitor_enabled
 from core.system_tray import create_win32_fallback_icon, stop_tray_icon
 from core.win32_tray import Win32TrayIcon
 from gui.history_bridge import record_mini_hud_history, record_tray_dock_history, record_window_restore_history
+from gui.timer_only_bridge import destroy_timer_only_window, hide_fullscreen_timer_only
 
 
 def _safe_ignore(fn: Any, *args: Any) -> Any:
@@ -86,6 +87,7 @@ def minimize_app_to_background(app: Any) -> None:
 
 def restore_master_window_from_tray(app: Any) -> None:
     """Restore main cockpit window from tray or Mini HUD and close Mini HUD."""
+    hide_fullscreen_timer_only(app)
     app.deiconify(); app.state("normal"); app.lift(); app.focus_force()
     hud = getattr(app, "mini_hud", None)
     had_hud = bool(hud is not None and _safe_ignore(hud.winfo_exists))
@@ -111,6 +113,7 @@ def cleanup_app_runtime(app: Any) -> None:
     hud = getattr(app, "mini_hud", None)
     if hud is not None and _safe_ignore(hud.winfo_exists):
         _safe_ignore(hud.destroy); app.mini_hud = None
+    destroy_timer_only_window(app)
     store = getattr(app, "history_store", None) or getattr(getattr(app, "coordinator", None), "history_store", None)
     if store is not None: _safe_ignore(store.end_session, "Application closed")
     if getattr(app, "coordinator", None) is not None: _safe_ignore(app.coordinator.stop_background_loop, 1.0)

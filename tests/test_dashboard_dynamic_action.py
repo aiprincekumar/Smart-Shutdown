@@ -22,6 +22,7 @@ from core.dashboard_actions import (
     normalize_dashboard_action,
 )
 from gui.components.dashboard_view import DashboardView
+from gui.components.settings_deck import SettingsDeck
 from gui.components.settings_view import SettingsView
 from gui.dashboard_action_bridge import (
     execute_custom_dashboard_action,
@@ -37,6 +38,7 @@ EXPECTED_KEYS = (
     "hibernate",
     "keep_awake",
     "snooze",
+    "timer_only",
 )
 
 
@@ -79,6 +81,7 @@ def _make_mock_app(action_key: str) -> SimpleNamespace:
         _keep_awake_active=False,
         _on_toggle_monitor=MagicMock(),
         _on_snooze=MagicMock(),
+        show_timer_only=MagicMock(),
         update_countdown_display=MagicMock(),
     )
 
@@ -86,9 +89,12 @@ def _make_mock_app(action_key: str) -> SimpleNamespace:
 class TestDashboardDynamicAction(unittest.TestCase):
     """Unit and offscreen Tk regression tests for Dashboard Dynamic Action Button."""
 
-    def test_dashboard_action_specs_contains_all_seven_keys(self) -> None:
+    def test_dashboard_action_specs_contains_all_eight_keys(self) -> None:
+        self.assertEqual(DEFAULT_DASHBOARD_ACTION, "timer_only")
         keys = tuple(spec.key for spec in DASHBOARD_ACTION_SPECS)
+        self.assertEqual(len(keys), 8)
         self.assertEqual(keys, EXPECTED_KEYS)
+        self.assertEqual(keys[-2:], ("snooze", "timer_only"))
         self.assertEqual(set(DASHBOARD_ACTION_BY_KEY.keys()), set(EXPECTED_KEYS))
         for spec in DASHBOARD_ACTION_SPECS:
             self.assertTrue(spec.label)
@@ -128,7 +134,7 @@ class TestDashboardDynamicAction(unittest.TestCase):
 
             cfg.dashboard_custom_button_action = "nonexistent_action"
             cfg.clamp()
-            self.assertEqual(cfg.dashboard_custom_button_action, "toggle_monitor")
+            self.assertEqual(cfg.dashboard_custom_button_action, "timer_only")
 
     def test_settings_view_interface_subtab_renders_cards_and_resets(self) -> None:
         root = _make_offscreen_root()
@@ -156,7 +162,7 @@ class TestDashboardDynamicAction(unittest.TestCase):
                 self.assertEqual(view.get_config().dashboard_custom_button_action, "hibernate")
 
                 view._on_reset_clicked()
-                self.assertEqual(view.get_config().dashboard_custom_button_action, "toggle_monitor")
+                self.assertEqual(view.get_config().dashboard_custom_button_action, "timer_only")
         finally:
             root.destroy()
 
@@ -174,6 +180,45 @@ class TestDashboardDynamicAction(unittest.TestCase):
                 preserved = win.get_config()
                 self.assertEqual(preserved.dashboard_custom_button_action, "lock_screen")
                 win.destroy()
+        finally:
+            root.destroy()
+
+    def test_settings_deck_and_window_default_to_timer_only_and_preserve_toggle_monitor(self) -> None:
+        root = _make_offscreen_root()
+        try:
+            deck_default = SettingsDeck(root)
+            self.assertEqual(
+                deck_default.get_config().dashboard_custom_button_action,
+                DEFAULT_DASHBOARD_ACTION,
+            )
+            deck_default.destroy()
+
+            deck_explicit = SettingsDeck(
+                root, config=SettingsConfig(dashboard_custom_button_action="toggle_monitor")
+            )
+            self.assertEqual(
+                deck_explicit.get_config().dashboard_custom_button_action,
+                "toggle_monitor",
+            )
+            deck_explicit.destroy()
+
+            win_default = SettingsWindow()
+            win_default.withdraw()
+            self.assertEqual(
+                win_default.get_config().dashboard_custom_button_action,
+                DEFAULT_DASHBOARD_ACTION,
+            )
+            win_default.destroy()
+
+            win_explicit = SettingsWindow(
+                config=SettingsConfig(dashboard_custom_button_action="toggle_monitor")
+            )
+            win_explicit.withdraw()
+            self.assertEqual(
+                win_explicit.get_config().dashboard_custom_button_action,
+                "toggle_monitor",
+            )
+            win_explicit.destroy()
         finally:
             root.destroy()
 
@@ -223,6 +268,17 @@ class TestDashboardDynamicAction(unittest.TestCase):
         with patch("gui.dashboard_action_bridge.toggle_monitor_power_off", return_value=True) as mock_dpms:
             execute_custom_dashboard_action(app_toggle)
             mock_dpms.assert_called_once()
+
+    def test_execute_custom_dashboard_action_timer_only_and_unknown_fallback(self) -> None:
+        app_timer = _make_mock_app("timer_only")
+        execute_custom_dashboard_action(app_timer)
+        app_timer.show_timer_only.assert_called_once_with(mode="fullscreen")
+        app_timer.terminal.append_log.assert_called_with("Timer Only window opened.", "info")
+
+        app_unknown = _make_mock_app("unknown_invalid_action")
+        execute_custom_dashboard_action(app_unknown)
+        app_unknown.show_timer_only.assert_called_once_with(mode="fullscreen")
+        app_unknown.terminal.append_log.assert_called_with("Timer Only window opened.", "info")
 
     def test_execute_custom_dashboard_action_power_and_lock_are_mocked(self) -> None:
         for action_key in ("sleep", "hibernate"):
