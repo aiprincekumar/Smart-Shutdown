@@ -1,13 +1,13 @@
-﻿# Change Entry: CHG-20261202-005
-- **Change ID:** CHG-20261202-005
-- **Timestamp:** 2026-12-02 05:45:00
+﻿# Change Entry: CHG-20261203-001
+- **Change ID:** CHG-20261203-001
+- **Timestamp:** 2026-12-03 01:28:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-WINDOW-CLOSE-TRAY-FIX-002
-- **Authorization Token:** AUTH-MGR-20261202-CLOSE-TRAY-REL (QA: AUTH-MGR-20261202-CLOSE-TRAY-QA2)
+- **Task ID:** TASK-MODERN-SLIDER-DEFAULT-MARKER-001
+- **Authorization Token:** AUTH-MGR-20261203-SLIDER-REL-001 (QA: AUTH-MGR-20261203-SLIDER-QA-002)
 - **Target Files:**
-  - `core/system_tray.py` (`230` L), `core/win32_tray.py` (`236` L), `gui/tray_lifecycle.py` (`133` L), `gui/unified_app.py` (`297` L), `gui/components/title_bar.py` (`268` L), `gui/app_event_bridge.py` (`294` L), `gui/components/settings_card_builders.py` (`418` L), `gui/settings_window.py` (`351` L), `gui/history_bridge.py` (`103` L)
-  - `tests/test_window_close_and_tray_regression.py` (`337` L), `tests/test_history_all_events_wiring.py` (`306` L), `memory.md` (`S.No 042`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Completed `TASK-WINDOW-CLOSE-TRAY-FIX-002`: added pure-`ctypes` `Win32TrayIcon` (`core/win32_tray.py` `236` L; single-click `WM_LBUTTONUP`, `_cleanup_lock`, `TaskbarCreated`, `TrackPopupMenu`) and wired `_make_pystray_action` (`co_argcount=2`) + `default=e.is_default`, Win32 fallback, & `bool(False)` `start_tray_icon()` guard (`core/system_tray.py` `230` L); extracted `gui/tray_lifecycle.py` (`133` L; `init_app_tray_icon`, immediate clean exit when `minimize_to_tray=False` w/ zero `CloseConfirmDialog` & zero Mini HUD, `restore_master_window_from_tray` wording, `_cleanup_done`); wired `TitleBarComponent.set_close_tooltip` (`268` L), `SettingsWindow._on_close_requested` (`351` L), `settings_card_builders.py` (`418` L), `unified_app.py` (`297` L), `app_event_bridge.py` (`294` L), & `history_bridge.py` (`103` L); authored `tests/test_window_close_and_tray_regression.py` (`337` L) & aligned `tests/test_history_all_events_wiring.py` (`306` L), pruned caches, and synced dual `memory.md` (`S.No 042`).
+  - `gui/theme.py` (`102` L), `gui/components/modern_slider.py` (`459` L), `gui/components/settings_card_builders.py` (`420` L), `gui/components/settings_deck.py` (`240` L), `gui/settings_window.py` (`353` L)
+  - `tests/test_modern_slider_default_marker.py` (`145` L), `tests/test_settings_sliders_ux.py` (`360` L), `memory.md` (`S.No 043`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-MODERN-SLIDER-DEFAULT-MARKER-001`: added `SLIDER_DEFAULT_MARKER*` tokens (`gui/theme.py` `102` L); extended `ModernSlider` (`gui/components/modern_slider.py` `459` L) with `SliderSpec.default_value`, `_default_x()`, `_is_default_marker_hit()` (`7x11px`), `_draw_default_marker()` (`default_marker` tick + center dot), hover highlight, `reset_to_default()`, and `4px` drag-guard click-to-reset; wired `SettingsConfig` `default_value` across all 8 `SettingsView` (`settings_card_builders.py` `420` L), 5 `SettingsDeck` (`240` L), and 4 `SettingsWindow` (`353` L) sliders; authored `tests/test_modern_slider_default_marker.py` (`145` L) & aligned `tests/test_settings_sliders_ux.py` (`360` L), cleaned caches, and synced dual `memory.md` (`S.No 043`).
 - **Verification & Certification:**
-  - `.venv` `pytest` **197/197** (`51.19s`) + real `pystray.Icon` (`6` items, `default=True`, `argcount=2`) | `.local` `unittest` **197/197** (`44.056s`) | `py_compile` & `--help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks (`29` commits & `--no-git`)
+  - `pytest` **201/201** (`58.89s`) | `unittest discover` **201/201** (`53.927s`, 0 skips, 0 `Tcl_AsyncDelete`) | `py_compile` & `--help` `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)

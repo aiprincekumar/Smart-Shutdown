@@ -12,31 +12,31 @@
 
 > **Document Type:** Live Dynamic Execution State Machine Ledger  
 > **Active Project:** `Smart Shutdown` (`c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
-> **Active Task ID:** `TASK-DASHBOARD-DYNAMIC-ACTION-INTERFACE-001` (Dashboard Dynamic Action & `Interface` Tab)  
-> **Authorization Token:** `AUTH-MGR-20261203-DYNBTN-QA3`  
+> **Active Task ID:** `TASK-BUILD-EXE-GITHUB-RELEASE-001` (`v1.1.0` Nuitka EXE, Inno Setup 6 & GitHub Release)  
+> **Authorization Token:** `AUTH-MGR-20261204-REL110-QA`  
 > **Current Gate State:** `COMPLETED`  
-> **Phase:** Independent QA Pass 3 (`GRADE_A_PLUS`), `13/13` `rules:check`, 5-Tier `changes_log/` (`CHG-20261203-002`), Dual `memory.md` (`S.No 044`) & `temp_prompt/` Prune  
-> **Test Status:** `211/211` `pytest` (+41 sub, `55.06s`), `211/211` `unittest` (`49.131s`, `0` skips/errors), `--help`/`py_compile` `0`, `13/13` `rules:check`, `0` `gitleaks`  
-> **Status:** `COMPLETED` (`temp_prompt/dashboard_dynamic_action_button/` pruned; `README.md`/`data/`/`logs/`/`installer/`/`tests/` intact)  
-> **Sub Manager Heartbeat:** HEALTHY (7-action `(0, 2)` slot, `Interface` tab, Tray DPMS isolation & `SettingsDeck` sync verified; `211/211` PASS; `memory.md` `< 20 KB`)
+> **Phase:** Independent QA (`GRADE_A_PLUS`, `AUTH-MGR-20261204-REL110-QA`), `13/13` `rules:check`, 5-Tier `changes_log/` (`CHG-20261204-001`), Dual `memory.md` (`S.No 045`) & `temp_prompt/` Prune  
+> **Test Status:** `211/211` `pytest` (+41 sub, `58.90s`), `211/211` `unittest` (`55.062s`, `0` skips/errors), `SmartShutdown.exe --help`/`py_compile`/`--help` `0`, `13/13` `rules:check`, `0` `gitleaks`  
+> **Status:** `COMPLETED` (`v1.1.0` live on GitHub; `temp_prompt/build_exe_and_github_release/` pruned keeping `README.md`; `output/*.exe`/`dist/`/`data/`/`PID 2844` intact)  
+> **Sub Manager Heartbeat:** HEALTHY (`SmartShutdown.exe` `55.38 MB`, `Setup_Smart_Shutdown_v1.1.0.exe` `24.71 MB` `SHA256:7CC6...D4923`, GitHub Release `v1.1.0` HTTP `200`, `211/211` PASS, `memory.md` `< 20 KB`)
 
-### 0.0 Completed Task: Dashboard Dynamic Action & `Interface` Tab (`TASK-DASHBOARD-DYNAMIC-ACTION-INTERFACE-001`)
-1. **Registry, Slot `(0, 2)` & Dispatch (`AUTH-MGR-20261203-DYNBTN-QA3`, `CHG-20261203-002`):**
-   - Created `core/dashboard_actions.py` (`162` L; 7 `DASHBOARD_ACTION_SPECS`, `normalize_dashboard_action()`, `set_keep_awake_execution_state()`) & extended `SettingsConfig` (`core/config.py` `228` L); built `gui/dashboard_action_bridge.py` (`139` L; `_ACTION_HANDLERS`, `execute_shutdown()`, `is_running_under_test()`), updated `DashboardView` `(0, 2)` (`349` L; `btn_monitor` alias, `set_custom_action()`), isolated Tray DPMS (`unified_app.py` `298` L), and synced Save (`app_event_bridge.py` `296` L).
-2. **Settings `Interface` Tab, `SettingsDeck` & Tests:**
-   - Added `gui/components/settings_interface_grid.py` (`105` L) + 6th `Interface` sub-tab (`settings_view.py` `400` L), preserved field in `SettingsDeck.get_config()` (`241` L), authored `tests/test_dashboard_dynamic_action.py` (`246` L) & aligned `test_settings_monitoring_tab.py` (`362` L).
+### 0.0 Completed Task: `v1.1.0` EXE Build, Inno Setup & GitHub Release (`TASK-BUILD-EXE-GITHUB-RELEASE-001`)
+1. **Packaging, Release Tag & Binaries (`c5f0a1c`, `v1.1.0`, `CHG-20261204-001`):**
+   - Verified `1.1.0` metadata (`pyproject.toml`, `package.json`, `installer/smart_shutdown.iss`, `README.md` `30/30` links, `CHANGELOG.md` `BOM=True` via `git-cliff`, `installer/RELEASE_v1.1.0.md`, `.gitleaksignore`), hardened `build_optimized.bat` (`.venv` + `.ico` + `PyLibreHardwareMonitorLib\dll`), Nuitka `SmartShutdown.exe` (`58,074,624` B / `55.38 MB`, `--help` `0`), Inno `Setup_Smart_Shutdown_v1.1.0.exe` (`25,914,513` B / `24.71 MB`, SHA-256 `7CC63651E8A32BC98029BD58BA137D85054CC6DF37D681225E918061C87D4923`), & live [GitHub Release `v1.1.0`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v1.1.0) (`HTTP 200`, byte-matched).
+2. **Independent 8-Battery QA, Pruning & Governance Sync (`AUTH-MGR-20261204-REL110-QA`):**
+   - Certified `GRADE_A_PLUS` (`211/211` `pytest`/`unittest`, `13/13` `rules:check`, `0` `gitleaks`), pruned `temp_prompt/build_exe_and_github_release/` (keeping `README.md`) & test caches, and synced `CHG-20261204-001` + dual `memory.md` (`S.No 045`).
 
 ### 0.1 Historical Certified Milestones (Concise Archive)
-1. **ModernSlider Default Marker (`CHG-20261203-001`):** `SLIDER_DEFAULT_MARKER*` (`102` L), `SliderSpec.default_value`/`_draw_default_marker()`/`4px` guard (`459` L), 17-slider parity, `test_modern_slider_default_marker.py`; **201/201**, **0** `gitleaks`.
-2. **Window Close & Win32 Tray (`CHG-20261202-005`):** `Win32TrayIcon` (`236` L), `_make_pystray_action` (`230` L), `tray_lifecycle.py` (`133` L; immediate exit on `False`), `set_close_tooltip`, `test_window_close_and_tray_regression.py` (`337` L); **197/197**, **0** `gitleaks`.
-3. **Settings Sliders UI/UX (`CHG-20261202-004`):** `SLIDER_*` tokens, `ModernSlider` + `_SyncedScale`, pill badges & dimming across 17 sliders, `test_settings_sliders_ux.py`; **184/184** (+32 sub), **0** `gitleaks`.
-4. **Settings E2E Audit (`CHG-20261202-003`):** `match_app_target()`, `_ai_recheck_due()`, grace clamp, clone/rollback, `dock_to_tray()`, `"Hybrid ({m}m)"`, `3600s`/`10000` caps, `✕`/`<Escape>`, dirty `*`, `test_settings_e2e_*`; **174/174** (+30 sub), **0** `gitleaks`.
-5. **Settings Tab UX (`CHG-20261202-002`):** Surfaced 4 fields + `"Demo (10s)"`, `SlimScrollableFrame`, search/reset fixes, `test_settings_tab_ux.py`, `13/13` rules; **164/164** (+21 sub), **0** `gitleaks`.
-6. **SQLite `v2` History (`CHG-20261202-001`):** 5 tables + `VIEW`, `368` rows `ok`, lossless `log_importer`/`parsers`, `dispatch.py` & `history_bridge.py`; **157/157**, **0** `gitleaks`.
-7. **PyLHM & Native Thermals (`CHG-20261129-002`):** `windows_{storage,board_battery}_thermals.py`, `igpu_probe.py`, `thermal_tier_readers.py`, `test_windows_native_thermals.py`; **138/138**, **0** `gitleaks`.
-8. **Integrated `iGPU & Temp` (`CHG-20261129-001`):** `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-monitor SSOT, 12D/13T/8S cards, `conftest.py`; **130/130**, **0** `gitleaks`.
-9. **PDH, Monitoring & Parity (`CHG-20261128-006`..`008`):** `_query_pdh()`, `wmi_com_scope()`, `monitoring_registry.py`, `coordinator_monitoring.py`, `📡 Monitoring`; **115/115**, **0** `gitleaks`.
-10. **Reorg, History v1, Thermals, Dashboard & Rename (`CHG-20261125-001`..`CHG-20261128-005`):** `data/`, `installer/`, `pyproject.toml`, SQLite `v1`, `thermal_sensors.py`, `slim_scrollbar.py`, `settings_store.py`; **78..346 PASS**, `gitleaks 0`.
+1. **Dashboard Dynamic Action & `Interface` (`CHG-20261203-002`):** `dashboard_actions.py` (`162` L), `dashboard_action_bridge.py` (`139` L), `settings_interface_grid.py` (`105` L), `SUBTABS` `6`, Tray DPMS isolated, `SettingsDeck` synced; **211/211**, **0** `gitleaks`.
+2. **ModernSlider Default Marker (`CHG-20261203-001`):** `SLIDER_DEFAULT_MARKER*` (`102` L), `SliderSpec.default_value`/`_draw_default_marker()`/`4px` guard (`459` L), 17-slider parity, `test_modern_slider_default_marker.py`; **201/201**, **0** `gitleaks`.
+3. **Window Close & Win32 Tray (`CHG-20261202-005`):** `Win32TrayIcon` (`236` L), `_make_pystray_action`, `tray_lifecycle.py` (`133` L; clean exit on `False`), `set_close_tooltip`, `test_window_close_and_tray_regression.py`; **197/197**, **0** `gitleaks`.
+4. **Settings Sliders UI/UX (`CHG-20261202-004`):** `SLIDER_*` tokens, `ModernSlider` + `_SyncedScale`, pill badges & dimming across 17 sliders, `test_settings_sliders_ux.py`; **184/184** (+32 sub), **0** `gitleaks`.
+5. **Settings E2E Audit (`CHG-20261202-003`):** `match_app_target()`, `_ai_recheck_due()`, grace clamp, clone/rollback, `dock_to_tray()`, `"Hybrid ({m}m)"`, `3600s`/`10000` caps, `✕`/`<Escape>`, dirty `*`; **174/174** (+30 sub), **0** `gitleaks`.
+6. **Settings Tab UX (`CHG-20261202-002`):** Surfaced 4 fields + `"Demo (10s)"`, `SlimScrollableFrame`, search/reset fixes, `test_settings_tab_ux.py`, `13/13` rules; **164/164** (+21 sub), **0** `gitleaks`.
+7. **SQLite `v2` History (`CHG-20261202-001`):** 5 tables + `VIEW`, `368` rows `ok`, lossless `log_importer`/`parsers`, `dispatch.py` & `history_bridge.py`; **157/157**, **0** `gitleaks`.
+8. **PyLHM & Native Thermals (`CHG-20261129-002`):** `windows_{storage,board_battery}_thermals.py`, `igpu_probe.py`, `thermal_tier_readers.py`, `test_windows_native_thermals.py`; **138/138**, **0** `gitleaks`.
+9. **Integrated `iGPU & Temp` (`CHG-20261129-001`):** `igpu_win32_dxgi.py`, `igpu_probe.py`, `14`-mon SSOT, 12D/13T/8S cards, `conftest.py`; **130/130**, **0** `gitleaks`.
+10. **Prior Foundation (`CHG-20261125-001`..`CHG-20261128-008`):** `data/`, `installer/`, `pyproject.toml`, SQLite `v1`, thermals/PDH/monitoring (`115/115`), `slim_scrollbar.py`, `settings_store.py`, rename; **78..346 PASS**, `gitleaks 0`.
 
 ---
 
@@ -126,10 +126,11 @@ Smart Shutdown/ (Product: Smart Shutdown)
 | 038 | SQLite `v2` History (`CHG-20261202-001`) | Monolithic `v1`, log truncation | 5 tables + `VIEW`, `dispatch.py`, `history_bridge.py`, lossless importer | Live DB `v2` (`368` rows `ok`) | Phases 1-6 | `157/157`, `15/15` rules |
 | 039 | Settings Tab UX (`CHG-20261202-002`) | 4 hidden fields, `tk.Scrollbar` | 4 controls + `Demo (10s)`, `SlimScrollableFrame`, `test_settings_tab_ux.py` | Complete config UI, `13/13` rules | Phases 1-4 | `164/164`, `13/13` rules |
 | 040 | Settings E2E Audit (`CHG-20261202-003`) | Unwired fields, `"word"` match, caps | `match_app_target()`, `_ai_recheck_due()`, clone/rollback, `test_settings_e2e_*` | E2E 18-field/33-app parity | Phases 1-4 | `174/174`, `13/13` rules |
-| 041 | Settings Sliders UI/UX (`CHG-20261202-004`) | Stock `tk.Scale` lacked Fluent Dark UX, pills, `-`/`+` nudge & wheel gating | `SLIDER_*` tokens, `ModernSlider` + `_SyncedScale` (`393` L), pill badges & dimming across 17 sliders, `test_settings_sliders_ux.py` | Fluent Dark 17-slider parity, `720x500`/`380x480` clean | Phases 1-3 & Rel | `184/184` (+32 sub), `13/13` rules, `0` leaks |
-| 042 | Window Close & Win32 Tray (`CHG-20261202-005`) | Silent tray fail, 0-arg `pystray` callback, close/dialog/Mini-HUD leaks | `Win32TrayIcon` (`236` L), `_make_pystray_action` (`230` L), `tray_lifecycle.py` (`133` L; immediate exit on `False`), `set_close_tooltip`, `test_window_close_and_tray_regression.py` (`337` L) | Native Win32 + `pystray` tray, clean close routing, Grade A+ | Phases 1-2 & Rel | `197/197` `pytest`/`unittest`, `13/13` rules, `0` leaks |
-| 043 | `ModernSlider` Default Marker (`CHG-20261203-001`) | Sliders lacked visual default tick & click-to-reset | `SLIDER_DEFAULT_MARKER*` (`theme.py` `102` L), `SliderSpec.default_value` & `_draw_default_marker()`/`reset_to_default()`/`4px` drag guard (`modern_slider.py` `459` L), 17-slider parity, `test_modern_slider_default_marker.py` (`145` L) | Visual default tick + one-click reset across all 17 sliders | Impl & QA | `201/201` `pytest`/`unittest`, `13/13` rules, `0` leaks |
-| 044 | Dashboard Action & `Interface` (`CHG-20261203-002`) | Static `(0, 2)` button & no `Interface` tab | `dashboard_actions.py` (`162` L), `dashboard_action_bridge.py` (`139` L), `settings_interface_grid.py` (`105` L), `SUBTABS` `6`, Tray DPMS isolated, `SettingsDeck` synced | 7-action Dashboard button + `execute_shutdown()` & Tray isolation | Impl & QA3 | `211/211` `pytest`/`unittest`, `13/13` `rules:check`, `0` leaks |
+| 041 | Settings Sliders UX (`CHG-20261202-004`) | Stock `tk.Scale` lacked Fluent Dark UX & wheel gating | `SLIDER_*` tokens, `ModernSlider` (`393` L), pill badges across 17 sliders, `test_settings_sliders_ux.py` | Fluent Dark 17-slider parity | Phases 1-3 & Rel | `184/184` (+32 sub), `13/13` rules |
+| 042 | Close & Win32 Tray (`CHG-20261202-005`) | Silent tray fail, 0-arg `pystray`, close leaks | `Win32TrayIcon` (`236` L), `_make_pystray_action`, `tray_lifecycle.py` (`133` L), `set_close_tooltip`, `test_window_close_and_tray_regression.py` | Native Win32 + `pystray`, clean close routing | Phases 1-2 & Rel | `197/197` `pytest`/`unittest`, `0` leaks |
+| 043 | Slider Default Tick (`CHG-20261203-001`) | Sliders lacked default tick & click-to-reset | `SLIDER_DEFAULT_MARKER*` (`102` L), `SliderSpec.default_value` & `4px` guard (`459` L), 17-slider parity, `test_modern_slider_default_marker.py` | Default tick + one-click reset (17 sliders) | Impl & QA | `201/201` `pytest`/`unittest`, `0` leaks |
+| 044 | Dashboard Action (`CHG-20261203-002`) | Static `(0, 2)` button & no `Interface` tab | `dashboard_actions.py` (`162` L), `dashboard_action_bridge.py` (`139` L), `settings_interface_grid.py` (`105` L), `SUBTABS` `6`, Tray isolated | 7-action button & `Interface` tab | Impl & QA3 | `211/211` `pytest`/`unittest`, `13/13` rules |
+| 045 | `v1.1.0` EXE & Release (`CHG-20261204-001`) | `1.0.0` metadata, bare `nuitka` missed extras/assets, no `v1.1.0` release | `1.1.0` metadata, `git-cliff` `CHANGELOG.md`, `build_optimized.bat` `.venv`/`.ico`/`PyLHM` DLLs, `SmartShutdown.exe` (`55.38 MB`), `Setup_Smart_Shutdown_v1.1.0.exe` (`24.71 MB`), GitHub Release `v1.1.0`, pruned & synced | Live `v1.1.0` Windows installer & Grade A+ QA | Phases 1-2 | `211/211` `pytest`/`unittest`, `HTTP 200`, `0` leaks |
 
 ---
 
