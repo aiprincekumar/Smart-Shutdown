@@ -14,7 +14,11 @@ from core.dashboard_actions import (
     get_dashboard_action_spec,
     normalize_dashboard_action,
 )
-from gui.components.settings_card_builders import bind_responsive_wrap
+from gui.components.settings_card_builders import (
+    ToggleCardConfig,
+    bind_responsive_wrap,
+    create_toggle_card,
+)
 from gui.theme import (
     ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
     FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
@@ -84,6 +88,45 @@ def _build_header_and_preview(card: tk.Frame, view: Any) -> None:
     view._iface_preview_desc.pack(fill="x", pady=(0, 8))
 
 
+def _build_timer_only_transparency_card(view: Any) -> None:
+    """Build separate Settings > Interface toggles for TimerOnlyWindow transparency."""
+    card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=10)
+    tk.Label(card, text="🪟 Timer Only Window Appearance", font=FONT_BODY_BOLD, fg=TEXT_PRIMARY, bg=BG_SURFACE).pack(anchor="w")
+    desc_lbl = tk.Label(
+        card,
+        text="Use a transparent backdrop around the countdown gauge and floating controls (off by default).",
+        font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE, wraplength=560, justify="left", anchor="w",
+    )
+    desc_lbl.pack(anchor="w", fill="x", pady=(2, 8))
+    bind_responsive_wrap(card, desc_lbl, 260, 80)
+
+    grid = tk.Frame(card, bg=BG_SURFACE)
+    grid.pack(fill="x")
+    grid.grid_columnconfigure(0, weight=1, uniform="iface_col")
+    grid.grid_columnconfigure(1, weight=1, uniform="iface_col")
+
+    specs = (
+        ("fullscreen", "Full-Screen Transparent BG", "Float only the centered countdown circle and top/bottom control pills over your screen.", view.var_timer_only_fs_transparent, (0, 4)),
+        ("mini", "Mini Timer HUD Transparent BG", "Float only the compact 148px circular dial on screen; interior stays clickable & draggable.", view.var_timer_only_mini_transparent, (4, 0)),
+    )
+    view._iface_transparency_toggles = {}
+    for col, (key, title, desc, var, padx) in enumerate(specs):
+        toggle = create_toggle_card(
+            grid,
+            ToggleCardConfig("interface", title, desc, var, f"transparent {key} timer only"),
+            pad=(10, 8),
+        )
+        toggle.grid(row=0, column=col, padx=padx, pady=2, sticky="nsew")
+        view._iface_transparency_toggles[key] = toggle
+
+    view._iface_transparency_card = card
+    view._cards.append((
+        card,
+        "interface",
+        "Timer Only Window Appearance transparent background fullscreen mini hud overlay chroma solid glass",
+    ))
+
+
 def build_interface_cards(view: Any) -> None:
     """Build the Settings 'Interface' sub-tab with 8-action selector and live preview."""
     card = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=12, pady=10)
@@ -103,3 +146,4 @@ def build_interface_cards(view: Any) -> None:
     view.var_dashboard_action.trace_add("write", lambda *_: _sync_interface_preview(view))
     _sync_interface_preview(view)
     view._cards.append((card, "interface", f"Dashboard Quick-Action Button {' '.join(all_keywords)}"))
+    _build_timer_only_transparency_card(view)

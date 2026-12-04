@@ -233,6 +233,8 @@ class SettingsDeck(tk.Frame):
             target_action=getattr(c, "target_action", "Shutdown"),
             execution_mode=getattr(c, "execution_mode", "Live"),
             dashboard_custom_button_action=getattr(c, "dashboard_custom_button_action", DEFAULT_DASHBOARD_ACTION),
+            timer_only_fullscreen_transparent=bool(getattr(c, "timer_only_fullscreen_transparent", False)),
+            timer_only_mini_transparent=bool(getattr(c, "timer_only_mini_transparent", False)),
             simulation_timer_sec=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS),
             close_antigravity=getattr(c, "close_antigravity", True),
             app_closing_targets=dict(getattr(c, "app_closing_targets", {}) or {}),

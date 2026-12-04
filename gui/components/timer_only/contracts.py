@@ -6,9 +6,9 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Any, Callable, Optional, Tuple
 
-from gui.theme import ACCENT_CYAN
+from gui.theme import ACCENT_CYAN, TRANSPARENT_KEY_COLOR
 
 VALID_MODES: Tuple[str, str] = ("fullscreen", "mini")
 MINI_HUD_SIZE: int = 156
@@ -27,6 +27,44 @@ class TimerCountdownSnapshot:
     idle_threshold: Optional[float] = None
     state_name: Optional[str] = None
     has_user_input: Optional[bool] = None
+
+
+@dataclass(frozen=True)
+class TimerOnlyViewCallbacks:
+    """Action callbacks passed to Full-Screen and Mini HUD mode builders."""
+
+    on_switch_mode: Callable[[], None]
+    on_hide: Callable[[], None]
+    on_toggle_transparent: Callable[[], None]
+
+
+@dataclass(frozen=True)
+class TimerOnlyViewHandle:
+    """Built mode view handles including in-place transparency updater."""
+
+    container: Any
+    gauge: Any
+    apply_transparency: Callable[[bool], None]
+    btn_transparent: Optional[Any] = None
+    context_menu: Optional[Any] = None
+
+
+def format_transparent_toggle_label(enabled: bool) -> str:
+    """Format Full-Screen background toggle pill label for current state."""
+    return "◼ Solid BG" if enabled else "◐ Transparent BG"
+
+
+def apply_window_transparent_color(
+    window: Any,
+    enabled: bool,
+    key_color: str = TRANSPARENT_KEY_COLOR,
+) -> bool:
+    """Apply or clear the Windows -transparentcolor chroma-key attribute safely."""
+    try:
+        window.attributes("-transparentcolor", key_color if enabled else "")
+        return True
+    except Exception:
+        return False
 
 
 def normalize_timer_only_mode(mode: object) -> str:
@@ -63,6 +101,10 @@ __all__ = [
     "MINI_GAUGE_SIZE",
     "MINI_BORDER_COLOR",
     "TimerCountdownSnapshot",
+    "TimerOnlyViewCallbacks",
+    "TimerOnlyViewHandle",
+    "format_transparent_toggle_label",
+    "apply_window_transparent_color",
     "normalize_timer_only_mode",
     "compute_fullscreen_gauge_size",
     "compute_mini_origin",

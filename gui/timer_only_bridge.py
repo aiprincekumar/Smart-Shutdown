@@ -2,8 +2,10 @@
 """gui.timer_only_bridge: Lifecycle, snapshot, and state-sync bridge for TimerOnlyWindow."""
 
 import tkinter as tk
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
+from core.app_closer import is_running_under_test
+from core.config import save_settings_config
 from gui.components.timer_only import TimerCountdownSnapshot, TimerOnlyWindow, normalize_timer_only_mode
 
 
@@ -12,6 +14,15 @@ def _safe(fn: Any, *args: Any) -> Any:
         return fn(*args)
     except Exception:
         return None
+
+
+def _transparency_flags_from_config(app: Any, config: Any = None) -> Tuple[bool, bool]:
+    """Read per-mode TimerOnlyWindow transparency flags from config safely."""
+    cfg = config if config is not None else getattr(app, "config", None)
+    return (
+        bool(getattr(cfg, "timer_only_fullscreen_transparent", False)),
+        bool(getattr(cfg, "timer_only_mini_transparent", False)),
+    )
 
 
 def build_timer_only_snapshot(app: Any, context: Optional[Dict[str, Any]] = None) -> TimerCountdownSnapshot:
@@ -37,13 +48,75 @@ def show_timer_only_window(app: Any, mode: str = "fullscreen") -> None:
     """Show or create app.timer_only_win in 'fullscreen' or 'mini' mode with live snapshot."""
     if not getattr(app, "_is_running", True) or (hasattr(app, "winfo_exists") and not _safe(app.winfo_exists)):
         return
+    fs_t, mini_t = _transparency_flags_from_config(app)
     to_win = getattr(app, "timer_only_win", None)
     if to_win is None or not _safe(to_win.winfo_exists):
-        to_win = TimerOnlyWindow(app, mode=mode)
+        to_win = TimerOnlyWindow(
+            app,
+            mode=mode,
+            transparent_fullscreen=fs_t,
+            transparent_mini=mini_t,
+            on_transparency_change=lambda m, flag: handle_timer_only_transparency_change(app, m, flag),
+        )
         app.timer_only_win = to_win
     else:
+        _safe(to_win.set_mode_transparency, fs_t, mini_t)
         to_win.show_mode(mode)
     to_win.update_snapshot(build_timer_only_snapshot(app))
+
+
+def sync_timer_only_transparency(app: Any, config: Any = None) -> None:
+    """Push per-mode transparency flags live to an existing TimerOnlyWindow."""
+    to_win = getattr(app, "timer_only_win", None)
+    if to_win is None or not _safe(to_win.winfo_exists):
+        return
+    fs_t, mini_t = _transparency_flags_from_config(app, config)
+    _safe(to_win.set_mode_transparency, fs_t, mini_t)
+
+
+def _persist_transparency_config(app: Any, cfg: Any) -> None:
+    """Clamp, propagate to coordinator, and persist updated transparency settings."""
+    if hasattr(cfg, "clamp"):
+        cfg.clamp()
+    coord = getattr(app, "coordinator", None)
+    if hasattr(coord, "update_config"):
+        _safe(coord.update_config, cfg)
+    if not is_running_under_test():
+        _safe(save_settings_config, cfg)
+    if hasattr(app, "_last_saved_config_dict") and hasattr(cfg, "to_dict"):
+        app._last_saved_config_dict = cfg.to_dict()
+
+
+def _sync_settings_view_transparency(app: Any, cfg: Any) -> None:
+    """Sync per-mode transparency toggles to an active SettingsView if present."""
+    sv = getattr(app, "settings_view", None)
+    if sv is None or not _safe(sv.winfo_exists) or not hasattr(sv, "sync_timer_only_transparency"):
+        return
+    fs_t, mini_t = _transparency_flags_from_config(app, cfg)
+    _safe(sv.sync_timer_only_transparency, fs_t, mini_t)
+
+
+def _log_transparency_change(app: Any, target_mode: str, enabled: bool) -> None:
+    """Append a status log entry when TimerOnlyWindow transparency changes."""
+    term = getattr(app, "terminal", None)
+    if not hasattr(term, "append_log"):
+        return
+    mode_lbl = "Full-Screen" if target_mode == "fullscreen" else "Mini HUD"
+    state_lbl = "Transparent" if enabled else "Solid"
+    _safe(term.append_log, f"Timer Only ({mode_lbl}) background set to {state_lbl}.", "info")
+
+
+def handle_timer_only_transparency_change(app: Any, mode: str, enabled: bool) -> None:
+    """Persist and propagate in-window TimerOnlyWindow transparency changes to app and SettingsView."""
+    cfg = getattr(app, "config", None)
+    if cfg is None:
+        return
+    target_mode = normalize_timer_only_mode(mode)
+    field_name = "timer_only_fullscreen_transparent" if target_mode == "fullscreen" else "timer_only_mini_transparent"
+    setattr(cfg, field_name, bool(enabled))
+    _persist_transparency_config(app, cfg)
+    _sync_settings_view_transparency(app, cfg)
+    _log_transparency_change(app, target_mode, enabled)
 
 
 def toggle_timer_only_window(app: Any, mode: str) -> None:
@@ -102,5 +175,6 @@ def destroy_timer_only_window(app: Any) -> None:
 __all__ = [
     "TimerCountdownSnapshot", "build_timer_only_snapshot", "show_timer_only_window",
     "toggle_timer_only_window", "sync_timer_only_countdown", "sync_timer_only_state",
+    "sync_timer_only_transparency", "handle_timer_only_transparency_change",
     "hide_fullscreen_timer_only", "destroy_timer_only_window",
 ]

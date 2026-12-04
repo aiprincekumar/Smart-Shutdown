@@ -6,12 +6,14 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import tkinter as tk
-from typing import Any, Optional
+from typing import Any, Callable, Dict, Optional
 
 from core.win32_window import make_hwnd_topmost
 from gui.components.circular_gauge import CircularCountdownGauge
 from gui.components.timer_only.contracts import (
     TimerCountdownSnapshot,
+    TimerOnlyViewCallbacks,
+    TimerOnlyViewHandle,
     normalize_timer_only_mode,
 )
 from gui.components.timer_only.fullscreen_view import build_fullscreen_view
@@ -23,10 +25,21 @@ class TimerOnlyWindow(tk.Toplevel):
     """Dedicated Timer Only window enforcing exclusive Full-Screen and Mini HUD modes."""
 
     def __init__(self, parent: tk.Tk, mode: str = "fullscreen", **kwargs: Any):
+        transparent_fullscreen = bool(kwargs.pop("transparent_fullscreen", False))
+        transparent_mini = bool(kwargs.pop("transparent_mini", False))
+        on_transparency_change = kwargs.pop("on_transparency_change", None)
         super().__init__(parent, bg=BG_BASE, **kwargs)
         self._mode: str = normalize_timer_only_mode(mode)
         self._snapshot: TimerCountdownSnapshot = TimerCountdownSnapshot()
+        self._transparent_by_mode: Dict[str, bool] = {
+            "fullscreen": transparent_fullscreen,
+            "mini": transparent_mini,
+        }
+        self._on_transparency_change: Optional[Callable[[str, bool], None]] = on_transparency_change
         self._container: Optional[tk.Frame] = None
+        self._view_handle: Optional[TimerOnlyViewHandle] = None
+        self._btn_transparent: Optional[Any] = None
+        self._mini_context_menu: Optional[tk.Menu] = None
         self.gauge: Optional[CircularCountdownGauge] = None
 
         self.title("Smart Shutdown — Timer Only")
@@ -42,6 +55,43 @@ class TimerOnlyWindow(tk.Toplevel):
         """Return active exclusive mode ('fullscreen' or 'mini')."""
         return self._mode
 
+    @property
+    def is_transparent(self) -> bool:
+        """Return True when the active mode has transparent background enabled."""
+        return bool(self._transparent_by_mode.get(self._mode, False))
+
+    def get_mode_transparency(self, mode: str) -> bool:
+        """Return persisted transparency flag for 'fullscreen' or 'mini'."""
+        return bool(self._transparent_by_mode.get(normalize_timer_only_mode(mode), False))
+
+    def set_transparent(
+        self,
+        enabled: bool,
+        mode: Optional[str] = None,
+        notify: bool = False,
+    ) -> None:
+        """Update transparency for the active or target mode in place."""
+        target_mode = self._mode if mode is None else normalize_timer_only_mode(mode)
+        flag = bool(enabled)
+        self._transparent_by_mode[target_mode] = flag
+        if target_mode == self._mode and self._view_handle is not None:
+            self._view_handle.apply_transparency(flag)
+        if notify and callable(self._on_transparency_change):
+            self._on_transparency_change(target_mode, flag)
+
+    def set_mode_transparency(self, fullscreen: bool, mini: bool) -> None:
+        """Sync both mode transparency flags without resetting window coordinates."""
+        self._transparent_by_mode["fullscreen"] = bool(fullscreen)
+        self._transparent_by_mode["mini"] = bool(mini)
+        if self._view_handle is not None:
+            self._view_handle.apply_transparency(self.is_transparent)
+
+    def toggle_transparent(self) -> bool:
+        """Toggle transparency for the active mode and emit reverse sync callback."""
+        target = not self.is_transparent
+        self.set_transparent(target, mode=self._mode, notify=True)
+        return target
+
     def is_visible(self) -> bool:
         """Return True when the window exists and is not withdrawn."""
         try:
@@ -54,6 +104,8 @@ class TimerOnlyWindow(tk.Toplevel):
         target = normalize_timer_only_mode(mode)
         if target != self._mode or self._container is None:
             self._rebuild_for_mode(target)
+        elif self._view_handle is not None:
+            self._view_handle.apply_transparency(self.is_transparent)
         self.deiconify()
         self.lift()
         self._enforce_topmost()
@@ -108,36 +160,59 @@ class TimerOnlyWindow(tk.Toplevel):
         )
         self.update_snapshot(snapshot)
 
+    def _clear_active_view(self) -> None:
+        """Destroy current layout container and any Mini HUD context menu cleanly."""
+        if self._mini_context_menu is not None:
+            try:
+                self._mini_context_menu.destroy()
+            except tk.TclError:
+                pass
+            self._mini_context_menu = None
+        if self._container is not None:
+            try:
+                self._container.destroy()
+            except tk.TclError:
+                pass
+            self._container = None
+        self._view_handle = None
+        self._btn_transparent = None
+        self.gauge = None
+
     def _rebuild_for_mode(self, mode: str) -> None:
         """Destroy current layout and build either Full-Screen or Mini HUD layout."""
         self._mode = normalize_timer_only_mode(mode)
-        if self._container is not None:
-            self._container.destroy()
-            self._container = None
-            self.gauge = None
+        self._clear_active_view()
 
         self.overrideredirect(True)
         self.attributes("-topmost", True)
         sw = max(800, self.winfo_screenwidth())
         sh = max(600, self.winfo_screenheight())
-
+        callbacks = TimerOnlyViewCallbacks(
+            on_switch_mode=self.toggle_mode,
+            on_hide=self.hide_window,
+            on_toggle_transparent=self.toggle_transparent,
+        )
+        active_transparent = self.get_mode_transparency(self._mode)
         if self._mode == "mini":
-            self._container, self.gauge = build_mini_hud_view(
-                self,
-                (sw, sh),
-                lambda: self.set_mode("fullscreen"),
-                self.hide_window,
-            )
+            handle = build_mini_hud_view(self, (sw, sh), callbacks, transparent=active_transparent)
         else:
-            self._container, self.gauge = build_fullscreen_view(
-                self,
-                (sw, sh),
-                lambda: self.set_mode("mini"),
-                self.hide_window,
-            )
+            handle = build_fullscreen_view(self, (sw, sh), callbacks, transparent=active_transparent)
 
+        self._view_handle = handle
+        self._container = handle.container
+        self.gauge = handle.gauge
+        self._btn_transparent = handle.btn_transparent
+        self._mini_context_menu = handle.context_menu
         self._enforce_topmost()
         self.update_snapshot(self._snapshot)
+
+    def destroy(self) -> None:
+        """Clean up active Tk menus and child views before destroying the window."""
+        self._clear_active_view()
+        try:
+            super().destroy()
+        except tk.TclError:
+            pass
 
     def _enforce_topmost(self) -> None:
         """Enforce HWND_TOPMOST for reliable overlay above other windows."""

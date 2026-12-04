@@ -40,6 +40,8 @@ _SCALAR_VARS = (
     ("var_mini_hud_startup", "mini_hud_on_startup", tk.BooleanVar, True),
     ("var_target_action", "target_action", tk.StringVar, "Shutdown"),
     ("var_dashboard_action", "dashboard_custom_button_action", tk.StringVar, DEFAULT_DASHBOARD_ACTION),
+    ("var_timer_only_fs_transparent", "timer_only_fullscreen_transparent", tk.BooleanVar, False),
+    ("var_timer_only_mini_transparent", "timer_only_mini_transparent", tk.BooleanVar, False),
 )
 
 
@@ -366,6 +368,29 @@ class SettingsView(tk.Frame):
         self._dirty = False
         self._sync_waiting_mode_ui()
 
+    def sync_timer_only_transparency(
+        self,
+        fullscreen_transparent: bool,
+        mini_transparent: bool,
+    ) -> None:
+        """Sync external TimerOnlyWindow transparency toggles without altering dirty state."""
+        fs_flag = bool(fullscreen_transparent)
+        mini_flag = bool(mini_transparent)
+        was_dirty = self._dirty
+        prev_loading = self._loading_config
+        self._loading_config = True
+        try:
+            if hasattr(self, "config") and self.config is not None:
+                self.config.timer_only_fullscreen_transparent = fs_flag
+                self.config.timer_only_mini_transparent = mini_flag
+            if hasattr(self, "var_timer_only_fs_transparent"):
+                self.var_timer_only_fs_transparent.set(fs_flag)
+            if hasattr(self, "var_timer_only_mini_transparent"):
+                self.var_timer_only_mini_transparent.set(mini_flag)
+        finally:
+            self._loading_config = prev_loading
+            self._dirty = was_dirty
+
     def get_config(self) -> SettingsConfig:
         """Build and clamp SettingsConfig from current UI variable values."""
         close_ag = bool(self.var_close_antigravity.get())
@@ -392,6 +417,8 @@ class SettingsView(tk.Frame):
             target_action=str(self.var_target_action.get()),
             execution_mode=str(self.var_exec_mode.get()),
             dashboard_custom_button_action=normalize_dashboard_action(self.var_dashboard_action.get()),
+            timer_only_fullscreen_transparent=bool(self.var_timer_only_fs_transparent.get()),
+            timer_only_mini_transparent=bool(self.var_timer_only_mini_transparent.get()),
             close_antigravity=close_ag,
             app_closing_targets=targets,
             monitoring_features=monitoring,

@@ -195,7 +195,18 @@ class TestTimerOnlyWindow(unittest.TestCase):
             self.assertEqual(win.mode, "fullscreen")
             win.set_mode("mini")
             win.update()
-            win.gauge.lbl_subtitle.event_generate("<Button-3>")
+            win.gauge.lbl_subtitle.event_generate("<Button-3>", rootx=50, rooty=50)
+            self.assertEqual(getattr(win, "_last_context_menu_pos", None), (50, 50))
+            self.assertTrue(win.is_visible())
+            menu = win._mini_context_menu
+            self.assertIsNotNone(menu)
+            labels = [menu.entrycget(i, "label") for i in range((menu.index("end") or 0) + 1) if menu.type(i) != "separator"]
+            for expected in ("Transparent Background", "Full-Screen Timer", "Hide Mini Timer HUD"):
+                self.assertIn(expected, labels)
+            menu.invoke(menu.index("Hide Mini Timer HUD"))
+            self.assertFalse(win.is_visible())
+            win.show_mode("mini"); win.focus_force(); win.update()
+            win.event_generate("<Escape>")
             self.assertFalse(win.is_visible())
         finally:
             win.destroy()

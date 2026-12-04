@@ -229,8 +229,30 @@ def sync_monitoring_surfaces(app: Any, cfg_or_map: Any, only_if_changed: bool = 
     return enabled
 
 
+def _resolve_old_saved_dict(app: Any) -> Dict[str, Any]:
+    """Return prior saved settings dict for history diffing."""
+    last_saved = getattr(app, "_last_saved_config_dict", None)
+    if last_saved: return dict(last_saved)
+    return dict(app.config.to_dict()) if hasattr(app.config, "to_dict") else {}
+
+
+def _refresh_live_surfaces_on_save(app: Any, new_cfg: SettingsConfig, audio_enabled: bool) -> None:
+    """Recompute countdown totals and refresh live UI surfaces when mode is unchanged."""
+    app.total_countdown_seconds = resolve_initial_total_seconds(app.coordinator.target_mode, new_cfg)
+    rem, eff_t = getattr(app.coordinator, "remaining_countdown_seconds", app.total_countdown_seconds), int(app.coordinator.effective_user_inactivity_threshold())
+    app._last_telemetry_snapshot.update({"inactivity_threshold_sec": eff_t, "idle_threshold": eff_t, "cpu_threshold": new_cfg.cpu_threshold_pct, "net_threshold": new_cfg.network_threshold_kb, "audio_inhibit_enabled": audio_enabled})
+    merged = app._merged_context({"remaining": rem})
+    app.dashboard_view.update_health(merged)
+    if hasattr(app, "telemetry_view"): app.telemetry_view.update_telemetry(merged, push_sparklines=False)
+    app.update_countdown_display(rem, max(1, app.total_countdown_seconds))
+    st_name = app._coord_state_name()
+    if st_name == "WAITING_USER_PROMPT" and not is_monitor_enabled(new_cfg, "ai"): st_name = "AI_EVALUATION"
+    app._update_title_bar_ai(); app._update_state_display(st_name, context=merged)
+
+
 def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
-    old_dict = dict(getattr(app, "_last_saved_config_dict", None) or (app.config.to_dict() if hasattr(app.config, "to_dict") else {}))
+    """Persist validated settings, synchronize coordinator/UI bridges, and record history."""
+    old_dict = _resolve_old_saved_dict(app)
     live_mode = mode_to_settings_str(app.coordinator.target_mode)
     old_start = bool(old_dict.get("start_with_windows", getattr(app.config, "start_with_windows", False)))
     new_cfg.clamp(); app.config = new_cfg
@@ -245,18 +267,12 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     sync_monitoring_surfaces(app, new_cfg)
     from gui.dashboard_action_bridge import sync_dashboard_action_button
     sync_dashboard_action_button(app, new_cfg)
+    from gui.timer_only_bridge import sync_timer_only_transparency
+    sync_timer_only_transparency(app, new_cfg)
     if getattr(new_cfg, "execution_mode", "Live") != live_mode:
         apply_mode_change(app, settings_str_to_mode(new_cfg.execution_mode)); app._update_title_bar_ai()
     else:
-        app.total_countdown_seconds = resolve_initial_total_seconds(app.coordinator.target_mode, new_cfg)
-        rem, eff_t = getattr(app.coordinator, "remaining_countdown_seconds", app.total_countdown_seconds), int(app.coordinator.effective_user_inactivity_threshold())
-        app._last_telemetry_snapshot.update({"inactivity_threshold_sec": eff_t, "idle_threshold": eff_t, "cpu_threshold": new_cfg.cpu_threshold_pct, "net_threshold": new_cfg.network_threshold_kb, "audio_inhibit_enabled": audio_enabled})
-        merged = app._merged_context({"remaining": rem})
-        app.dashboard_view.update_health(merged)
-        if hasattr(app, "telemetry_view"): app.telemetry_view.update_telemetry(merged, push_sparklines=False)
-        app.update_countdown_display(rem, max(1, app.total_countdown_seconds))
-        st_name = "AI_EVALUATION" if (app._coord_state_name() == "WAITING_USER_PROMPT" and not is_monitor_enabled(new_cfg, "ai")) else app._coord_state_name()
-        app._update_title_bar_ai(); app._update_state_display(st_name, context=merged)
+        _refresh_live_surfaces_on_save(app, new_cfg, audio_enabled)
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
     record_saved_settings_history(app, old_dict, new_cfg, old_start)
     app._last_saved_config_dict = new_cfg.to_dict()

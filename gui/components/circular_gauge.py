@@ -16,7 +16,7 @@ from gui.components.status_resolver import resolve_input_activity_state
 from gui.theme import (
     BG_BASE, TRACK_RING, HALO_CYAN, HALO_AMBER, HALO_CRIMSON,
     ACCENT_CYAN, STATUS_EMERALD, STATUS_AMBER, STATUS_CRIMSON,
-    TEXT_PRIMARY, TEXT_MUTED, FONT_CLOCK, FONT_BADGE,
+    TEXT_PRIMARY, TEXT_MUTED, FONT_CLOCK, FONT_BADGE, TRANSPARENT_KEY_COLOR,
 )
 
 
@@ -107,8 +107,11 @@ class CircularCountdownGauge(tk.Frame):
         compact: bool = False,
         **kwargs: Any,
     ):
+        transparent_bg = bool(kwargs.pop("transparent_bg", False))
+        disc_outline = str(kwargs.pop("disc_outline", "") or "")
         super().__init__(parent, bg=BG_BASE, highlightthickness=0, bd=0, **kwargs)
         self._compact = bool(compact)
+        self._transparent_bg = False
         self._geom = _build_gauge_geometry(size)
         g = self._geom
         self.canvas = tk.Canvas(
@@ -118,7 +121,33 @@ class CircularCountdownGauge(tk.Frame):
         self.canvas.create_oval(*g.outer_bbox, outline=TRACK_RING, width=g.outer_width, tags=("track", "track_outer"))
         self.canvas.create_oval(*g.inner_bbox, outline="#181F2A", width=g.inner_width, tags="track_inner")
         self._build_center_labels()
+        if transparent_bg:
+            self.set_transparent_background(True, disc_outline=disc_outline)
         self.update_countdown(900, 900, False)
+
+    def _backing_disc_bbox(self) -> Tuple[int, int, int, int]:
+        """Return bounding box covering the outer gauge track and glow halo."""
+        g = self._geom
+        pad = max(1, g.outer_bbox[0] - (g.halo_width // 2) - 1)
+        return (pad, pad, g.size - pad, g.size - pad)
+
+    def set_transparent_background(self, enabled: bool, disc_outline: str = "") -> None:
+        """Toggle chroma-key outer backdrop with an opaque BG_BASE circular backing disc."""
+        self._transparent_bg = bool(enabled)
+        bg = TRANSPARENT_KEY_COLOR if self._transparent_bg else BG_BASE
+        self.config(bg=bg)
+        self.canvas.config(bg=bg)
+        self.canvas.delete("backing_disc")
+        if self._transparent_bg:
+            outline = str(disc_outline or "")
+            self.canvas.create_oval(
+                *self._backing_disc_bbox(),
+                fill=BG_BASE,
+                outline=outline,
+                width=1 if outline else 0,
+                tags=("backing_disc",),
+            )
+            self.canvas.tag_lower("backing_disc")
 
     def _build_center_labels(self) -> None:
         """Create centered digital clock, status subtitle, and inactivity readout."""

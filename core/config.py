@@ -6,7 +6,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 import json, logging, os, sys
 from contextlib import suppress
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -128,6 +128,8 @@ class SettingsConfig:
     target_action: str = "Shutdown"
     execution_mode: str = "Live"
     dashboard_custom_button_action: str = DEFAULT_DASHBOARD_ACTION
+    timer_only_fullscreen_transparent: bool = False
+    timer_only_mini_transparent: bool = False
     close_antigravity: bool = True
     app_closing_targets: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_APP_CLOSING_TARGETS))
     monitoring_features: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_MONITORING_FEATURES))
@@ -172,6 +174,8 @@ class SettingsConfig:
         if self.execution_mode not in ("Live", "Demo (30s)", "Demo (10s)", "Simulation"):
             self.execution_mode = "Live"
         self.dashboard_custom_button_action = normalize_dashboard_action(self.dashboard_custom_button_action)
+        self.timer_only_fullscreen_transparent = bool(self.timer_only_fullscreen_transparent)
+        self.timer_only_mini_transparent = bool(self.timer_only_mini_transparent)
         self._sync_app_targets()
         self._sync_monitoring_features()
 
@@ -194,15 +198,9 @@ class SettingsConfig:
             "app_closing_targets": targets,
             "monitoring_features": normalize_monitoring_features(d.get("monitoring_features"), enforce_locked=True),
         }
-        for k in (
-            "user_inactivity_sec", "ai_recheck_interval_min", "master_shutdown_timer_min",
-            "simulation_timer_sec", "pre_shutdown_close_window_sec", "waiting_mode",
-            "waiting_hybrid_timeout_min", "cpu_threshold_pct", "network_threshold_kb",
-            "audio_inhibit_enabled", "start_with_windows", "minimize_to_tray",
-            "mini_hud_on_startup", "target_action", "execution_mode",
-            "dashboard_custom_button_action",
-        ):
-            if k in d:
+        for f in fields(cls):
+            k = f.name
+            if k not in kwargs and k in d:
                 kwargs[k] = type(getattr(defaults, k))(d[k])
         cfg = cls(**kwargs)
         cfg.clamp()

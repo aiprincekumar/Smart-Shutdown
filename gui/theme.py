@@ -14,6 +14,9 @@ BORDER_MUTED = "#2E3444"     # Subtle 1px structural container borders
 BORDER_CYAN_GLOW = "#06B6D4" # Active glowing cyan accent border (1px)
 BORDER_FOCUS = "#06B6D4"     # Focused element accent border
 
+# Transparent Overlay Chroma-Key Token (non-theme color preventing LWA_COLORKEY bleed)
+TRANSPARENT_KEY_COLOR = "#010203"
+
 # Centralized Futuristic Mockup Alignment Tokens
 TRACK_RING = "#1E2430"
 BORDER_CARD = "#1E2B3E"

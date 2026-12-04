@@ -1,14 +1,14 @@
-﻿# Change Entry: CHG-20261129-002
-- **Change ID:** CHG-20261129-002
-- **Timestamp:** 2026-11-30 00:25:00
+﻿# Change Entry: CHG-20261202-001
+- **Change ID:** CHG-20261202-001
+- **Timestamp:** 2026-12-02 01:45:30
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-PYLHM-THERMAL-SENSOR-FIX-001
-- **Authorization Token:** AUTH-MGR-20261130-PYLHM-P4REL
+- **Task ID:** TASK-HISTORY-MULTITABLE-RESTRUCTURING-001
+- **Authorization Token:** AUTH-MGR-20261202-HIST-P6REL
 - **Target Files:**
-  - `core/windows_storage_thermals.py` (`161` L), `core/windows_board_battery_thermals.py` (`191` L), `core/thermal_sensors.py` (`152` L), `core/thermal_tier_readers.py` (`121` L), `core/igpu_probe.py` (`253` L)
-  - `tests/test_windows_native_thermals.py` (`386` L), `tests/test_multi_thermal_dual_sparklines.py` (`350` L)
-  - `.agents/rules/*` (`17/17` canonical parity incl. `agent_commander.md` & `qa_commander.md`), `memory.md` (`S.No 037`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Executed `TASK-PYLHM-THERMAL-SENSOR-FIX-001`: enabled `IsCpuEnabled=True, IsGpuEnabled=True` (`core/igpu_probe.py`) & recursive `SubHardware` (`core/thermal_tier_readers.py`); created `core/windows_storage_thermals.py` (non-admin 64-bit `HANDLE` NVMe IOCTL `pid=51` + Admin SATA WMI) & `core/windows_board_battery_thermals.py` (ACPI `is_verified_board_zone`, Battery `IOCTL_BATTERY_QUERY_INFORMATION` `BatteryTemperature=2`, CLR `SubHardware` bridge) wired via `_query_native_win32` (`core/thermal_sensors.py`); authored `tests/test_windows_native_thermals.py` & aligned `test_multi_thermal_dual_sparklines.py`; repaired `17/17` rules parity, cleaned caches, pruned `temp_prompt/pylhm_thermal_sensor_fix/`, & synced dual `memory.md`.
+  - `core/history/{__init__,dispatch,events,log_importer,log_parsers,migration,models,queries,schema,store}.py` (`10` files), `core/*` (`13` files)
+  - `gui/history_bridge.py` (`103` L), `gui/{app_event_bridge,unified_app}.py`, `gui/components/{history_presenter,history_view,settings_app_grid,settings_view}.py`, `smart_shutdown.py`, `scripts/{06_*,07_*,check-rules-health.js}`
+  - `tests/test_history_*.py` (`5` suites incl. `test_history_all_events_wiring.py` `306` L & `test_history_multitable_and_events.py` `300` L), `.agents/rules/*` (`15/15`), `memory.md` (`S.No 038`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Executed `TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`: partitioned `history_events` into 5 normalized SQLite `v2` tables + unified `VIEW` (`INSTEAD OF` triggers), atomically migrated live `data/smart_shutdown_history.db` (`368` rows `quick_check='ok'`), fixed in-place power failure rollback / `Hibernate` / multi-event recovery / session duration & mode sync, overhauled `log_importer.py` + `log_parsers.py`, wired all missing runtime/GUI/tray/lock/script events (`dispatch.py`, `gui/history_bridge.py`) + full CSV/UID upsert, authored 2 + updated 3 test suites, synced `15/15` rules parity, pruned `temp_prompt/history_storage_restructuring/`, launched live daemon `PID 14956`, and synced dual `memory.md`.
 - **Verification & Certification:**
-  - `.venv` `pytest` **138/138** (+ 21 subtests) | `.local` `unittest` **138/138** | `py_compile` & `--help` `exit 0`
-  - `npm run rules:check`: **17/17 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live NVMe `45-46°C`, CPU `29.9°C`, unsupported `None` | `PID 12656` active
+  - `pytest` **157/157** (+ 21 subtests) | `unittest` **157/157** | `smart_shutdown.py --help` `exit 0`
+  - `npm run rules:check`: **15/15 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live DB `v2` `368` rows `quick_check='ok'` | `PID 14956` active
