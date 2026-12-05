@@ -133,7 +133,7 @@ def load_settings_dict(
     log = logger or logging.getLogger(_LOGGER_NAME)
     data = read_json_dict(target, logger=log)
     if data is not None:
-        return data
+        return migrate_v2_defaults_if_needed(target, data, None, log) if allow_legacy else data
     recovered = _recover_from_backup(target, log)
     if recovered is not None:
         return recovered
@@ -176,3 +176,35 @@ def apply_startup_migration(d: Dict[str, Any], kwargs: Dict[str, Any], modes: tu
     kwargs["startup_launch_mode"] = mode if mode in modes else "tray"
     kwargs["start_minimized_to_tray"] = (kwargs["startup_launch_mode"] == "tray")
     kwargs["mini_hud_on_startup"] = (kwargs["startup_launch_mode"] == "mini_hud")
+
+
+def migrate_v2_defaults_if_needed(
+    path: Path, data: Dict[str, Any], default_monitoring: Optional[Dict[str, bool]], log: logging.Logger,
+    check_test_guard: bool = True,
+) -> Dict[str, Any]:
+    """One-time migration of stale v1.x/v2.0.0 user settings to v2.0.2 defaults."""
+    if check_test_guard:
+        from core.app_closer import is_running_under_test
+        if is_running_under_test():
+            return data
+    if default_monitoring is None:
+        from core.monitoring_registry import DEFAULT_MONITORING_FEATURES as default_monitoring
+    marker = path.parent / ".v2_defaults_migrated"
+    if marker.exists():
+        return data
+    migrated = dict(data)
+    migrated["show_native_titlebar"] = False
+    migrated["startup_hud_style"] = "circle_mini"
+    migrated["timer_only_mini_transparent"] = True
+    migrated["timer_only_fullscreen_transparent"] = False
+    mon = dict(migrated.get("monitoring_features") or {}) if isinstance(migrated.get("monitoring_features"), dict) else {}
+    migrated["monitoring_features"] = {k: bool(default_monitoring.get(k, False)) for k in default_monitoring}
+    for k in default_monitoring:
+        if default_monitoring[k] and k in mon:
+            migrated["monitoring_features"][k] = bool(mon[k])
+    save_json_dict_atomic(path, migrated, logger=log)
+    try:
+        marker.write_text("1", encoding="utf-8")
+    except OSError:
+        pass
+    return migrated

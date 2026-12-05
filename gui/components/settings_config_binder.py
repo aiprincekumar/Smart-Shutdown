@@ -13,7 +13,7 @@ from core.config import DEFAULT_APP_CLOSING_TARGETS, SettingsConfig
 from core.dashboard_actions import DEFAULT_DASHBOARD_ACTION, normalize_dashboard_action
 from core.feature_registry import FEATURE_SPECS, normalize_features_enabled
 from core.models import DEFAULT_SIMULATION_SECONDS
-from core.monitoring_registry import MONITORING_FEATURE_SPECS, resolve_enabled_monitors
+from core.monitoring_registry import DEFAULT_MONITORING_FEATURES, MONITORING_FEATURE_SPECS, resolve_enabled_monitors
 from core.startup import is_startup_enabled as _default_is_startup_enabled
 
 is_startup_enabled = _default_is_startup_enabled
@@ -71,7 +71,9 @@ def init_variables(view: Any) -> None:
     view.var_close_antigravity = tk.BooleanVar(value=getattr(c, "close_antigravity", True))
     for vname, attr, var_cls, default in _SCALAR_VARS:
         setattr(view, vname, var_cls(value=getattr(c, attr, default)))
-    view.var_monitoring = {spec.key: tk.BooleanVar(value=True) for spec in MONITORING_FEATURE_SPECS}
+    view.var_monitoring = {
+        spec.key: tk.BooleanVar(value=(spec.group == "required")) for spec in MONITORING_FEATURE_SPECS
+    }
     view.var_audio = view.var_monitoring["audio"]
     resolved_feat = normalize_features_enabled(getattr(c, "features_enabled", None))
     view.var_features = {
@@ -121,7 +123,7 @@ def load_config_into_view(view: Any, config: SettingsConfig, sync_os_startup: bo
         if not getattr(c, "audio_inhibit_enabled", True):
             resolved_mon["audio"] = False
         for key, var in view.var_monitoring.items():
-            var.set(True if key == "inactivity" else bool(resolved_mon.get(key, True)))
+            var.set(True if key == "inactivity" else bool(resolved_mon.get(key, DEFAULT_MONITORING_FEATURES.get(key, False))))
         resolved_feat = normalize_features_enabled(getattr(c, "features_enabled", None))
         for key, var in view.var_features.items():
             var.set(bool(resolved_feat.get(key, True)))

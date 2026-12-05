@@ -1,6 +1,6 @@
 {
   "name": "smart-shutdown",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Smart Shutdown - Intelligent Windows Inactivity & Power Management Daemon",
   "private": true,
   "type": "module",

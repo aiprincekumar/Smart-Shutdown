@@ -2,7 +2,7 @@
 ; Developer: Atul Verma (aiprincekumar)
 
 #define MyAppName "Smart Shutdown"
-#define MyAppVersion "2.0.1"
+#define MyAppVersion "2.0.2"
 #define MyAppPublisher "Atul Verma"
 #define MyAppURL "https://github.com/aiprincekumar/Smart-Shutdown"
 #define MyAppExeName "SmartShutdown.exe"
@@ -58,3 +58,40 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#MyAppExeName}"; Flags: run
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\*"
 Type: files; Name: "{userstartup}\Smart_Shutdown.lnk"
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir, SettingsFile, BackupFile, MigratedFile: String;
+  Choice: Integer;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    DataDir := ExpandConstant('{localappdata}\Smart Shutdown');
+    SettingsFile := DataDir + '\smart_shutdown_settings.json';
+    BackupFile := DataDir + '\smart_shutdown_settings.json.bak';
+    MigratedFile := DataDir + '\.v2_defaults_migrated';
+
+    if FileExists(SettingsFile) and (not WizardSilent()) then
+    begin
+      Choice := MsgBox(
+        'Existing Smart Shutdown settings configuration was found.' + #13#10 + #13#10 +
+        'Do you want to reset your settings to the new v2.0.2 defaults?' + #13#10 + #13#10 +
+        '- Click YES to reset to default settings.' + #13#10 +
+        '- Click NO to keep your existing settings.',
+        mbConfirmation, MB_YESNO
+      );
+      if Choice = IDYES then
+      begin
+        if FileExists(SettingsFile) then DeleteFile(SettingsFile);
+        if FileExists(BackupFile) then DeleteFile(BackupFile);
+        if FileExists(MigratedFile) then DeleteFile(MigratedFile);
+      end
+      else
+      begin
+        ForceDirectories(DataDir);
+        SaveStringToFile(MigratedFile, 'v2.0.2-kept-existing', False);
+      end;
+    end;
+  end;
+end;

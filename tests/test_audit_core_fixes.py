@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 from core import app_closer, input_hook, process_tree
 from core.analyzer import AntigravitySessionAnalyzer
 from core.config import SettingsConfig
+from core.settings_store import migrate_v2_defaults_if_needed
 from core.coordinator import SentinelCoordinator
 from core.coordinator_monitoring import _run_loop_iteration
 from core.feature_registry import get_active_feature_config, set_active_feature_config
@@ -256,6 +257,42 @@ class TestAuditCoreFixes(unittest.TestCase):
             for k in OPTIONAL_MONITOR_KEYS:
                 self.assertFalse(cfg.monitoring_features[k], k)
                 self.assertFalse(DEFAULT_MONITORING_FEATURES[k], k)
+
+    def test_v202_monitoring_ui_defaults_and_user_settings_migration(self) -> None:
+        import logging
+        import tkinter as tk
+        from gui.components.settings_view import SettingsView
+
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            view = SettingsView(root, config=SettingsConfig())
+            for k in REQUIRED_MONITOR_KEYS:
+                self.assertTrue(view.var_monitoring[k].get(), k)
+            for k in OPTIONAL_MONITOR_KEYS:
+                self.assertFalse(view.var_monitoring[k].get(), k)
+            view.destroy()
+        finally:
+            root.destroy()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "smart_shutdown_settings.json"
+            stale = {
+                "show_native_titlebar": True,
+                "startup_hud_style": "compact",
+                "timer_only_mini_transparent": False,
+                "timer_only_fullscreen_transparent": True,
+                "monitoring_features": {k: True for k in (*REQUIRED_MONITOR_KEYS, *OPTIONAL_MONITOR_KEYS)},
+            }
+            migrated = migrate_v2_defaults_if_needed(
+                p, stale, DEFAULT_MONITORING_FEATURES, logging.getLogger("SmartShutdown"), check_test_guard=False
+            )
+            self.assertFalse(migrated["show_native_titlebar"])
+            self.assertEqual(migrated["startup_hud_style"], "circle_mini")
+            self.assertTrue(migrated["timer_only_mini_transparent"])
+            self.assertFalse(migrated["timer_only_fullscreen_transparent"])
+            for k in OPTIONAL_MONITOR_KEYS:
+                self.assertFalse(migrated["monitoring_features"][k], k)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,11 @@
-﻿## [2.0.1] - 2026-12-06
+﻿## [2.0.2] - 2026-12-06
+
+### 🐛 Bug Fixes
+
+- *(settings)* Migrate stale `%LOCALAPPDATA%\Smart Shutdown\smart_shutdown_settings.json` defaults once on upgrade and fix `settings_config_binder` required/optional monitor fallback
+- *(installer)* Prompt during interactive setup to reset existing user settings to `v2.0.2` defaults or keep existing configuration
+
+## [2.0.1] - 2026-12-06
 
 ### 🐛 Bug Fixes
 
