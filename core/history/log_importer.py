@@ -64,7 +64,8 @@ def _handle_power_lines(st: LogImportState, ts_ctx: Tuple[str, float], msg: str)
         _record_fc_sim_text(st, ts_ctx, msg)
         return True
     if "[coordinator] countdown 00:00! dispatching power action" in low:
-        record_power_event(st, ts_ctx, PowerSpec("Shutdown", False, msg.strip(), {}))
+        is_dry = st.current_mode_dry or ("simulation" in st.current_mode.lower()) or ("demo (10s)" in st.current_mode.lower())
+        record_power_event(st, ts_ctx, PowerSpec("Shutdown", is_dry, msg.strip(), {}))
         return True
     if "[shutdown_dispatch] executing:" in low:
         record_power_event(st, ts_ctx, PowerSpec(detect_cmd_action(low), False, msg.strip(), {}))

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from core.config import SettingsConfig
+from core.monitoring_registry import MONITORING_KEYS
 from core.system_metrics import GpuProbe, collect_system_metrics
 from core.telemetry_collector import TelemetryCollector, evaluate_hardware_block, normalize_telemetry_defaults
 from core.thermal_sensors import THERMAL_KEYS, ThermalProbe, collect_thermal_metrics, parse_temp_c
@@ -74,7 +75,10 @@ def _enter_app_patches(stack: ExitStack) -> None:
 
 def _make_app(w: int = 780, h: int = 520) -> UnifiedSentinelApp:
     """Instantiate offscreen UnifiedSentinelApp with settled geometry."""
-    app = UnifiedSentinelApp(config=SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation"), dry_run=True, auto_start=False)
+    app = UnifiedSentinelApp(
+        config=SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}),
+        dry_run=True, auto_start=False,
+    )
     app.withdraw(); app.attributes("-alpha", 0.0); app.geometry(f"{w}x{h}+-2500+-2500")
     app.update_idletasks(); app.update()
     return app
@@ -254,7 +258,7 @@ class TestThermalSensorsCascade(unittest.TestCase):
         ), patch("core.audio.is_audio_stream_active", return_value=False), patch(
             "core.telemetry_collector.collect_system_metrics", return_value={"cpu_temp_c": 51.0, "gpu_temp_c": 60.0, "disk_temp_c": 40.0, "battery_temp_c": 30.0, "mobo_temp_c": 44.0}
         ):
-            snap = TelemetryCollector().sample(SettingsConfig(audio_inhibit_enabled=False))
+            snap = TelemetryCollector().sample(SettingsConfig(audio_inhibit_enabled=False, monitoring_features={k: True for k in MONITORING_KEYS}))
             self.assertEqual(snap["mobo_temp_c"], 44.0)
         norm = normalize_telemetry_defaults({}, SettingsConfig(audio_inhibit_enabled=False))
         for k in THERMAL_KEYS:

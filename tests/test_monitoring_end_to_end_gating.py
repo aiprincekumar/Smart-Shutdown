@@ -95,7 +95,15 @@ def _enter_sys_probe_spies(stack: ExitStack, mocks: dict) -> None:
 
 def _make_app(w: int = 780, h: int = 520) -> UnifiedSentinelApp:
     """Create a withdrawn offscreen UnifiedSentinelApp settled at w x h."""
-    app = UnifiedSentinelApp(config=SettingsConfig(execution_mode="Simulation"), dry_run=True, auto_start=False)
+    app = UnifiedSentinelApp(
+        config=SettingsConfig(
+            execution_mode="Simulation",
+            startup_hud_style="compact",
+            monitoring_features={k: True for k in MONITORING_KEYS},
+        ),
+        dry_run=True,
+        auto_start=False,
+    )
     app.withdraw()
     app.attributes("-alpha", 0.0)
     app.geometry(f"{w}x{h}+-2500+-2500")

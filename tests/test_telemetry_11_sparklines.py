@@ -1,8 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""
-tests.test_telemetry_11_sparklines: TelemetryView sparkline & cadence tests.
-Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
-"""
+"""tests.test_telemetry_11_sparklines: TelemetryView sparkline & cadence tests."""
 
 import ast, tkinter as tk, unittest
 from contextlib import ExitStack
@@ -12,6 +9,7 @@ from typing import Dict, Tuple
 from unittest.mock import patch
 
 from core.config import SettingsConfig
+from core.monitoring_registry import MONITORING_KEYS
 from core.models import TargetMode
 from gui.app_event_bridge import apply_mode_change, apply_save_settings
 from gui.components.sparklines import CanvasSparkline
@@ -97,7 +95,10 @@ def _enter_patches(stack: ExitStack) -> None:
 
 def _make_app(w: int = 780, h: int = 520, audio: bool = True) -> UnifiedSentinelApp:
     """Instantiate offscreen UnifiedSentinelApp with settled geometry."""
-    app = UnifiedSentinelApp(config=SettingsConfig(audio_inhibit_enabled=audio, execution_mode="Simulation"), dry_run=True, auto_start=False)
+    app = UnifiedSentinelApp(
+        config=SettingsConfig(audio_inhibit_enabled=audio, execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}),
+        dry_run=True, auto_start=False,
+    )
     app.withdraw(); app.attributes("-alpha", 0.0); app.geometry(f"{w}x{h}+-2500+-2500")
     app.update_idletasks(); app.update()
     return app
@@ -208,12 +209,10 @@ class TestTelemetrySparklineSpecsAndRule28(unittest.TestCase):
 
 
 class TestAll11CanvasSparklinesAndLayout(unittest.TestCase):
-    """Offscreen Tk 780x520 & 720x500 verification for all 11 CanvasSparklines and layout."""
-
     def test_11_canvas_widgets_aliases_and_partial_isolation(self) -> None:
         root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0); root.geometry("780x520+-2500+-2500")
         try:
-            tv = TelemetryView(root); root.update_idletasks(); root.update()
+            tv = TelemetryView(root); tv.apply_monitoring_visibility({k: True for k in MONITORING_KEYS}); root.update_idletasks(); root.update()
             self.assertEqual(len(tv.telemetry_sparklines), 13)
             for k in _KEYS:
                 sp = getattr(tv, f"spark_{k}")
@@ -237,7 +236,7 @@ class TestAll11CanvasSparklinesAndLayout(unittest.TestCase):
     def test_push_false_semantic_recolor_without_mutation(self) -> None:
         root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0); root.geometry("780x520+-2500+-2500")
         try:
-            tv = TelemetryView(root); root.update_idletasks(); root.update()
+            tv = TelemetryView(root); tv.apply_monitoring_visibility({k: True for k in MONITORING_KEYS}); root.update_idletasks(); root.update()
             tv.update_telemetry({"ram_percent": 40.0, "audio_inhibit_enabled": True, "audio_active": False})
             snap = _buf_snap(tv)
             self.assertEqual(tv.spark_ram.line_color, STATUS_EMERALD)
@@ -270,8 +269,6 @@ class TestAll11CanvasSparklinesAndLayout(unittest.TestCase):
 
 
 class TestAntiDoublePushBridgeCadence(unittest.TestCase):
-    """Hermetic UnifiedSentinelApp anti-double-push and event isolation verification."""
-
     def test_startup_single_and_multi_push_cadence(self) -> None:
         with ExitStack() as stack:
             _enter_patches(stack); app = _make_app(780, 520, audio=True); stack.callback(app.destroy)
@@ -319,7 +316,7 @@ class TestAntiDoublePushBridgeCadence(unittest.TestCase):
             self.assertEqual(_buf_snap(tv), snap)
             app._handle_ai_state_change_event({"ai_state": "WAITING_USER_PROMPT", "subagent_count": 1})
             self.assertEqual(_buf_snap(tv), snap)
-            apply_save_settings(app, SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation"))
+            apply_save_settings(app, SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}))
             self.assertEqual(_buf_snap(tv), snap)
             apply_mode_change(app, TargetMode.DEMO_30S)
             self.assertEqual(_buf_snap(tv), snap)

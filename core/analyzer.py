@@ -102,7 +102,7 @@ class AntigravitySessionAnalyzer:
         step_type = last_step.get("type")
         step_stat = last_step.get("status")
         step_idx = last_step.get("step_index")
-        tool_calls = [c.get("tool_name") or c.get("name") for c in last_step.get("tool_calls", [])]
+        tool_calls = [c.get("tool_name") or c.get("name") for c in (last_step.get("tool_calls") or []) if isinstance(c, dict)]
 
         effective_idle = idle_buffer if idle_buffer > 0 else 30
 
@@ -206,10 +206,10 @@ class AntigravitySessionAnalyzer:
                 }
 
             # PLANNER_RESPONSE with empty tool_calls and status DONE is COMPLETE!
-            if silence < idle_buffer:
+            if silence < effective_idle:
                 return {
                     "status": "SETTLING",
-                    "reason": f"Turn completed; awaiting silence buffer ({silence:.0f}s / {idle_buffer}s)",
+                    "reason": f"Turn completed; awaiting silence buffer ({silence:.0f}s / {effective_idle}s)",
                     "silence": silence,
                     "mtime": mtime,
                     "step_index": step_idx
@@ -223,7 +223,7 @@ class AntigravitySessionAnalyzer:
             }
 
         # Fallback
-        if silence < idle_buffer:
+        if silence < effective_idle:
             return {
                 "status": "SETTLING",
                 "reason": f"Recent step ({step_type}), awaiting silence buffer",

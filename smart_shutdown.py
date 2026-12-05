@@ -41,8 +41,10 @@ from core import (
     load_settings_config,
     get_runtime_history_store,
 )
+from core.config import STARTUP_HUD_STYLES
 from core.history import build_session_event, record_lock_event, record_startup_event
 from core.instance_lock import get_last_terminated_pids
+from core.startup import StartupShortcutOptions, resolve_launch_presentation
 from gui import launch_unified_gui
 
 _CONSOLE_CTRL_REFS: List[object] = []
@@ -53,6 +55,11 @@ def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--gui", action="store_true", help="Launch the Single Unified GUI Desktop Application (Default)")
     parser.add_argument("--mini-hud", "--mini", "--hud", action="store_true", dest="mini_hud", help="Launch directly in compact Topmost Mini HUD overlay mode on Windows startup")
     parser.add_argument("--no-mini-hud", "--full-gui", action="store_true", dest="no_mini_hud", help="Launch directly into the full desktop cockpit window instead of Mini HUD")
+    parser.add_argument("--tray", "--minimized", action="store_true", dest="tray", help="Start minimized in the Windows System Tray (Default)")
+    parser.add_argument("--no-tray", action="store_true", dest="no_tray", help="Do not start minimized to tray; open the desktop cockpit window")
+    parser.add_argument("--hud-style", choices=STARTUP_HUD_STYLES, default=None, help="Mini HUD startup style")
+    parser.add_argument("--silent-startup", action="store_true", dest="silent_startup", help="Suppress startup tray notification balloon")
+    parser.add_argument("--notify-startup", action="store_true", dest="notify_startup", help="Show a tray balloon notification when starting in tray (Default)")
     parser.add_argument("--headless", action="store_true", help="Run in headless background monitoring mode without spawning a GUI window")
     parser.add_argument("--countdown", type=int, default=DEFAULT_COUNTDOWN_SECONDS, help=f"Countdown duration in seconds (default: {DEFAULT_COUNTDOWN_SECONDS}s)")
     parser.add_argument("--idle-buffer", type=int, default=DEFAULT_IDLE_BUFFER_SECONDS, help=f"Idle silence buffer in seconds (default: {DEFAULT_IDLE_BUFFER_SECONDS}s)")
@@ -104,14 +111,38 @@ def parse_arguments(argv: Optional[List[str]] = None):
     return _build_parser().parse_args(argv)
 
 
-def _record_startup_history(store, enabled: bool, flag_name: str, args) -> None:
+def _record_startup_history(store, enabled: bool, flag_name: str, opts: StartupShortcutOptions) -> None:
     """Record startup shortcut mutation when an explicit CLI startup toggle runs."""
     if store is None:
         return
     record_startup_event(
-        store, enabled, bool(enabled), source="cli", reason=flag_name,
-        countdown=args.countdown, idle_buffer=args.idle_buffer, checkpoint=True,
+        store, enabled, bool(enabled and opts.launch_mode == "mini_hud"), source="cli", reason=flag_name,
+        countdown=opts.countdown, idle_buffer=opts.idle_buffer, launch_mode=opts.launch_mode,
+        hud_style=opts.hud_style, silent_startup=opts.silent, checkpoint=True,
     )
+
+
+def _startup_options_from_cli(args) -> StartupShortcutOptions:
+    """Build StartupShortcutOptions from persisted config plus CLI overrides."""
+    mode, hud_style, silent = resolve_launch_presentation(args, load_settings_config())
+    return StartupShortcutOptions(countdown=args.countdown, idle_buffer=args.idle_buffer, launch_mode=mode, hud_style=hud_style, silent=silent)
+
+
+def _apply_startup_mutation(args, logger, store) -> int:
+    """Execute --enable-startup, --disable-startup, or --toggle-startup and record history."""
+    if args.disable_startup:
+        ok = disable_startup(logger=logger)
+        if ok: _record_startup_history(store, False, "--disable-startup", StartupShortcutOptions(countdown=args.countdown, idle_buffer=args.idle_buffer))
+        return 0 if ok else 1
+    opts = _startup_options_from_cli(args)
+    if args.enable_startup:
+        ok = enable_startup(opts, logger=logger)
+        if ok: _record_startup_history(store, True, "--enable-startup", opts)
+        return 0 if ok else 1
+    was_enabled = is_startup_enabled()
+    ok = toggle_startup(opts, logger=logger)
+    if ok: _record_startup_history(store, not was_enabled, "--toggle-startup", opts)
+    return 0 if ok else 1
 
 
 def handle_startup_commands(args, logger, history_store=None) -> Optional[int]:
@@ -119,24 +150,10 @@ def handle_startup_commands(args, logger, history_store=None) -> Optional[int]:
     if args.startup_status:
         show_startup_status(logger=logger)
         return 0
-    has_mut = args.enable_startup or args.disable_startup or args.toggle_startup
-    store = history_store if has_mut else None
-    if store is None and has_mut:
-        store = get_runtime_history_store(logger=logger)
-    if args.enable_startup:
-        ok = enable_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger)
-        if ok: _record_startup_history(store, True, "--enable-startup", args)
-        return 0 if ok else 1
-    if args.disable_startup:
-        ok = disable_startup(logger=logger)
-        if ok: _record_startup_history(store, False, "--disable-startup", args)
-        return 0 if ok else 1
-    if args.toggle_startup:
-        was_enabled = is_startup_enabled()
-        ok = toggle_startup(countdown=args.countdown, idle_buffer=args.idle_buffer, mini_hud=True, logger=logger)
-        if ok: _record_startup_history(store, not was_enabled, "--toggle-startup", args)
-        return 0 if ok else 1
-    return None
+    if not (args.enable_startup or args.disable_startup or args.toggle_startup):
+        return None
+    store = history_store or get_runtime_history_store(logger=logger)
+    return _apply_startup_mutation(args, logger, store)
 
 
 def _has_cli_flag(flag: str, argv: Optional[List[str]] = None) -> bool:
@@ -157,14 +174,10 @@ def _dispatch_combined_gui(args, logger) -> int:
             cfg.master_shutdown_timer_min = max(1, args.countdown // 60)
     if _has_cli_flag("--idle-buffer"):
         cfg.user_inactivity_sec = args.idle_buffer
+    mode, hud_style, silent = resolve_launch_presentation(args, cfg)
+    cfg.startup_launch_mode, cfg.startup_hud_style, cfg.silent_startup = mode, hud_style, silent
     cfg.clamp()
-    if args.mini_hud:
-        start_hud = True
-    elif getattr(args, "no_mini_hud", False):
-        start_hud = False
-    else:
-        start_hud = bool(getattr(cfg, "mini_hud_on_startup", True))
-    launch_unified_gui(config=cfg, dry_run=args.dry_run, start_in_mini_hud=start_hud, logger=logger)
+    launch_unified_gui(config=cfg, dry_run=args.dry_run, startup_launch_mode=mode, logger=logger)
     return 0
 
 

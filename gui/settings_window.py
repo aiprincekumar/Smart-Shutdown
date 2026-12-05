@@ -24,6 +24,7 @@ FONT_FAMILY = "Segoe UI"
 
 from core.config import SettingsConfig
 from core.dashboard_actions import DEFAULT_DASHBOARD_ACTION
+from core.feature_registry import DEFAULT_FEATURES_ENABLED
 from core.models import DEFAULT_SIMULATION_SECONDS
 from core.monitoring_registry import DEFAULT_MONITORING_FEATURES
 from gui.components.modern_slider import (
@@ -314,17 +315,23 @@ class SettingsWindow(tk.Tk):
             network_threshold_kb=getattr(c, "network_threshold_kb", 50.0),
             audio_inhibit_enabled=getattr(c, "audio_inhibit_enabled", True),
             start_with_windows=getattr(c, "start_with_windows", False),
+            startup_launch_mode=getattr(c, "startup_launch_mode", "tray"),
+            startup_hud_style=getattr(c, "startup_hud_style", "circle_mini"),
+            silent_startup=bool(getattr(c, "silent_startup", False)),
+            start_minimized_to_tray=bool(getattr(c, "start_minimized_to_tray", True)),
             minimize_to_tray=getattr(c, "minimize_to_tray", True),
-            mini_hud_on_startup=getattr(c, "mini_hud_on_startup", True),
+            mini_hud_on_startup=bool(getattr(c, "mini_hud_on_startup", False)),
+            show_native_titlebar=bool(getattr(c, "show_native_titlebar", False)),
             target_action=getattr(c, "target_action", "Shutdown"),
             execution_mode=getattr(c, "execution_mode", "Live"),
             dashboard_custom_button_action=getattr(c, "dashboard_custom_button_action", DEFAULT_DASHBOARD_ACTION),
             timer_only_fullscreen_transparent=bool(getattr(c, "timer_only_fullscreen_transparent", False)),
-            timer_only_mini_transparent=bool(getattr(c, "timer_only_mini_transparent", False)),
+            timer_only_mini_transparent=bool(getattr(c, "timer_only_mini_transparent", True)),
             simulation_timer_sec=getattr(c, "simulation_timer_sec", DEFAULT_SIMULATION_SECONDS),
             close_antigravity=getattr(c, "close_antigravity", True),
             app_closing_targets=dict(getattr(c, "app_closing_targets", {}) or {}),
             monitoring_features=dict(getattr(c, "monitoring_features", DEFAULT_MONITORING_FEATURES) or DEFAULT_MONITORING_FEATURES),
+            features_enabled=dict(getattr(c, "features_enabled", DEFAULT_FEATURES_ENABLED) or DEFAULT_FEATURES_ENABLED),
         )
         cfg.clamp()
         return cfg

@@ -240,7 +240,7 @@ def close_antigravity_cleanly(
     protected = get_safeguarded_pids()
     for proc in psutil.process_iter(attrs=["pid", "name"]):
         try:
-            name = proc.info.get("name", "").lower()
+            name = (proc.info.get("name") or "").lower()
             pid = proc.info.get("pid")
             if "antigravity" not in name or pid in protected:
                 continue

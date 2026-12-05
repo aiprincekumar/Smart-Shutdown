@@ -5,14 +5,22 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import ctypes
+import logging
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
+
+from core.feature_registry import gate_feature_action, get_active_feature_config
+
+logger = logging.getLogger("SmartShutdown")
 
 ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
 ES_DISPLAY_REQUIRED = 0x00000002
+KEEP_AWAKE_ENABLED: bool = True
+_EXEC_STATE_EXECUTOR: Optional[ThreadPoolExecutor] = None
 
 DEFAULT_DASHBOARD_ACTION = "timer_only"
 
@@ -150,23 +158,49 @@ def _is_running_under_test() -> bool:
     )
 
 
-def set_keep_awake_execution_state(enabled: bool) -> bool:
+def _invoke_thread_execution_state(flags: int) -> bool:
+    """Invoke kernel32.SetThreadExecutionState safely, returning False on failure."""
+    try:
+        windll = getattr(ctypes, "windll", None)
+        if windll is None:
+            return False
+        fn = windll.kernel32.SetThreadExecutionState
+        try:
+            fn.argtypes = [ctypes.c_uint32]
+            fn.restype = ctypes.c_uint32
+        except Exception:
+            pass
+        return bool(fn(flags))
+    except Exception:
+        return False
+
+
+def _run_on_keep_awake_thread(flags: int) -> bool:
+    """Run SetThreadExecutionState on a single dedicated worker thread so ES_CONTINUOUS can be cleared."""
+    global _EXEC_STATE_EXECUTOR
+    if _EXEC_STATE_EXECUTOR is None:
+        _EXEC_STATE_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="SmartShutdownKeepAwake")
+    return _EXEC_STATE_EXECUTOR.submit(_invoke_thread_execution_state, flags).result(timeout=2.0)
+
+
+def set_keep_awake_execution_state(enabled: bool, config: Optional[Any] = None) -> bool:
     """
     Set or clear Windows thread execution state to keep system and display awake.
     Safe no-op returning False on non-Windows platforms or under automated tests.
     """
+    if not KEEP_AWAKE_ENABLED:
+        logger.info(
+            "[KEEP_AWAKE] SetThreadExecutionState is temporarily disabled for testing (requested enabled=%s).",
+            bool(enabled),
+        )
+        return False
+    resolved_cfg = config if config is not None else get_active_feature_config()
+    if bool(enabled) and resolved_cfg is not None:
+        if not gate_feature_action(
+            "keep_awake", config=resolved_cfg, logger=logger, context="SetThreadExecutionState"
+        ):
+            return False
     if sys.platform != "win32" or _is_running_under_test():
         return False
-    flags = (
-        ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
-        if enabled
-        else ES_CONTINUOUS
-    )
-    try:
-        kernel32 = getattr(ctypes, "windll", None)
-        if kernel32 is None:
-            return False
-        res = kernel32.kernel32.SetThreadExecutionState(flags)
-        return bool(res)
-    except Exception:
-        return False
+    flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED if enabled else ES_CONTINUOUS
+    return _run_on_keep_awake_thread(flags)

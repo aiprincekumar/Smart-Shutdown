@@ -41,7 +41,7 @@ def find_antigravity_root_pids() -> List[int]:
     root_pids = []
     for proc in psutil.process_iter(attrs=["pid", "name"]):
         try:
-            name = proc.info.get("name", "").lower()
+            name = (proc.info.get("name") or "").lower()
             if "antigravity" in name:
                 root_pids.append(proc.info["pid"])
         except (psutil.NoSuchProcess, psutil.AccessDenied):

@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from core.app_closer import is_running_under_test
 from core.config import save_settings_config
+from core.feature_registry import gate_feature_action
 from gui.components.timer_only import TimerCountdownSnapshot, TimerOnlyWindow, normalize_timer_only_mode
 
 
@@ -21,7 +22,7 @@ def _transparency_flags_from_config(app: Any, config: Any = None) -> Tuple[bool,
     cfg = config if config is not None else getattr(app, "config", None)
     return (
         bool(getattr(cfg, "timer_only_fullscreen_transparent", False)),
-        bool(getattr(cfg, "timer_only_mini_transparent", False)),
+        bool(getattr(cfg, "timer_only_mini_transparent", True)),
     )
 
 
@@ -44,8 +45,25 @@ def build_timer_only_snapshot(app: Any, context: Optional[Dict[str, Any]] = None
     )
 
 
+def _gate_timer_only(app: Any, context: str) -> bool:
+    """Gate Timer Only Window display/toggle via feature_registry with terminal warning."""
+    if gate_feature_action(
+        "timer_only",
+        config=getattr(app, "config", None),
+        logger=getattr(app, "logger", None),
+        context=context,
+    ):
+        return True
+    term = getattr(app, "terminal", None)
+    if term is not None and hasattr(term, "append_log"):
+        _safe(term.append_log, "Timer Only Window is disabled in Settings > Features.", "warn")
+    return False
+
+
 def show_timer_only_window(app: Any, mode: str = "fullscreen") -> None:
     """Show or create app.timer_only_win in 'fullscreen' or 'mini' mode with live snapshot."""
+    if not _gate_timer_only(app, "timer_only_bridge.show"):
+        return
     if not getattr(app, "_is_running", True) or (hasattr(app, "winfo_exists") and not _safe(app.winfo_exists)):
         return
     fs_t, mini_t = _transparency_flags_from_config(app)
@@ -121,6 +139,8 @@ def handle_timer_only_transparency_change(app: Any, mode: str, enabled: bool) ->
 
 def toggle_timer_only_window(app: Any, mode: str) -> None:
     """Toggle TimerOnlyWindow visibility for the requested exclusive mode."""
+    if not _gate_timer_only(app, "timer_only_bridge.toggle"):
+        return
     target = normalize_timer_only_mode(mode)
     to_win = getattr(app, "timer_only_win", None)
     if to_win is not None and _safe(to_win.winfo_exists) and _safe(to_win.is_visible) and getattr(to_win, "mode", None) == target:

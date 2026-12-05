@@ -8,14 +8,15 @@ from core import input_hook
 from core.app_closer import is_running_under_test
 from core.config import SettingsConfig, save_settings_config
 from core.coordinator_monitoring import clear_disabled_hw_telemetry
+from core.feature_registry import gate_feature_action, set_active_feature_config
 from core.models import DEFAULT_SIMULATION_SECONDS, TargetMode, TelemetryEvent, resolve_mode_duration_seconds
 from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
-from core.startup import is_startup_enabled, enable_startup, disable_startup, startup_matches_settings, reconcile_startup_shortcut
+from core.startup import StartupShortcutHooks, is_startup_enabled, enable_startup, disable_startup, startup_matches_settings, reconcile_startup_shortcut
 from core.system_tray import stop_tray_icon
 from gui.components.monitoring_visibility import has_payload_metrics
 from gui.components.status_resolver import ResolvedPillState, resolve_ai_pill_state, resolve_hud_mode_label
 from gui.history_bridge import hydrate_app_history_view, record_saved_settings_history
-from gui.tray_lifecycle import cleanup_app_runtime, dock_app_to_tray, is_tray_active, toggle_mini_hud_visibility
+from gui.tray_lifecycle import apply_hud_style_change, cleanup_app_runtime, dock_app_to_tray, is_tray_active, toggle_mini_hud_visibility
 from gui.theme import STATUS_GREEN
 
 MODE_STR_TO_ENUM = {"Live": TargetMode.LIVE, "Demo (30s)": TargetMode.DEMO_30S, "Demo (10s)": TargetMode.DEMO_10S, "Simulation": TargetMode.SIMULATION}
@@ -50,10 +51,7 @@ class GuiLogQueueHandler(logging.Handler):
         finally: self._local.emitting = False
 
 
-_DIRECT_HISTORY_REASONS = {
-    "user_cancelled": ("sessions", "Countdown Aborted by User", "user_cancelled"),
-    "physical_interrupt": ("sessions", "Physical Input Interrupt", "physical_interrupt"),
-}
+_DIRECT_HISTORY_REASONS = {"user_cancelled": ("sessions", "Countdown Aborted by User", "user_cancelled"), "physical_interrupt": ("sessions", "Physical Input Interrupt", "physical_interrupt")}
 
 
 def _classify_shutdown_history(r_raw: str, data: Dict[str, Any]) -> Tuple[str, str, str]:
@@ -137,7 +135,8 @@ def clear_stale_blocker_reasons(snapshot: Dict[str, Any], data: Dict[str, Any]) 
 
 
 def sync_windows_startup(cfg: SettingsConfig, logger: Any) -> None:
-    reconcile_startup_shortcut(cfg, logger=logger, is_enabled_fn=is_startup_enabled, matches_fn=startup_matches_settings, enable_fn=enable_startup, disable_fn=disable_startup)
+    hooks = StartupShortcutHooks(is_enabled_fn=is_startup_enabled, matches_fn=startup_matches_settings, enable_fn=enable_startup, disable_fn=disable_startup)
+    reconcile_startup_shortcut(cfg, logger=logger, hooks=hooks)
 
 
 def sync_mini_hud_badges(app: Any, resolved: ResolvedPillState, hud_state: Optional[str] = None, ctx: Optional[Dict[str, Any]] = None) -> None:
@@ -255,9 +254,13 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     old_dict = _resolve_old_saved_dict(app)
     live_mode = mode_to_settings_str(app.coordinator.target_mode)
     old_start = bool(old_dict.get("start_with_windows", getattr(app.config, "start_with_windows", False)))
+    old_style = str(old_dict.get("startup_hud_style", getattr(app, "startup_hud_style", "circle_mini")))
     new_cfg.clamp(); app.config = new_cfg
-    if hasattr(getattr(app, "title_bar", None), "set_close_tooltip"):
-        app.title_bar.set_close_tooltip(bool(getattr(new_cfg, "minimize_to_tray", True)))
+    app.silent_startup = bool(getattr(new_cfg, "silent_startup", False))
+    set_active_feature_config(new_cfg)
+    app.startup_hud_style = new_cfg.startup_hud_style
+    if hasattr(getattr(app, "title_bar", None), "set_close_tooltip"): app.title_bar.set_close_tooltip(bool(getattr(new_cfg, "minimize_to_tray", True)))
+    if hasattr(app, "apply_titlebar_mode"): app.apply_titlebar_mode(bool(getattr(new_cfg, "show_native_titlebar", False)))
     if not is_running_under_test(): save_settings_config(new_cfg)
     app.coordinator.update_config(new_cfg)
     audio_enabled = bool(getattr(new_cfg, "audio_inhibit_enabled", True))
@@ -265,14 +268,12 @@ def apply_save_settings(app: Any, new_cfg: SettingsConfig) -> None:
     if not audio_enabled:
         app._last_telemetry_snapshot["audio_active"] = False; clear_stale_blocker_reasons(app._last_telemetry_snapshot, {"audio_inhibit_enabled": False})
     sync_monitoring_surfaces(app, new_cfg)
-    from gui.dashboard_action_bridge import sync_dashboard_action_button
-    sync_dashboard_action_button(app, new_cfg)
-    from gui.timer_only_bridge import sync_timer_only_transparency
-    sync_timer_only_transparency(app, new_cfg)
+    from gui.dashboard_action_bridge import sync_dashboard_action_button; sync_dashboard_action_button(app, new_cfg)
+    from gui.timer_only_bridge import sync_timer_only_transparency; sync_timer_only_transparency(app, new_cfg)
+    if new_cfg.startup_hud_style != old_style: apply_hud_style_change(app, new_cfg.startup_hud_style, live_switch=True)
     if getattr(new_cfg, "execution_mode", "Live") != live_mode:
         apply_mode_change(app, settings_str_to_mode(new_cfg.execution_mode)); app._update_title_bar_ai()
-    else:
-        _refresh_live_surfaces_on_save(app, new_cfg, audio_enabled)
+    else: _refresh_live_surfaces_on_save(app, new_cfg, audio_enabled)
     if not is_running_under_test(): sync_windows_startup(new_cfg, app.logger)
     record_saved_settings_history(app, old_dict, new_cfg, old_start)
     app._last_saved_config_dict = new_cfg.to_dict()
@@ -284,6 +285,8 @@ def handle_pause_toggle_action(app: Any) -> None:
     app._hud_disarmed = False
     is_p = not bool(getattr(app.coordinator, "is_paused", False))
     app.coordinator.pause_countdown() if is_p else app.coordinator.resume_countdown()
+    if not is_p and getattr(app, "_keep_awake_active", False):
+        from gui.dashboard_action_bridge import clear_keep_awake_on_resume; clear_keep_awake_on_resume(app)
     app._pause_action_wall_ts = time.time()
     app.terminal.append_log("Countdown paused." if is_p else "Countdown resumed.", "warn" if is_p else "info")
     st = app._coord_state_name()
@@ -300,8 +303,18 @@ def hydrate_history_view(app: Any) -> None:
     hydrate_app_history_view(app)
 
 
+def _gate_with_warn(app: Any, feature_key: str, context: str, warn_msg: str) -> bool:
+    if gate_feature_action(feature_key, config=getattr(app, "config", None), logger=getattr(app, "logger", None), context=context):
+        return True
+    term = getattr(app, "terminal", None)
+    if term is not None and hasattr(term, "append_log"):
+        term.append_log(warn_msg, "warn")
+    return False
+
+
 def handle_snooze_action(app: Any, seconds: int = 300) -> None:
     """Apply snooze duration, preserve dual timers, and refresh grace pill."""
+    if not _gate_with_warn(app, "snooze", "app_event_bridge", "Snooze is disabled in Settings > Features."): return
     new_rem = app.coordinator.snooze_countdown(seconds)
     app.total_countdown_seconds = max(app.total_countdown_seconds, new_rem)
     st = app._coord_state_name()
@@ -312,17 +325,23 @@ def handle_snooze_action(app: Any, seconds: int = 300) -> None:
     app.terminal.append_log(f"Snooze activated (+{seconds // 60}m). Remaining: {new_rem}s.", "info")
 
 
+def handle_force_shutdown_action(app: Any) -> None:
+    """Gate and execute immediate user-triggered power action."""
+    target = getattr(getattr(app, "config", None), "target_action", "Shutdown")
+    f_key = {"Shutdown": "shutdown", "Hibernate": "hibernate", "Sleep": "sleep", "Lock Screen": "lock_screen"}.get(target, "shutdown")
+    if not _gate_with_warn(app, f_key, "unified_app.force_shutdown", f"{target} is disabled in Settings > Features."): return
+    app.coordinator.force_shutdown_now()
+    app.terminal.append_log("Force shutdown triggered by user.", "crit")
+
+
 def update_title_bar_ai(app: Any, data: Optional[Dict[str, Any]] = None) -> None:
     """Sync AI visibility and pill state across TitleBar and Mini HUD."""
     src = data if (isinstance(data, dict) and "monitoring_features" in data) else app.config
     ai_vis = is_monitor_enabled(src, "ai")
-    if ai_vis:
-        sync_ai_snapshot(app._last_telemetry_snapshot, data)
-    else:
-        app._last_telemetry_snapshot.update({"ai_state": "READY", "subagent_count": 0, "active_count": 0, "workers": 0})
+    if ai_vis: sync_ai_snapshot(app._last_telemetry_snapshot, data)
+    else: app._last_telemetry_snapshot.update({"ai_state": "READY", "subagent_count": 0, "active_count": 0, "workers": 0})
     app.title_bar.set_ai_visible(ai_vis)
     ai_key = resolve_ai_pill_state(app._merged_context(), fallback_ai=getattr(app.coordinator, "ai_state", "READY")) if ai_vis else "READY"
     app.title_bar.set_ai_state(ai_key)
     if app.mini_hud and app.mini_hud.winfo_exists():
-        app.mini_hud.set_ai_visible(ai_vis)
-        app.mini_hud.set_triple_status(ai_state=ai_key)
+        app.mini_hud.set_ai_visible(ai_vis); app.mini_hud.set_triple_status(ai_state=ai_key)

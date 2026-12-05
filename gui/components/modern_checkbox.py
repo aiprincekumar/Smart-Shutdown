@@ -64,8 +64,10 @@ class ModernCheckbox(_BaseCanvasCheckbox):
         self.variable = variable
         self._checked = bool(variable.get()) if variable is not None else False
         super().__init__(parent, size=size, bg=bg, **kwargs)
+        self._trace_id: Optional[str] = None
         if self.variable is not None:
-            self.variable.trace_add("write", self._on_var_changed)
+            self._trace_id = self.variable.trace_add("write", self._on_var_changed)
+            self.bind("<Destroy>", self._on_destroy, add="+")
         self._draw()
 
     def get(self) -> bool:
@@ -85,12 +87,30 @@ class ModernCheckbox(_BaseCanvasCheckbox):
         if self.command:
             self.command()
 
+    def _is_alive(self) -> bool:
+        try:
+            return bool(self.winfo_exists())
+        except tk.TclError:
+            return False
+
+    def _on_destroy(self, _event: Optional[tk.Event] = None) -> None:
+        if self.variable is not None and self._trace_id is not None:
+            try:
+                self.variable.trace_remove("write", self._trace_id)
+            except tk.TclError:
+                pass
+            self._trace_id = None
+
     def _on_var_changed(self, *_: Any) -> None:
+        if not self._is_alive():
+            return
         if self.variable is not None and self.variable.get() != self._checked:
             self._checked = bool(self.variable.get())
             self._draw()
 
     def _draw(self) -> None:
+        if not self._is_alive():
+            return
         self.delete("all")
         if self._checked:
             self._draw_box("#06B6D4", "#38BDF8" if self._hovered else "#0284C7")

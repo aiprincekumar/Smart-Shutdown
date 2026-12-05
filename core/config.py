@@ -13,9 +13,12 @@ from typing import Any, Dict, Optional
 
 from core.app_targets import (
     APP_PROCESS_MAPPING, CRITICAL_OS_WHITELIST, DEFAULT_APP_CLOSING_TARGETS,
-    TARGETED_USER_APPS, match_app_target as _match_app_target,
+    TARGETED_USER_APPS, match_app_target as _match_app_target, should_close_process,
 )
 from core.dashboard_actions import DEFAULT_DASHBOARD_ACTION, normalize_dashboard_action
+from core.feature_registry import (
+    DEFAULT_FEATURES_ENABLED, normalize_features_enabled, set_active_feature_config,
+)
 from core.instance_lock import (
     PROCESSENTRY32, _is_smart_shutdown_pid, _read_lock_pid, _terminate_stale_instance,
     _wait_for_pid_exit, acquire_single_instance_lock, get_ancestor_process_ids,
@@ -30,7 +33,9 @@ from core.paths import (
     LEGACY_ROOT_SETTINGS_FILE, LEGACY_SETTINGS_FILE, LOCAL_APP_DATA_DIR, LOCK_FILE,
     WORKSPACE_DIR, is_compiled_runtime,
 )
-from core.settings_store import load_settings_dict, save_json_dict_atomic
+from core.settings_store import (
+    apply_startup_migration, load_settings_dict, save_json_dict_atomic, sync_startup_presentation,
+)
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -41,40 +46,8 @@ DEFAULT_COUNTDOWN_SECONDS = 900
 DEFAULT_IDLE_BUFFER_SECONDS = 60
 DEFAULT_POLL_INTERVAL = 5
 DEFAULT_WINDOW_HOURS = 2.0
-
-
-def should_close_process(
-    process_name: str,
-    window_title: str,
-    app_targets: Optional[Dict[str, bool]] = None,
-    close_antigravity: bool = True,
-) -> bool:
-    """Determine whether a process/window should be closed based on user app closing settings."""
-    pname = (process_name or "").strip().lower()
-    title = (window_title or "").strip().lower()
-
-    if pname == "antigravity.exe" or "antigravity" in pname or "antigravity" in title:
-        if not close_antigravity:
-            return False
-        if app_targets is not None and app_targets.get("AntiGravity") is False:
-            return False
-        return True
-
-    if app_targets is None:
-        return True
-    if pname in app_targets:
-        return bool(app_targets[pname])
-    if process_name in app_targets:
-        return bool(app_targets[process_name])
-
-    matched = _match_app_target(pname, title, app_targets)
-    if matched is not None:
-        return matched
-    if window_title in app_targets:
-        return bool(app_targets[window_title])
-    if title in app_targets:
-        return bool(app_targets[title])
-    return True
+STARTUP_LAUNCH_MODES = ("tray", "mini_hud", "window")
+STARTUP_HUD_STYLES = ("compact", "circle_mini")
 
 
 def setup_logger(log_file: Path = DEFAULT_LOG_FILE, debug: bool = False) -> logging.Logger:
@@ -123,20 +96,33 @@ class SettingsConfig:
     network_threshold_kb: float = 50.0
     audio_inhibit_enabled: bool = True
     start_with_windows: bool = False
+    startup_launch_mode: str = "tray"
+    startup_hud_style: str = "circle_mini"
+    silent_startup: bool = False
+    start_minimized_to_tray: bool = True
     minimize_to_tray: bool = True
-    mini_hud_on_startup: bool = True
+    mini_hud_on_startup: bool = False
+    show_native_titlebar: bool = False
     target_action: str = "Shutdown"
     execution_mode: str = "Live"
     dashboard_custom_button_action: str = DEFAULT_DASHBOARD_ACTION
     timer_only_fullscreen_transparent: bool = False
-    timer_only_mini_transparent: bool = False
+    timer_only_mini_transparent: bool = True
     close_antigravity: bool = True
     app_closing_targets: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_APP_CLOSING_TARGETS))
     monitoring_features: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_MONITORING_FEATURES))
+    features_enabled: Dict[str, bool] = field(default_factory=lambda: dict(DEFAULT_FEATURES_ENABLED))
+
+    def _sync_startup_flags(self) -> None:
+        sync_startup_presentation(self, STARTUP_LAUNCH_MODES, STARTUP_HUD_STYLES)
 
     def __post_init__(self) -> None:
-        """Normalize dashboard_custom_button_action on dataclass initialization."""
+        """Normalize custom action and derive startup launch mode from legacy flags."""
         self.dashboard_custom_button_action = normalize_dashboard_action(self.dashboard_custom_button_action)
+        self.features_enabled = normalize_features_enabled(self.features_enabled)
+        if self.startup_launch_mode == "tray" and not bool(self.start_minimized_to_tray):
+            self.startup_launch_mode = "mini_hud" if bool(self.mini_hud_on_startup) else "window"
+        self._sync_startup_flags()
 
     def _sync_monitoring_features(self) -> None:
         """Normalize monitoring_features across 14 keys and enforce DEC-01/DEC-03 invariants."""
@@ -176,8 +162,10 @@ class SettingsConfig:
         self.dashboard_custom_button_action = normalize_dashboard_action(self.dashboard_custom_button_action)
         self.timer_only_fullscreen_transparent = bool(self.timer_only_fullscreen_transparent)
         self.timer_only_mini_transparent = bool(self.timer_only_mini_transparent)
+        self._sync_startup_flags()
         self._sync_app_targets()
         self._sync_monitoring_features()
+        self.features_enabled = normalize_features_enabled(self.features_enabled)
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert configuration to dictionary."""
@@ -197,7 +185,9 @@ class SettingsConfig:
             "close_antigravity": close_antigravity,
             "app_closing_targets": targets,
             "monitoring_features": normalize_monitoring_features(d.get("monitoring_features"), enforce_locked=True),
+            "features_enabled": normalize_features_enabled(d.get("features_enabled")),
         }
+        apply_startup_migration(d, kwargs, STARTUP_LAUNCH_MODES)
         for f in fields(cls):
             k = f.name
             if k not in kwargs and k in d:
@@ -213,9 +203,12 @@ def load_settings_config(settings_path: Optional[Path] = None) -> SettingsConfig
     log = logging.getLogger("SmartShutdown")
     data = load_settings_dict(path, legacy=LEGACY_SETTINGS_FILE, allow_legacy=(settings_path is None), logger=log)
     if data is not None:
-        return SettingsConfig.from_dict(data)
+        cfg = SettingsConfig.from_dict(data)
+        set_active_feature_config(cfg)
+        return cfg
     cfg = SettingsConfig()
     cfg.clamp()
+    set_active_feature_config(cfg)
     return cfg
 
 
@@ -223,4 +216,5 @@ def save_settings_config(config: SettingsConfig, settings_path: Optional[Path] =
     """Persist clamped SettingsConfig atomically with UTF-8 BOM and .bak rotation."""
     path = Path(settings_path) if settings_path is not None else DEFAULT_SETTINGS_FILE
     config.clamp()
+    set_active_feature_config(config)
     return save_json_dict_atomic(path, config.to_dict(), logger=logging.getLogger("SmartShutdown"))

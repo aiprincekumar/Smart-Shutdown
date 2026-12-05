@@ -44,8 +44,10 @@ def is_interactive_prompt_pending(session_or_step: Dict[str, Any]) -> bool:
         return True
 
     # Check raw tool calls if passed a step dictionary
-    tool_calls = session_or_step.get("tool_calls", [])
+    tool_calls = session_or_step.get("tool_calls") or []
     for call in tool_calls:
+        if not isinstance(call, dict):
+            continue
         name = call.get("tool_name") or call.get("name") or ""
         if name == "ask_question":
             return True

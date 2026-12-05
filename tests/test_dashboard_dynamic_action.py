@@ -51,12 +51,12 @@ def _make_offscreen_root() -> tk.Tk:
 
 def _enter_settings_patches(stack: ExitStack) -> None:
     for target, val in (
-        ("gui.components.settings_view.is_startup_enabled", False),
+        ("gui.components.settings_config_binder.is_startup_enabled", False),
         ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True),
-        ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True),
-        ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_startup_grid.enable_startup", True),
+        ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True),
+        ("gui.components.settings_startup_grid.is_running_under_test", True),
     ):
         stack.enter_context(patch(target, return_value=val))
 
@@ -242,6 +242,7 @@ class TestDashboardDynamicAction(unittest.TestCase):
 
     def test_execute_custom_dashboard_action_keep_awake_toggles_and_pauses(self) -> None:
         app = _make_mock_app("keep_awake")
+        self.assertTrue(app.config.features_enabled["keep_awake"])
         with patch("gui.dashboard_action_bridge.set_keep_awake_execution_state") as mock_wake:
             execute_custom_dashboard_action(app)
             self.assertTrue(app._keep_awake_active)
@@ -251,6 +252,7 @@ class TestDashboardDynamicAction(unittest.TestCase):
 
             execute_custom_dashboard_action(app)
             self.assertFalse(app._keep_awake_active)
+            mock_wake.assert_called_with(False)
             app.coordinator.set_paused.assert_called_with(False)
 
     def test_execute_custom_dashboard_action_timer_reset_and_snooze_and_toggle(self) -> None:
@@ -265,7 +267,10 @@ class TestDashboardDynamicAction(unittest.TestCase):
             mock_snooze.assert_called_once_with(app_snooze, 900)
 
         app_toggle = _make_mock_app("toggle_monitor")
-        with patch("gui.dashboard_action_bridge.toggle_monitor_power_off", return_value=True) as mock_dpms:
+        with (
+            patch("core.monitor_power.MONITOR_DPMS_ENABLED", True),
+            patch("gui.dashboard_action_bridge.toggle_monitor_power_off", return_value=True) as mock_dpms,
+        ):
             execute_custom_dashboard_action(app_toggle)
             mock_dpms.assert_called_once()
 

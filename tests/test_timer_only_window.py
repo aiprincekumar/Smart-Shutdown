@@ -263,7 +263,11 @@ class TestTimerOnlyAppIntegration(unittest.TestCase):
                 app.restore_master_window()
                 self.assertFalse(app.timer_only_win.is_visible())
 
-                cfg2 = SettingsConfig(execution_mode="Simulation", dashboard_custom_button_action="toggle_monitor")
+                cfg2 = SettingsConfig(
+                    execution_mode="Simulation",
+                    dashboard_custom_button_action="toggle_monitor",
+                    startup_hud_style="compact",
+                )
                 apply_save_settings(app, cfg2)
                 self.assertEqual(app.dashboard_view.btn_custom_action.cget("text"), "🖥 Toggle Monitor")
                 with patch("gui.dashboard_action_bridge.toggle_monitor_power_off", return_value=True) as dpms_mock:

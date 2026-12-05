@@ -57,6 +57,10 @@ def is_ai_recheck_due(coord: Any, now: Optional[float] = None) -> bool:
     if coord.state == LifecycleState.WAITING_USER_PROMPT and deadline is not None and curr >= deadline: return True
     return (curr - last_ts) >= float(coord.config.ai_recheck_interval_min) * 60.0
 
+def has_input_tick_advanced(baseline_tick: Optional[int], current_tick: Optional[int]) -> bool:
+    """Return True when 32-bit input tick advanced past baseline (handles 49.7-day rollover and tick 0)."""
+    if baseline_tick is None or current_tick is None: return False
+    return 0 < ((int(current_tick) - int(baseline_tick)) & 0xFFFFFFFF) < 0x80000000
 
 def build_state_payload(coord: Any, hook_mod: Any, extra: Dict[str, Any]) -> Dict[str, Any]:
     """Assemble standardized coordinator state event payload merged with extra overrides."""
@@ -67,7 +71,7 @@ def build_state_payload(coord: Any, hook_mod: Any, extra: Dict[str, Any]) -> Dic
         "is_demo": coord.target_mode in (TargetMode.DEMO_30S, TargetMode.DEMO_10S), "is_paused": coord.is_paused,
         "active_count": coord._last_active_count, "subagent_count": coord._last_subagent_count, "workers": coord._last_subagent_count,
         "dry_run": coord.dry_run, "idle_sec": round(idle_sec, 1),
-        "has_user_input": bool(coord.baseline_input_tick and hook_mod.get_last_input_tick() > coord.baseline_input_tick),
+        "has_user_input": has_input_tick_advanced(coord.baseline_input_tick, hook_mod.get_last_input_tick()),
         "idle_threshold": eff_thresh, "inactivity_threshold_sec": eff_thresh,
         "idle_remaining_sec": max(0, eff_thresh - int(idle_sec)), "idle_pct": round(max(0.0, min(1.0, idle_sec / max(1, eff_thresh))), 3),
         "remaining": coord.remaining_countdown_seconds, "remaining_seconds": coord.remaining_countdown_seconds,
@@ -180,8 +184,8 @@ def prepare_power_action_history(coord: Any, trigger_label: str, force: bool = F
     return rec
 
 
-def flush_before_power_action(coord: Any, release_lock_fn: Any) -> None:
-    """Checkpoint history WAL, flush log handlers, and release lock prior to OS power action."""
+def flush_before_power_action(coord: Any, release_lock_fn: Any = None) -> None:
+    """Checkpoint history WAL and flush log handlers prior to OS power action."""
     store = _hist_ctx(coord)[0]
     if store is not None:
         try: store.checkpoint_wal()
@@ -189,7 +193,6 @@ def flush_before_power_action(coord: Any, release_lock_fn: Any) -> None:
     if coord.dry_run: return
     for handler in list(getattr(coord.logger, "handlers", [])):
         with suppress(Exception): handler.flush()
-    with suppress(Exception): release_lock_fn(logger=coord.logger)
 
 
-__all__ = ["resolve_target_mode", "read_idle_seconds", "clamp_effective_grace_window", "compute_waiting_deadline_ts", "is_ai_recheck_due", "build_state_payload", "build_telemetry_payload", "evaluate_waiting_gates", "evaluate_system_blockers", "record_coord_history", "record_coord_blocker", "clear_coord_blocker_latch", "record_coord_lifecycle", "close_apps_with_history", "apply_update_config_cmd", "prepare_power_action_history", "flush_before_power_action"]
+__all__ = ["resolve_target_mode", "read_idle_seconds", "clamp_effective_grace_window", "compute_waiting_deadline_ts", "is_ai_recheck_due", "has_input_tick_advanced", "build_state_payload", "build_telemetry_payload", "evaluate_waiting_gates", "evaluate_system_blockers", "record_coord_history", "record_coord_blocker", "clear_coord_blocker_latch", "record_coord_lifecycle", "close_apps_with_history", "apply_update_config_cmd", "prepare_power_action_history", "flush_before_power_action"]

@@ -24,8 +24,8 @@ def enter_settings_patches(stack: ExitStack) -> None:
     """Patch startup, test-mode, and persistence side-effects for hermetic tests."""
     for target, val in (
         ("gui.components.settings_view.is_startup_enabled", False), ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True), ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True), ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_startup_grid.enable_startup", True), ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True), ("gui.components.settings_startup_grid.is_running_under_test", True),
     ):
         stack.enter_context(patch(target, return_value=val))
 

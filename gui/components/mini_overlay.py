@@ -111,7 +111,9 @@ class FloatingMiniOverlay(tk.Toplevel):
     def _enforce_topmost(self) -> None:
         """Enforce HWND_TOPMOST for fullscreen coverage."""
         try:
-            hwnd = int(self.wm_frame(), 16) if hasattr(self, "wm_frame") else self.winfo_id()
+            self.update_idletasks()
+            frame_id = self.wm_frame() if hasattr(self, "wm_frame") else ""
+            hwnd = int(frame_id, 16) if frame_id and frame_id != "0x0" else int(self.winfo_id())
             make_hwnd_topmost(hwnd)
         except Exception:
             pass

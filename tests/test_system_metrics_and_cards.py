@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from core.config import SettingsConfig
+from core.monitoring_registry import MONITORING_KEYS
 from core.system_metrics import (
     GpuProbe,
     collect_system_metrics,
@@ -188,7 +189,7 @@ class TestSystemMetricsCollection(unittest.TestCase):
                 "gpu_percent": 12.0, "gpu_temp_c": 48.0, "battery_percent": None, "battery_plugged": None, "uptime_sec": 600,
             },
         ):
-            snap = TelemetryCollector().sample(SettingsConfig(audio_inhibit_enabled=False))
+            snap = TelemetryCollector().sample(SettingsConfig(audio_inhibit_enabled=False, monitoring_features={k: True for k in MONITORING_KEYS}))
             self.assertEqual(snap["ram_percent"], 40.0)
             self.assertEqual(snap["disk_total_gb"], 500.0)
             self.assertEqual(snap["gpu_temp_c"], 48.0)

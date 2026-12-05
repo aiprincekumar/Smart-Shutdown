@@ -109,8 +109,10 @@ class TelemetryCardsDeck(tk.Frame):
     def update_telemetry(self, data: Dict[str, Any]) -> None:
         """Update metrics and badges across all 4 cards."""
         # Layer 1
-        idle_sec = data.get("idle_sec", 0)
-        threshold = data.get("idle_threshold", 60)
+        raw_idle = data.get("idle_sec")
+        idle_sec = 0 if raw_idle is None else raw_idle
+        raw_threshold = data.get("idle_threshold")
+        threshold = 60 if raw_threshold is None else raw_threshold
         self.lbl_l1_val.config(text=f"{idle_sec}s / {threshold}s")
         if idle_sec >= threshold:
             self.pill_l1.config(text=" IDLE ", bg=STATUS_GREEN)

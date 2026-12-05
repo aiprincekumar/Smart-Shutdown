@@ -1,14 +1,14 @@
-﻿# Change Entry: CHG-20261202-001
-- **Change ID:** CHG-20261202-001
-- **Timestamp:** 2026-12-02 01:45:30
+﻿# Change Entry: CHG-20261202-004
+- **Change ID:** CHG-20261202-004
+- **Timestamp:** 2026-12-02 05:20:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-HISTORY-MULTITABLE-RESTRUCTURING-001
-- **Authorization Token:** AUTH-MGR-20261202-HIST-P6REL
+- **Task ID:** TASK-SETTINGS-SLIDERS-UX-001
+- **Authorization Token:** AUTH-MGR-20261202-SLIDERS-REL
 - **Target Files:**
-  - `core/history/{__init__,dispatch,events,log_importer,log_parsers,migration,models,queries,schema,store}.py` (`10` files), `core/*` (`13` files)
-  - `gui/history_bridge.py` (`103` L), `gui/{app_event_bridge,unified_app}.py`, `gui/components/{history_presenter,history_view,settings_app_grid,settings_view}.py`, `smart_shutdown.py`, `scripts/{06_*,07_*,check-rules-health.js}`
-  - `tests/test_history_*.py` (`5` suites incl. `test_history_all_events_wiring.py` `306` L & `test_history_multitable_and_events.py` `300` L), `.agents/rules/*` (`15/15`), `memory.md` (`S.No 038`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Executed `TASK-HISTORY-MULTITABLE-RESTRUCTURING-001`: partitioned `history_events` into 5 normalized SQLite `v2` tables + unified `VIEW` (`INSTEAD OF` triggers), atomically migrated live `data/smart_shutdown_history.db` (`368` rows `quick_check='ok'`), fixed in-place power failure rollback / `Hibernate` / multi-event recovery / session duration & mode sync, overhauled `log_importer.py` + `log_parsers.py`, wired all missing runtime/GUI/tray/lock/script events (`dispatch.py`, `gui/history_bridge.py`) + full CSV/UID upsert, authored 2 + updated 3 test suites, synced `15/15` rules parity, pruned `temp_prompt/history_storage_restructuring/`, launched live daemon `PID 14956`, and synced dual `memory.md`.
+  - `gui/theme.py` (`99` L), `gui/components/modern_slider.py` (`393` L), `gui/components/settings_card_builders.py` (`418` L), `gui/components/settings_deck.py` (`239` L), `gui/settings_window.py` (`353` L)
+  - `tests/test_settings_sliders_ux.py` (`366` L), `memory.md` (`S.No 041`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-SETTINGS-SLIDERS-UX-001`: added `SLIDER_*` Fluent Dark tokens in `gui/theme.py` (`99` L) and built `ModernSlider` (`SliderSpec`, `SliderStyle`, `format_slider_value()`, `_SyncedScale`, rounded trough, cyan fill, 14px thumb + 18px halo, `-`/`+` nudge buttons, keyboard navigation, focus-gated mousewheel) in `gui/components/modern_slider.py` (`393` L); upgraded `add_slider_card()` with accent pill badges and `ModernSlider` across all 8 `SettingsView` sliders (`settings_card_builders.py` `418` L), upgraded all 5 `SettingsDeck` sliders (`_DECK_SLIDER_SPECS`, muted `Unlimited` pill/title/slider sync in `settings_deck.py` `239` L) and all 4 `SettingsWindow` compact sliders (`_WindowSliderSpec` in `settings_window.py` `353` L); authored 4-battery `tests/test_settings_sliders_ux.py` (`366` L), pruned `temp_prompt/settings_sliders_ux/` & caches, and synced dual `memory.md` (`S.No 041`).
 - **Verification & Certification:**
-  - `pytest` **157/157** (+ 21 subtests) | `unittest` **157/157** | `smart_shutdown.py --help` `exit 0`
-  - `npm run rules:check`: **15/15 PASSED** (`exit 0`) | `gitleaks`: **0** leaks | Live DB `v2` `368` rows `quick_check='ok'` | `PID 14956` active
+  - `pytest` **184/184** (+ 32 subtests) | `unittest` **184/184** | `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks
+

@@ -7,9 +7,13 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 import ctypes
 import logging
+import os
 import subprocess
+from ctypes import wintypes
+from pathlib import Path
 from typing import Any, List, Optional, Tuple
 from core.config import log_telemetry_event
+from core.feature_registry import gate_feature_action
 
 logger_instance = logging.getLogger("SmartShutdown")
 
@@ -17,14 +21,55 @@ _POWER_ACTION_MAP = {
     "shutdown": "Shutdown",
     "hibernate": "Hibernate",
     "sleep": "Sleep",
+    "lock": "Lock Screen",
     "lock screen": "Lock Screen",
 }
+_ACTION_FEATURE_KEY_MAP = {
+    "Shutdown": "shutdown",
+    "Hibernate": "hibernate",
+    "Sleep": "sleep",
+    "Lock Screen": "lock_screen",
+}
+
+
+def _sys32_exe(name: str) -> str:
+    """Resolve a Windows System32 executable path via SystemRoot."""
+    root = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
+    return str(Path(root) / "System32" / name)
+
+
+def _sys32_powershell() -> str:
+    """Resolve Windows PowerShell executable path via SystemRoot."""
+    root = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
+    return str(Path(root) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe")
+
+
+def _call_set_suspend_state(hibernate: bool) -> bool:
+    """Invoke powrprof.SetSuspendState with explicit Win32 argtypes/restype."""
+    fn = ctypes.windll.powrprof.SetSuspendState
+    try:
+        fn.argtypes = [wintypes.BOOL, wintypes.BOOL, wintypes.BOOL]
+        fn.restype = wintypes.BOOL
+    except Exception:
+        pass
+    return bool(fn(1 if hibernate else 0, 0, 0))
+
+
+def _call_lock_workstation() -> bool:
+    """Invoke user32.LockWorkStation with explicit Win32 argtypes/restype."""
+    fn = ctypes.windll.user32.LockWorkStation
+    try:
+        fn.argtypes = []
+        fn.restype = wintypes.BOOL
+    except Exception:
+        pass
+    return bool(fn())
 
 
 def _run_cmd(cmd: List[str], log: logging.Logger, label: str) -> bool:
     """Execute a system power subprocess command safely and log exit status."""
     try:
-        res = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        res = subprocess.run(cmd, executable=_sys32_exe(cmd[0]), check=True, capture_output=True, text=True)
         log.info(f"[SHUTDOWN_DISPATCH] {label} command exit code: {res.returncode}")
         return True
     except subprocess.CalledProcessError as e:
@@ -36,28 +81,35 @@ def _run_cmd(cmd: List[str], log: logging.Logger, label: str) -> bool:
 
 
 def _dispatch_suspend(hibernate: bool, log: logging.Logger) -> bool:
-    """Dispatch Windows Hibernate or Sleep with Win32 / rundll32 fallback."""
+    """Dispatch Windows Hibernate or Sleep via Win32 SetSuspendState or safe PowerShell fallback."""
     if hibernate:
         if _run_cmd(["shutdown.exe", "/h"], log, "Hibernate"):
             return True
         try:
-            return bool(ctypes.windll.powrprof.SetSuspendState(1, 0, 0))
+            return _call_set_suspend_state(hibernate=True)
         except Exception as e:
             log.error(f"[SHUTDOWN_DISPATCH_ERROR] Hibernate SetSuspendState failed: {e}")
             return False
 
     try:
-        if ctypes.windll.powrprof.SetSuspendState(0, 0, 0):
+        if _call_set_suspend_state(hibernate=False):
             return True
     except Exception as e:
-        log.warning(f"[SHUTDOWN_DISPATCH] SetSuspendState sleep failed ({e}), trying rundll32 fallback.")
-    return _run_cmd(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"], log, "Sleep")
+        log.warning(f"[SHUTDOWN_DISPATCH] SetSuspendState sleep failed ({e}), trying PowerShell fallback.")
+    ps_cmd = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)"
+    try:
+        res = subprocess.run([_sys32_powershell(), "-NoProfile", "-NonInteractive", "-Command", ps_cmd], check=True, capture_output=True, text=True)
+        log.info(f"[SHUTDOWN_DISPATCH] Sleep PowerShell fallback exit code: {res.returncode}")
+        return True
+    except Exception as e:
+        log.error(f"[SHUTDOWN_DISPATCH_ERROR] Sleep fallback failed: {e}")
+        return False
 
 
 def _dispatch_lock(log: logging.Logger) -> bool:
     """Dispatch Windows workstation lock via user32 with rundll32 fallback."""
     try:
-        if ctypes.windll.user32.LockWorkStation():
+        if _call_lock_workstation():
             return True
     except Exception as e:
         log.warning(f"[SHUTDOWN_DISPATCH] LockWorkStation failed ({e}), trying rundll32 fallback.")
@@ -132,10 +184,17 @@ def execute_shutdown(
     """Execute Windows power action or simulate execution in dry-run mode."""
     history_store = kwargs.pop("history_store", None)
     recorded_by_caller = bool(kwargs.pop("recorded_by_caller", False))
+    config = kwargs.pop("config", None)
     log = logger or logger_instance
     delay = max(0, int(delay_seconds))
-    raw_action = (target_action or "Shutdown").strip()
-    action = _POWER_ACTION_MAP.get(raw_action.lower(), "Shutdown")
+    raw_action = (target_action if target_action is not None else "").strip()
+    action = _POWER_ACTION_MAP.get(raw_action.lower())
+    if action is None:
+        log.error(f"[SHUTDOWN_DISPATCH_ERROR] Unknown target_action rejected: {target_action!r}")
+        return False
+    feature_key = _ACTION_FEATURE_KEY_MAP.get(action, "shutdown")
+    if not gate_feature_action(feature_key, config=config, logger=log, context="shutdown_dispatcher"):
+        return False
 
     pre_rec = _prepare_history_and_logs(log, action, dry_run, (history_store, recorded_by_caller))
     if dry_run:
@@ -168,7 +227,7 @@ def abort_shutdown(
     log_telemetry_event(log, "SHUTDOWN_ABORT_EXECUTED", {"command": cmd})
 
     try:
-        res = subprocess.run(cmd, check=True, capture_output=True, text=True)
+        res = subprocess.run(cmd, executable=_sys32_exe(cmd[0]), check=True, capture_output=True, text=True)
         log.info(f"[SHUTDOWN_DISPATCH] Abort command succeeded (code {res.returncode})")
         return True
     except subprocess.CalledProcessError as e:

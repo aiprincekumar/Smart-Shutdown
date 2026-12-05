@@ -1,4 +1,20 @@
-﻿## [CHG-20261205-001] - 2026-12-05 00:54:11
+﻿## [CHG-20261206-001] - 2026-12-06 00:12:40
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261206-001_2026-12-06_00-12-40.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-06/change_CHG-20261206-001_2026-12-06_00-12-40.md)
+- **Target Scope:** `core/monitor_power.py` (`77` L, `2,714` B), `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B), `memory.md` (`S.No 052`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Completed Re-enable Toggle Monitor (DPMS) While Keeping Keep Awake Enabled (`TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001` / `AUTH-MGR-20261205-REENABLE-DPMS-QA1` / Impl `AUTH-MGR-20261205-REENABLE-DPMS-001`): updated `core/monitor_power.py` line 22 `MONITOR_DPMS_ENABLED: bool = False` -> `True` (`77` L, `2,714` B) while leaving `core/dashboard_actions.py` (`KEEP_AWAKE_ENABLED=True`, `190` L), `core/feature_registry.py` (`default_enabled=True`, `188` L), `gui/dashboard_action_bridge.py` (`234` L), `data/`, `logs/`, `output/*.exe`, `dist/`, and `.agents/rules/` untouched; updated `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B; renamed `TestDpmsDefaultDisabledAndReversible` -> `TestDpmsDefaultEnabledAndReversible` with 5 mocked tests + 7 preserved `TestKeepAwakeDefaultAndReversible` tests), pruned test caches, and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 052`) with no Git commit/push.
+- **Verification:** `57/57` targeted `pytest` (`7` suites, +13 subtests, `11.69s`), `36/36` targeted `unittest` (`4` suites, `5.870s`), `289/289` full `pytest` (+75 subtests, `98.84s`, `0` failed, `0` skipped), `py_compile` & `--help` `exit 0`, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--redact` & `--no-git --redact`).
+
+---
+## [CHG-20261205-003] - 2026-12-05 22:45:41
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261205-003_2026-12-05_22-45-41.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-05/change_CHG-20261205-003_2026-12-05_22-45-41.md)
+- **Target Scope:** `core/{monitor_power,dashboard_actions,feature_registry}.py`, `gui/dashboard_action_bridge.py`, `data/smart_shutdown_settings.json`, `tests/test_{temp_disable_keep_awake_dpms,bugfixes_dpms_thermal_startup,history_all_events_wiring,power_features_gate,settings_features_subtab,dashboard_dynamic_action}.py`, `memory.md` (`S.No 051`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Summary:** Completed Disable DPMS Monitor-Off & Enable Keep Awake Defaults (`TASK-TOGGLE-DPMS-OFF-KEEP-AWAKE-ON-001` / `AUTH-MGR-20261205-DPMS-KA-QA1` / Impl `AUTH-MGR-20261205-DPMS-KA-001`): kept `MONITOR_DPMS_ENABLED=False` (`core/monitor_power.py` `77` L), enabled `KEEP_AWAKE_ENABLED=True` & unblocked `enabled=False` `ES_CONTINUOUS` release + `_invoke_thread_execution_state` (`core/dashboard_actions.py` `190` L), set `keep_awake` `default_enabled=True` (`core/feature_registry.py` `188` L) & `"keep_awake": true` (`data/smart_shutdown_settings.json` `88` L), added `_resolve_keep_awake_button_state` & `ES_CONTINUOUS` release (`gui/dashboard_action_bridge.py` `234` L), aligned 6 test suites (`348`/`88`/`316`/`315`/`207`/`307` L), pruned test caches, and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 051`) leaving `output/*.exe`, `dist/`, `logs/`, and `.agents/rules/` untouched.
+- **Verification:** `51/51` targeted `pytest` (+8 subtests, `9.29s`), `289/289` full `pytest` (+75 subtests, `97.02s`), `36/36` targeted `unittest` (`5.859s`), `py_compile` & `--help` `exit 0`, `npm run rules:check` **13/13 PASS**, `gitleaks` **0** leaks (`--no-git` & git history).
+
+---
+## [CHG-20261205-001] - 2026-12-05 00:54:11
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
 - **Entry File:** [`change_CHG-20261205-001_2026-12-05_00-54-11.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-05/change_CHG-20261205-001_2026-12-05_00-54-11.md)
 - **Target Scope:** `core/config.py` (`226` L), `gui/{app_event_bridge,settings_window,theme,timer_only_bridge}.py`, `gui/components/{circular_gauge,settings_deck,settings_interface_grid,settings_view}.py`, `gui/components/timer_only/{__init__,contracts,fullscreen_view,mini_hud_view,window}.py`, `tests/test_{timer_only_window,timer_only_transparent_bg}.py`, `temp_prompt/timer_only_transparent_bg/` (pruned), `memory.md` (`S.No 047`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`gui/components/mini_overlay.py`, `gui/unified_app.py`, & `core/system_tray.py` untouched)
@@ -394,3 +410,4 @@ ules:check **22/22 PASSED**, gitleaks **0** leaks, 100% Rule 28 & UTF-8 BOM comp
 - **Verification:** npm run rules:check 9/9 PASSED, node --check scripts/check-rules-health.js Exit 0, gitleaks 0 leaks.
 
 ---
+

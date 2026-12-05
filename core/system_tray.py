@@ -8,6 +8,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 import logging
 import threading
+import time
 from typing import Any, Callable, Optional
 
 try:
@@ -56,6 +57,12 @@ except ImportError:
         return False
 
 try:
+    from core.feature_registry import gate_feature_action
+except ImportError:
+    def gate_feature_action(*_args: Any, **_kwargs: Any) -> bool:
+        return True
+
+try:
     from core.win32_tray import TrayMenuItem, create_win32_tray_icon
 except ImportError:
     TrayMenuItem = None  # type: ignore
@@ -87,14 +94,28 @@ def _create_default_tray_image(width: int = 64, height: int = 64) -> Optional[An
         return None
 
 
-def _invoke_app_method(app: Any, method_name: str, args: tuple) -> None:
+def _invoke_app_method(
+    app: Any,
+    method_name: str,
+    args: tuple,
+    pre_hook: Optional[Callable[[], None]] = None,
+) -> None:
     """Invoke a callable attribute on app while guarding against Tk teardown errors."""
-    if not getattr(app, "_is_running", True):
+    if app is None or getattr(app, "_cleanup_done", False) or not getattr(app, "_is_running", True):
         return
+    if hasattr(app, "winfo_exists"):
+        try:
+            if not app.winfo_exists():
+                return
+        except _TK_ERRORS as exc:
+            logger_instance.debug(f"[SYSTEM_TRAY] Skipping {method_name} after Tk teardown: {exc}")
+            return
     fn = getattr(app, method_name, None)
     if not callable(fn):
         return
     try:
+        if pre_hook is not None:
+            pre_hook()
         fn(*args)
     except _TK_ERRORS as exc:
         logger_instance.debug(f"[SYSTEM_TRAY] Skipping {method_name} after Tk teardown: {exc}")
@@ -102,36 +123,56 @@ def _invoke_app_method(app: Any, method_name: str, args: tuple) -> None:
         logger_instance.error(f"[SYSTEM_TRAY] Error invoking {method_name}: {exc}")
 
 
-def _safe_dispatch(app: Any, method_name: str, *args: Any) -> None:
+def _safe_dispatch(
+    app: Any,
+    method_name: str,
+    *args: Any,
+    pre_hook: Optional[Callable[[], None]] = None,
+) -> None:
     """Dispatch a callback safely onto Tkinter's main event loop if alive."""
-    if app is None or not getattr(app, "_is_running", True):
+    if app is None or getattr(app, "_cleanup_done", False) or not getattr(app, "_is_running", True):
         return
     after_fn = getattr(app, "after", None)
     if callable(after_fn):
         try:
-            if hasattr(app, "winfo_exists") and not app.winfo_exists():
-                return
-            after_fn(0, lambda: _invoke_app_method(app, method_name, args))
+            if threading.current_thread() is threading.main_thread():
+                if hasattr(app, "winfo_exists") and not app.winfo_exists():
+                    return
+            after_fn(0, lambda: _invoke_app_method(app, method_name, args, pre_hook=pre_hook))
             return
         except _TK_ERRORS as exc:
             logger_instance.debug(f"[SYSTEM_TRAY] Tk loop unavailable for {method_name}: {exc}")
             return
-        except Exception:
-            pass
-    _invoke_app_method(app, method_name, args)
+        except Exception as exc:
+            logger_instance.debug(f"[SYSTEM_TRAY] Failed to schedule {method_name} on Tk loop: {exc}")
+            return
+    _invoke_app_method(app, method_name, args, pre_hook=pre_hook)
+
+
+def _safe_dispatch_gated(app: Any, feature_key: str, method_name: str, *args: Any) -> None:
+    """Gate a tray action via feature_registry before dispatching to the app."""
+    cfg = getattr(app, "config", None)
+    if not gate_feature_action(feature_key, config=cfg, logger=logger_instance, context="system_tray"):
+        return
+    _safe_dispatch(app, method_name, *args)
 
 
 def _dispatch_toggle_monitor(app_reference: Any) -> None:
     """Route monitor toggle through app handler when available, else direct DPMS helper."""
+    cfg = getattr(app_reference, "config", None)
+    if not gate_feature_action("toggle_monitor", config=cfg, logger=logger_instance, context="system_tray"):
+        return
     if hasattr(app_reference, "_on_toggle_monitor_clicked"):
-        try:
-            app_reference._dpms_source = "tray"
-        except Exception:
-            pass
-        _safe_dispatch(app_reference, "_on_toggle_monitor_clicked")
+        _safe_dispatch(
+            app_reference,
+            "_on_toggle_monitor_clicked",
+            pre_hook=lambda: setattr(app_reference, "_dpms_source", "tray"),
+        )
     else:
         store = get_runtime_history_store() if not is_running_under_test() else None
-        toggle_monitor_power_off(history_store=store, source="tray")
+        ok = toggle_monitor_power_off(history_store=store, source="tray")
+        if not ok:
+            logger_instance.info("[SYSTEM_TRAY] Monitor toggle skipped or unavailable (DPMS disabled or failed).")
 
 
 def _dispatch_toggle_mini_hud(app_reference: Any) -> None:
@@ -147,10 +188,10 @@ def _build_tray_menu_entries(app_reference: Any) -> list[Any]:
     return [
         TrayMenuItem(1001, "Show Cockpit", lambda: _safe_dispatch(app_reference, "restore_master_window"), is_default=True),
         TrayMenuItem(1002, "🪟 Show / Hide Mini HUD", lambda: _dispatch_toggle_mini_hud(app_reference)),
-        TrayMenuItem(1007, "⏱️ Show/Hide Timer Only", lambda: _safe_dispatch(app_reference, "toggle_timer_only_fullscreen")),
-        TrayMenuItem(1008, "⏱️ Show/Hide Mini Timer HUD Only", lambda: _safe_dispatch(app_reference, "toggle_timer_only_mini")),
+        TrayMenuItem(1007, "⏱️ Show/Hide Timer Only", lambda: _safe_dispatch_gated(app_reference, "timer_only", "toggle_timer_only_fullscreen")),
+        TrayMenuItem(1008, "⏱️ Show/Hide Mini Timer HUD Only", lambda: _safe_dispatch_gated(app_reference, "timer_only", "toggle_timer_only_mini")),
         TrayMenuItem(1003, "⏸️ Pause / Resume", lambda: _safe_dispatch(app_reference, "_on_pause_clicked")),
-        TrayMenuItem(1004, "💤 +15m Snooze", lambda: _safe_dispatch(app_reference, "_on_snooze_clicked", 900)),
+        TrayMenuItem(1004, "💤 +15m Snooze", lambda: _safe_dispatch_gated(app_reference, "snooze", "_on_snooze_clicked", 900)),
         TrayMenuItem(1005, "🖥️ Toggle Monitor", lambda: _dispatch_toggle_monitor(app_reference)),
         TrayMenuItem(1006, "✕ Exit Smart Shutdown", lambda: _safe_dispatch(app_reference, "_shutdown_and_exit")),
     ]
@@ -194,6 +235,17 @@ def create_system_tray_icon(app_reference: Any) -> Optional[Any]:
     return None
 
 
+def _wait_pystray_ready(icon: Any, timeout_sec: float = 1.5) -> None:
+    """Wait briefly for pystray's detached thread to create _hwnd and register NIM_ADD."""
+    if not (hasattr(icon, "_hwnd") and hasattr(icon, "visible")):
+        return
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        if getattr(icon, "_hwnd", None) and getattr(icon, "visible", False):
+            return
+        time.sleep(0.02)
+
+
 def start_tray_icon(icon: Optional[Any]) -> bool:
     """Launch system tray icon via run_detached() or daemon thread, honoring bool False."""
     if icon is None:
@@ -204,6 +256,7 @@ def start_tray_icon(icon: Optional[Any]) -> bool:
             if res is False:
                 logger_instance.warning("[SYSTEM_TRAY] run_detached returned False; tray icon inactive.")
                 return False
+            _wait_pystray_ready(icon)
             logger_instance.info("[SYSTEM_TRAY] System tray icon running detached.")
             return True
         except Exception as exc:
@@ -230,3 +283,19 @@ def stop_tray_icon(icon: Optional[Any]) -> bool:
         except Exception as exc:
             logger_instance.warning(f"[SYSTEM_TRAY] Error stopping system tray icon: {exc}")
     return False
+
+
+def notify_tray_icon(icon: Optional[Any], message: str, title: str = "Smart Shutdown") -> bool:
+    """Send an opt-in tray balloon notification when active and outside test mode."""
+    if icon is None or is_running_under_test():
+        return False
+    notify_fn = getattr(icon, "notify", None)
+    if not callable(notify_fn):
+        return False
+    try:
+        _wait_pystray_ready(icon)
+        res = notify_fn(message, title=title)
+        return True if res is None else bool(res)
+    except Exception as exc:
+        logger_instance.warning(f"[SYSTEM_TRAY] Failed to send tray notification: {exc}")
+        return False

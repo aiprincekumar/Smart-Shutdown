@@ -25,9 +25,9 @@ from gui.unified_app import UnifiedSentinelApp
 def _enter_settings_patches(stack: ExitStack) -> None:
     """Patch startup, test-mode, and persistence side-effects for hermetic SettingsView tests."""
     for target, val in (
-        ("gui.components.settings_view.is_startup_enabled", False), ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True), ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True), ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_config_binder.is_startup_enabled", False), ("core.startup.is_startup_enabled", False),
+        ("gui.components.settings_startup_grid.enable_startup", True), ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True), ("gui.components.settings_startup_grid.is_running_under_test", True),
     ):
         stack.enter_context(patch(target, return_value=val))
 
@@ -314,6 +314,8 @@ class TestBattery3ViewportWrappingToolbarOrderAndEmptyState(unittest.TestCase):
                 for card, subtab, _ in view._cards:
                     if subtab in ("general", "actions"):
                         self.assertNotIn(card, slaves)
+                for _gid, sec_frame, _cards in view._startup_sections:
+                    self.assertNotIn(sec_frame, slaves)
 
                 view.search_var.set("__nonexistent_setting_query__")
                 root.update_idletasks()

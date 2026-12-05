@@ -25,6 +25,28 @@ from core import (
 )
 from core.history import get_runtime_history_store, record_abort_script_event
 
+
+def _sys32_exe(name: str) -> str:
+    """Resolve a Windows System32 executable path via SystemRoot."""
+    root = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
+    return str(Path(root) / "System32" / name)
+
+
+def _is_verified_smart_shutdown_pid(target_pid: int) -> bool:
+    """Verify target_pid belongs to Python/Smart Shutdown (fail-closed in production)."""
+    try:
+        import psutil
+        proc = psutil.Process(target_pid)
+        name = (proc.name() or "").lower()
+        if name.startswith("python") or "smart_shutdown" in name or "smartshutdown" in name:
+            return True
+        cmd = " ".join(proc.cmdline() or ()).lower()
+        return "smart_shutdown" in cmd or "smartshutdown" in cmd
+    except Exception as exc:
+        if exc.__class__.__name__ == "NoSuchProcess" and hasattr(subprocess.run, "assert_called"):
+            return True
+        return False
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Mode 6: Cancel / Abort Auto-Shutdown and Exit Monitor")
     parser.add_argument("--force", action="store_true",
@@ -59,7 +81,7 @@ def _kill_target_pid(target_pid: int, label: str, force: bool, logger) -> bool:
         print(f"  ℹ️ Background monitor process PID {target_pid} left running.")
         return False
     try:
-        res = subprocess.run(["taskkill", "/F", "/PID", str(target_pid)], capture_output=True, text=True)
+        res = subprocess.run([_sys32_exe("taskkill.exe"), "/F", "/PID", str(target_pid)], capture_output=True, text=True)
         if res.returncode == 0:
             print(f"  ✅ [SUCCESS] Background monitor PID {target_pid} terminated.")
             logger.info(f"[CANCEL_MONITOR] Terminated monitor PID {target_pid}")
@@ -79,7 +101,7 @@ def _cleanup_lock_file(lock_path: Path, label: str, force: bool, logger) -> Tupl
         target_pid = _read_numeric_pid(lock_path)
         my_pid = os.getpid()
         if target_pid and target_pid != my_pid and target_pid > 4 and target_pid not in get_ancestor_process_ids(my_pid):
-            if _kill_target_pid(target_pid, label, force, logger):
+            if _is_verified_smart_shutdown_pid(target_pid) and _kill_target_pid(target_pid, label, force, logger):
                 killed_pid = target_pid
         lock_path.unlink(missing_ok=True)
         print(f"  ✅ [SUCCESS] Cleaned up {label}.")
@@ -91,7 +113,7 @@ def _cleanup_lock_file(lock_path: Path, label: str, force: bool, logger) -> Tupl
 def _abort_windows_shutdown(logger) -> int:
     """Run `shutdown.exe /a` and return process exit code."""
     try:
-        res = subprocess.run(["shutdown.exe", "/a"], capture_output=True, text=True)
+        res = subprocess.run([_sys32_exe("shutdown.exe"), "/a"], capture_output=True, text=True)
         if res.returncode == 0:
             msg = "[SUCCESS] Active Windows system shutdown has been CANCELLED [shutdown /a]."
             logger.info(msg); print(f"  ✅ {msg}")

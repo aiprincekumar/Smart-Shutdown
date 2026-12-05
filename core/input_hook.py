@@ -71,6 +71,7 @@ def get_system_uptime_ms() -> int:
         return int(time.time() * 1000)
 
     if hasattr(kernel32, "GetTickCount64"):
+        kernel32.GetTickCount64.restype = ctypes.c_uint64
         return int(kernel32.GetTickCount64())
     return int(kernel32.GetTickCount())
 

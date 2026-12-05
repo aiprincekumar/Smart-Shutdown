@@ -30,12 +30,12 @@ from gui.theme import BORDER_CARD, STATUS_AMBER
 def _enter_settings_patches(stack: ExitStack) -> None:
     """Patch startup and persistence side-effects for hermetic SettingsView tests."""
     for target, val in (
-        ("gui.components.settings_view.is_startup_enabled", False),
+        ("gui.components.settings_config_binder.is_startup_enabled", False),
         ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True),
-        ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True),
-        ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_startup_grid.enable_startup", True),
+        ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True),
+        ("gui.components.settings_startup_grid.is_running_under_test", True),
     ):
         stack.enter_context(patch(target, return_value=val))
 
@@ -87,14 +87,17 @@ def _section_by_id(view: SettingsView, group_id: str) -> tuple:
     raise AssertionError(f"Monitoring section {group_id!r} not found")
 
 
-def _assert_toolbar_geometry(case: unittest.TestCase, root: tk.Tk, view: SettingsView) -> None:
-    """Assert all 5 subtab buttons + entry_search fit toolbar with zero overlap or clipping."""
+def _assert_toolbar_geometry(case: unittest.TestCase, root: tk.Tk, view: SettingsView, include_clear: bool = False) -> None:
+    """Assert all 7 subtab buttons + search controls fit toolbar with zero overlap or clipping."""
     root.update_idletasks()
     root.update()
     tb = view.toolbar
     tb_x, tb_y = tb.winfo_rootx(), tb.winfo_rooty()
     tb_r, tb_b = tb_x + tb.winfo_width(), tb_y + tb.winfo_height()
     items = [view._subtab_buttons[tid] for tid, _ in SettingsView.SUBTABS] + [view.entry_search]
+    if include_clear:
+        case.assertEqual(view.btn_clear_search.winfo_manager(), "pack")
+        items.append(view.btn_clear_search)
     boxes = []
     for w in items:
         wx, wy, ww, wh = w.winfo_rootx(), w.winfo_rooty(), w.winfo_width(), w.winfo_height()
@@ -115,20 +118,23 @@ class TestSettingsSubtabsAndToolbarGeometry(unittest.TestCase):
 
     def test_subtabs_exact_order_and_limits_only_five_sliders(self) -> None:
         expected = [
+            ("startup", "🚀 Startup"),
             ("general", "⚙️ General"),
-            ("application", "📱 Application"),
-            ("monitoring", "📡 Monitoring"),
+            ("application", "📱 Apps"),
+            ("monitoring", "📡 Monitor"),
             ("limits", "🎯 Limits"),
             ("actions", "⚡ Actions"),
+            ("features", "🧩 Features"),
             ("interface", "🎨 Interface"),
         ]
         self.assertEqual(SettingsView.SUBTABS, expected)
-        self.assertEqual(SettingsView.SUBTABS[2][0], "monitoring")
+        self.assertEqual(SettingsView.SUBTABS[3][0], "monitoring")
 
         with ExitStack() as stack:
             _enter_settings_patches(stack)
             root, view = _make_offscreen_settings(780, 520)
             try:
+                self.assertEqual(view.active_subtab, "startup")
                 limits_cards = [c for c in view._cards if c[1] == "limits"]
                 self.assertEqual(len(limits_cards), 5)
                 view.set_subtab("limits")
@@ -153,7 +159,10 @@ class TestSettingsSubtabsAndToolbarGeometry(unittest.TestCase):
                 with self.subTest(size=f"{width}x{height}"):
                     root, view = _make_offscreen_settings(width, height)
                     try:
-                        _assert_toolbar_geometry(self, root, view)
+                        _assert_toolbar_geometry(self, root, view, include_clear=False)
+                        view.search_var.set("tray")
+                        _assert_toolbar_geometry(self, root, view, include_clear=True)
+                        view.search_var.set("")
                     finally:
                         root.destroy()
 
@@ -175,7 +184,7 @@ class TestMonitoringTabLayoutAndToggle(unittest.TestCase):
                 self.assertEqual(tuple(e[1].key for e in req_entries), REQUIRED_MONITOR_KEYS)
                 self.assertEqual(tuple(e[1].key for e in opt_entries), OPTIONAL_MONITOR_KEYS)
                 self.assertEqual(req_cnt.cget("text"), "(6/6)")
-                self.assertEqual(opt_cnt.cget("text"), "(8/8)")
+                self.assertEqual(opt_cnt.cget("text"), "(0/8)")
 
                 req_hdr_lbl = [w for w in _iter_descendants(req_sec) if isinstance(w, tk.Label)][0]
                 opt_hdr_lbl = [w for w in _iter_descendants(opt_sec) if isinstance(w, tk.Label)][0]
@@ -303,8 +312,9 @@ class TestMonitoringBulkSearchAndSync(unittest.TestCase):
                 view.var_monitoring["audio"].set(False)
                 view.var_monitoring["thermals"].set(False)
                 view._on_reset_clicked()
-                self.assertTrue(all(view.var_monitoring[k].get() for k in MONITORING_KEYS))
-                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[14 / 14 Monitors Active]")
+                self.assertTrue(all(view.var_monitoring[k].get() for k in REQUIRED_MONITOR_KEYS))
+                self.assertTrue(all(not view.var_monitoring[k].get() for k in OPTIONAL_MONITOR_KEYS))
+                self.assertEqual(view.lbl_monitoring_counter.cget("text"), "[6 / 14 Monitors Active]")
             finally:
                 root.destroy()
 
@@ -316,7 +326,7 @@ class TestAtomicPersistenceAndLegacyWrappers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir)
             cfg_path = tmp_path / "settings.json"
-            custom = {**DEFAULT_MONITORING_FEATURES, "gpu": False, "thermals": False, "audio": False, "inactivity": False}
+            custom = {**{k: True for k in MONITORING_KEYS}, "gpu": False, "thermals": False, "audio": False, "inactivity": False}
             cfg = SettingsConfig(audio_inhibit_enabled=False, monitoring_features=custom)
             self.assertTrue(save_settings_config(cfg, cfg_path))
 
@@ -335,7 +345,7 @@ class TestAtomicPersistenceAndLegacyWrappers(unittest.TestCase):
             )
             hydrated = load_settings_config(legacy_path)
             self.assertEqual(len(hydrated.monitoring_features), 14)
-            self.assertTrue(all(hydrated.monitoring_features.values()))
+            self.assertEqual(hydrated.monitoring_features, DEFAULT_MONITORING_FEATURES)
 
     def test_settings_window_and_deck_preserve_monitoring_features(self) -> None:
         custom = {**DEFAULT_MONITORING_FEATURES, "ai": False, "gpu": False, "mobo": False, "thermals": False}

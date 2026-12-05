@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from core.config import SettingsConfig
+from core.monitoring_registry import MONITORING_KEYS
 from core.models import TargetMode
 from gui.app_event_bridge import apply_mode_change, apply_save_settings
 import gui.components as gui_components
@@ -91,7 +92,10 @@ def _enter_patches(stack: ExitStack) -> None:
 
 def _make_app(w: int = 780, h: int = 520, audio: bool = False) -> UnifiedSentinelApp:
     """Instantiate offscreen UnifiedSentinelApp with settled geometry."""
-    app = UnifiedSentinelApp(config=SettingsConfig(audio_inhibit_enabled=audio, execution_mode="Simulation"), dry_run=True, auto_start=False)
+    app = UnifiedSentinelApp(
+        config=SettingsConfig(audio_inhibit_enabled=audio, execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}),
+        dry_run=True, auto_start=False,
+    )
     app.withdraw(); app.attributes("-alpha", 0.0); app.geometry(f"{w}x{h}+-2500+-2500")
     app.update_idletasks(); app.update()
     return app
@@ -323,9 +327,9 @@ class TestTelemetryBridgeAndTabSync(unittest.TestCase):
             ev({"is_tree_busy": True, "worker_count": 3, "memory_mb": 256}); app._on_cancel_clicked()
             self.assertEqual((tv._last_telemetry["is_tree_busy"], _pill(tv, "tree")), (False, "IDLE"))
             app._last_telemetry_snapshot["audio_active"] = True
-            apply_save_settings(app, SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation"))
+            apply_save_settings(app, SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}))
             self.assertEqual(_pill(tv, "audio"), "PLAYING")
-            apply_save_settings(app, SettingsConfig(audio_inhibit_enabled=False, execution_mode="Simulation"))
+            apply_save_settings(app, SettingsConfig(audio_inhibit_enabled=False, execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}))
             self.assertEqual(_pill(tv, "audio"), "DISABLED")
             ev({"is_tree_busy": True, "worker_count": 3, "memory_mb": 512}); apply_mode_change(app, TargetMode.DEMO_30S)
             self.assertEqual((_pill(tv, "tree"), _pill(tv, "audio")), ("IDLE", "DISABLED"))

@@ -27,7 +27,7 @@ from core.monitor_power import toggle_monitor_power_off
 from core.system_tray import _dispatch_toggle_monitor
 from core.telemetry_collector import describe_hardware_block
 from gui.app_event_bridge import apply_save_settings, dock_app_to_tray, toggle_mini_hud_visibility
-from gui.components.settings_app_grid import handle_startup_toggle
+from gui.components.settings_startup_grid import handle_startup_toggle
 from gui.unified_app import UnifiedSentinelApp
 import smart_shutdown
 
@@ -150,6 +150,7 @@ class TestCloserKillerAndDpmsWiring(unittest.TestCase):
             with ExitStack() as stack:
                 stack.enter_context(patch("core.app_closer.enumerate_user_windows", return_value=wins))
                 stack.enter_context(patch("core.app_closer.should_close_process", return_value=True))
+                stack.enter_context(patch("core.app_closer.get_safeguarded_pids", return_value={0, 4}))
                 post_mock = stack.enter_context(patch.object(ctypes.windll.user32, "PostMessageW", return_value=1))
                 stack.enter_context(patch("core.app_closer.psutil.process_iter", return_value=[fake_proc]))
                 close_user_applications(dry_run=False, history_store=store, mode="LIVE")
@@ -171,10 +172,11 @@ class TestCloserKillerAndDpmsWiring(unittest.TestCase):
             with patch("core.killer.subprocess.check_output", return_value=csv_out), patch("core.killer.subprocess.run", return_value=SimpleNamespace(returncode=0, stderr="")):
                 self.assertEqual(len(force_close_all_apps(dry_run=False, history_store=store, mode="LIVE")), 1)
                 self.assertEqual(len(force_close_all_apps(dry_run=True, history_store=store, mode="SIMULATION")), 1)
-            with patch.object(ctypes.windll.user32, "SendMessageW", return_value=0):
-                self.assertTrue(toggle_monitor_power_off(history_store=store, source="dpms", mode="LIVE"))
-            with patch.object(ctypes.windll.user32, "SendMessageW", side_effect=OSError("no ctypes")), patch("core.monitor_power._dispatch_win32gui_dpms", side_effect=RuntimeError("no win32")):
-                self.assertFalse(toggle_monitor_power_off(history_store=store, source="tray", mode="LIVE"))
+            with patch("core.monitor_power.MONITOR_DPMS_ENABLED", True):
+                with patch.object(ctypes.windll.user32, "SendMessageW", return_value=0):
+                    self.assertTrue(toggle_monitor_power_off(history_store=store, source="dpms", mode="LIVE"))
+                with patch.object(ctypes.windll.user32, "SendMessageW", side_effect=OSError("no ctypes")), patch("core.monitor_power._dispatch_win32gui_dpms", side_effect=RuntimeError("no win32")):
+                    self.assertFalse(toggle_monitor_power_off(history_store=store, source="tray", mode="LIVE"))
 
             called = []
             app_stub = SimpleNamespace(_dpms_source="gui", _on_toggle_monitor_clicked=lambda: called.append(app_stub._dpms_source))
@@ -198,11 +200,19 @@ class TestGuiLockAndScriptHistoryEvents(unittest.TestCase):
     def test_handle_startup_toggle_settings_diff_reset_and_tray_hud(self) -> None:
         store = HistoryStore(db_path=None)
         fake_view = SimpleNamespace(
-            var_startup=SimpleNamespace(get=lambda: True), var_mini_hud_startup=SimpleNamespace(get=lambda: True),
+            var_startup=SimpleNamespace(get=lambda: True),
+            var_startup_launch_mode=SimpleNamespace(get=lambda: "mini_hud"),
+            var_startup_hud_style=SimpleNamespace(get=lambda: "compact"),
+            var_silent_startup=SimpleNamespace(get=lambda: True),
+            var_mini_hud_startup=SimpleNamespace(get=lambda: True),
             var_timer=SimpleNamespace(get=lambda: 15), var_inactivity=SimpleNamespace(get=lambda: 1),
             config=SettingsConfig(), history_store=store, on_history_event=None,
         )
-        with patch("gui.components.settings_app_grid.is_running_under_test", return_value=False), patch("gui.components.settings_app_grid.save_settings_config"), patch("gui.components.settings_app_grid.enable_startup", return_value=True):
+        with (
+            patch("gui.components.settings_startup_grid.is_running_under_test", return_value=False),
+            patch("gui.components.settings_startup_grid.save_settings_config"),
+            patch("gui.components.settings_startup_grid.enable_startup", return_value=True),
+        ):
             handle_startup_toggle(fake_view)
 
         with ExitStack() as stack:

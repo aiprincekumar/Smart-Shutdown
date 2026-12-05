@@ -64,19 +64,21 @@ class TitleBarComponent(tk.Frame):
         parent: tk.Misc,
         on_mode_change: Optional[Callable[[TargetMode], None]] = None,
         on_detach_hud: Optional[Callable[[], None]] = None,
-        on_tray_minimize: Optional[Callable[[], None]] = None,
         on_taskbar_minimize: Optional[Callable[[], None]] = None,
+        on_maximize_restore: Optional[Callable[[], None]] = None,
         on_close: Optional[Callable[[], None]] = None,
         **kwargs
     ):
+        if "on_tray_minimize" in kwargs:
+            raise TypeError("TitleBarComponent.__init__() got an unexpected keyword argument 'on_tray_minimize'")
         super().__init__(
             parent, bg=BG_SURFACE, highlightbackground=BORDER_MUTED,
             highlightthickness=1, padx=6, pady=3, **kwargs
         )
         self.on_mode_change = on_mode_change
         self.on_detach_hud = on_detach_hud
-        self.on_tray_minimize = on_tray_minimize
         self.on_taskbar_minimize = on_taskbar_minimize
+        self.on_maximize_restore = on_maximize_restore
         self.on_close = on_close
 
         self.current_mode = TargetMode.LIVE
@@ -96,21 +98,20 @@ class TitleBarComponent(tk.Frame):
             right, text="📌", tooltip="Detach Floating Mini HUD",
             command=lambda: self.on_detach_hud() if self.on_detach_hud else None
         )
-        # Windows 11 caret glyph '\uFE3D' (︿), strictly NOT a download arrow
-        self.btn_tray = self._create_icon_btn(
-            right, text="︿", tooltip="Send to System Tray",
-            command=lambda: self.on_tray_minimize() if self.on_tray_minimize else None
-        )
         self.btn_min = self._create_icon_btn(
             right, text="—", tooltip="Minimize to Taskbar",
             command=lambda: self.on_taskbar_minimize() if self.on_taskbar_minimize else None
+        )
+        self.btn_max = self._create_icon_btn(
+            right, text="☐", tooltip="Maximize Window",
+            command=lambda: self.on_maximize_restore() if self.on_maximize_restore else None
         )
         self.btn_close = self._create_icon_btn(
             right, text="✕", tooltip="Close to System Tray",
             command=lambda: self.on_close() if self.on_close else None, is_close=True
         )
 
-        for btn in (self.btn_hud, self.btn_tray, self.btn_min, self.btn_close):
+        for btn in (self.btn_hud, self.btn_min, self.btn_max, self.btn_close):
             btn.pack(side="left", padx=1)
 
     def _build_left_cluster(self) -> None:
@@ -257,6 +258,13 @@ class TitleBarComponent(tk.Frame):
         )
         if notify and self.on_mode_change:
             self.on_mode_change(self.current_mode)
+
+    def set_maximized(self, is_maximized: bool) -> None:
+        """Update maximize/restore button glyph and tooltip."""
+        if not hasattr(self, "btn_max"):
+            return
+        self.btn_max.config(text="❐" if is_maximized else "☐")
+        self.btn_max.tooltip = "Restore Window" if is_maximized else "Maximize Window"
 
     def _cycle_mode(self) -> None:
         """Cycle through Live -> Demo (30s) -> Simulation -> Live."""

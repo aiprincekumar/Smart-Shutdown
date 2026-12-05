@@ -153,7 +153,7 @@ def record_startup_event(store: Any, enabled: bool, mini_hud: bool, source: str 
         return None
     is_en = bool(enabled)
     meta: Dict[str, Any] = {"startup_enabled": 1 if is_en else 0, "mini_hud": bool(mini_hud)}
-    for k in ("countdown", "idle_buffer"):
+    for k in ("countdown", "idle_buffer", "launch_mode", "hud_style", "silent_startup"):
         if k in extra and extra[k] is not None:
             meta[k] = extra[k]
     ev = build_session_event(

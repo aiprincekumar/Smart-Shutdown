@@ -6,6 +6,7 @@ from typing import Optional, Dict, Any
 
 from core.config import SettingsConfig
 from core.coordinator import SentinelCoordinator, LifecycleState
+from core.feature_registry import set_active_feature_config
 from core.history import get_runtime_history_store
 from gui.dashboard_action_bridge import execute_custom_dashboard_action, sync_dashboard_action_button
 from core.monitoring_registry import is_monitor_enabled, resolve_enabled_monitors
@@ -13,8 +14,8 @@ from core.system_tray import create_system_tray_icon, start_tray_icon
 from gui.app_event_bridge import (
     GuiLogQueueHandler, apply_mode_change, apply_save_settings, build_merged_context,
     cleanup_app_runtime, dock_app_to_tray, drain_coordinator_events,
-    handle_pause_toggle_action, handle_snooze_action, hydrate_history_view, resolve_initial_total_seconds,
-    resolve_startup_mode, settings_str_to_mode, sync_mini_hud_badges,
+    handle_force_shutdown_action, handle_pause_toggle_action, handle_snooze_action, hydrate_history_view,
+    resolve_initial_total_seconds, resolve_startup_mode, settings_str_to_mode, sync_mini_hud_badges,
     toggle_mini_hud_visibility, update_title_bar_ai,
 )
 from gui.app_event_handlers import (
@@ -30,8 +31,10 @@ from gui.timer_only_bridge import (
     TimerCountdownSnapshot, show_timer_only_window, sync_timer_only_countdown, toggle_timer_only_window,
 )
 from gui.tray_lifecycle import (
-    handle_window_close_request, init_app_tray_icon, minimize_app_to_background, restore_master_window_from_tray, shutdown_and_exit_app,
+    apply_hud_style_change, apply_startup_launch_mode, handle_window_close_request, init_app_tray_icon,
+    minimize_app_to_background, resolve_app_launch_mode, resolve_hud_style, restore_master_window_from_tray, shutdown_and_exit_app,
 )
+from gui.window_chrome_bridge import apply_titlebar_mode, get_windows_work_area, minimize_to_taskbar, toggle_maximize_restore
 
 logger_instance = logging.getLogger("SmartShutdown")
 
@@ -55,12 +58,16 @@ class UnifiedSentinelApp(tk.Tk):
         "cpu_temp_c", "disk_temp_c", "battery_temp_c", "mobo_temp_c",
     )
 
-    def __init__(self, coordinator: Optional[SentinelCoordinator] = None, config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: bool = False, logger: Optional[logging.Logger] = None):
+    def __init__(self, coordinator: Optional[SentinelCoordinator] = None, config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: bool = False, startup_launch_mode: Optional[str] = None, logger: Optional[logging.Logger] = None):
         super().__init__()
-        self.dry_run, self.auto_start, self.start_in_mini_hud = dry_run, auto_start, start_in_mini_hud
-        if self.start_in_mini_hud: self.withdraw()
+        self.dry_run, self.auto_start = dry_run, auto_start
+        self.startup_launch_mode = startup_launch_mode if startup_launch_mode in ("tray", "mini_hud", "window") else ("mini_hud" if start_in_mini_hud else "window")
+        self.start_in_mini_hud = (self.startup_launch_mode == "mini_hud")
+        if self.startup_launch_mode != "window": self.withdraw()
         self.logger = logger or logger_instance
         self.config = config or (coordinator.config if coordinator else SettingsConfig()); self.config.clamp()
+        set_active_feature_config(self.config)
+        self.startup_hud_style = resolve_hud_style(self, self.config)
         mode0 = resolve_startup_mode(self.config, self.dry_run)
         self.dry_run = mode0 in (TargetMode.SIMULATION, TargetMode.DEMO_10S)
         if self.dry_run and getattr(self.config, "execution_mode", "Live") == "Live": self.config.execution_mode = "Simulation"
@@ -74,11 +81,15 @@ class UnifiedSentinelApp(tk.Tk):
         self.timer_only_win = None
         self._close_dialog: Optional[CloseConfirmDialog] = None
         self._cleanup_done: bool = False
+        self._is_maximized: bool = False
+        self._restore_geometry: Optional[str] = None
+        self._drag_offset = (0, 0)
         self._event_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, False, {}
         self.settings_visible, self._is_running, self.is_studio_view, self.current_tab = True, True, True, "dashboard"
         self.total_countdown_seconds = resolve_initial_total_seconds(mode0, self.config)
         self.title("Smart Shutdown"); self.geometry("780x520"); self.minsize(720, 500); self.configure(bg=BG_BASE)
         self._center_window(); self.bind("<Configure>", self._on_configure); self._build_ui()
+        self.apply_titlebar_mode()
         self.protocol("WM_DELETE_WINDOW", self._on_window_close_request)
         self.coordinator.attach_event_queue(self.coordinator.event_queue)
         self._log_handler: Optional[GuiLogQueueHandler] = GuiLogQueueHandler(self.coordinator)
@@ -89,14 +100,24 @@ class UnifiedSentinelApp(tk.Tk):
     def _start_runtime_loops(self) -> None:
         if self.auto_start:
             self.coordinator.start_background_loop(); self.terminal.append_log("Smart Shutdown coordinator started.", "info")
-        if self.start_in_mini_hud:
-            self._toggle_mini_hud(); self.terminal.append_log("Started directly in Mini-HUD mode.", "info")
+        apply_startup_launch_mode(self)
         self._event_after_id = self.after(100, self._process_events)
 
     def _center_window(self) -> None:
-        if not getattr(self, "start_in_mini_hud", False): self.update_idletasks()
+        if getattr(self, "startup_launch_mode", "window") == "window": self.update_idletasks()
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         self.geometry(f"780x520+{max(0, (sw - 780) // 2)}+{max(0, (sh - 520) // 2 - 20)}")
+
+    def _get_windows_work_area(self) -> tuple[int, int, int, int]:
+        return get_windows_work_area(self)
+
+    def toggle_maximize_restore(self) -> None:
+        toggle_maximize_restore(self)
+
+    def apply_titlebar_mode(self, show_native: Optional[bool] = None) -> None:
+        apply_titlebar_mode(self, show_native=show_native)
+
+    def minimize_to_taskbar(self) -> None: minimize_to_taskbar(self)
 
     def _on_configure(self, event=None) -> None:
         if event and event.widget == self and (event.width >= 600) != self.is_studio_view:
@@ -105,7 +126,7 @@ class UnifiedSentinelApp(tk.Tk):
 
     def _build_ui(self) -> None:
         mode0 = resolve_startup_mode(self.config, self.dry_run)
-        self.title_bar = TitleBarComponent(self, on_mode_change=self._on_mode_changed, on_detach_hud=self._toggle_mini_hud, on_tray_minimize=self.dock_to_tray, on_taskbar_minimize=self.iconify, on_close=self._on_window_close_request)
+        self.title_bar = TitleBarComponent(self, on_mode_change=self._on_mode_changed, on_detach_hud=self._toggle_mini_hud, on_taskbar_minimize=self.minimize_to_taskbar, on_maximize_restore=self.toggle_maximize_restore, on_close=self._on_window_close_request)
         self.title_bar.pack(fill="x"); self.title_bar.set_mode(mode0)
         self.title_bar.set_close_tooltip(bool(getattr(self.config, "minimize_to_tray", True)))
         m_txt, m_bg = self.MODE_LABELS.get(mode0, ("⚡ LIVE SHUTDOWN", STATUS_RED))
@@ -118,7 +139,7 @@ class UnifiedSentinelApp(tk.Tk):
         self.telemetry_deck = self.telemetry_view = TelemetryView(self.main_container)
         self.terminal = self.logs_view = LogsView(self.main_container)
         self.history_deck = self.history_view = HistoryView(self.main_container, history_store=self.history_store, confirm_clear=True)
-        self.settings_deck = self.settings_view = SettingsView(self.main_container, config=self.config, on_save=self._on_save_settings, on_mode_change=self._on_mode_from_settings, history_store=self.history_store, on_history_event=lambda r: self.history_view.append_persisted_event(r))
+        self.settings_deck = self.settings_view = SettingsView(self.main_container, config=self.config, on_save=self._on_save_settings, on_mode_change=self._on_mode_from_settings, on_hud_style_change=self._on_hud_style_changed, history_store=self.history_store, on_history_event=lambda r: self.history_view.append_persisted_event(r))
         self.tab_decks = {"dashboard": self.dashboard_view, "telemetry": self.telemetry_view, "logs": self.logs_view, "history": self.history_view, "settings": self.settings_view}
         hydrate_history_view(self)
         self.switch_tab("dashboard"); self.settings_visible = True
@@ -245,8 +266,7 @@ class UnifiedSentinelApp(tk.Tk):
         self.dashboard_view.update_health(snap); self.telemetry_view.update_telemetry(snap, push_sparklines=False); self._update_state_display(snap["state"], hud_state="DISARMED", context=snap); self.update_countdown_display(rem, rem, is_paused=False, idle_sec=idle_s, idle_threshold=idle_t)
         self.terminal.append_log("Countdown aborted and reset.", "warn")
 
-    def _on_force_shutdown_clicked(self) -> None:
-        self.coordinator.force_shutdown_now(); self.terminal.append_log("Force shutdown triggered by user.", "crit")
+    def _on_force_shutdown_clicked(self) -> None: handle_force_shutdown_action(self)
 
     def _toggle_dry_run(self) -> None:
         self.dry_run = not self.dry_run; self.coordinator.dry_run = self.dry_run
@@ -267,20 +287,25 @@ class UnifiedSentinelApp(tk.Tk):
     def _on_dock_mini_hud(self) -> None: self.restore_master_window()
     def dock_to_tray(self) -> None: dock_app_to_tray(self)
     def _on_save_settings(self, new_cfg: SettingsConfig) -> None: apply_save_settings(self, new_cfg)
+    def _on_hud_style_changed(self, style: str) -> None: apply_hud_style_change(self, style, live_switch=True)
     def _cleanup_runtime(self) -> None: cleanup_app_runtime(self)
 
     def restore_master_window(self) -> None: restore_master_window_from_tray(self)
 
-    def _toggle_mini_hud(self) -> None:
-        if self.mini_hud and self.mini_hud.winfo_exists(): self._on_dock_mini_hud(); return
-        rem, is_p, ctx = self._rem(), getattr(self.coordinator, "is_paused", False), self._merged_context()
-        ai_vis = is_monitor_enabled(self.config, "ai")
+    def _show_compact_mini_hud(self) -> None:
+        if self.mini_hud and self.mini_hud.winfo_exists(): self.restore_mini_hud(); return
+        rem, is_p, ctx, ai_vis = self._rem(), getattr(self.coordinator, "is_paused", False), self._merged_context(), is_monitor_enabled(self.config, "ai")
         self.mini_hud = FloatingMiniOverlay(parent=self, on_pause=self._on_pause_clicked, on_resume=self._on_pause_clicked, on_cancel=self._on_cancel_clicked, on_reset=self._on_cancel_clicked, on_dock=self._on_dock_mini_hud, on_tray=self.dock_to_tray, on_mode_toggle=self._on_mode_from_mini_hud, remaining_sec=rem, total_sec=self.total_countdown_seconds, ai_visible=ai_vis)
         self.mini_hud.update_countdown(rem, self.total_countdown_seconds, is_p, idle_sec=ctx.get("idle_sec"), idle_threshold=ctx.get("idle_threshold"))
         sync_mini_hud_badges(self, resolve_sentinel_pill_state(self._coord_state_name(), ctx), ctx=ctx)
         self.mini_hud.set_ai_visible(ai_vis)
         self.btn_hud.config(text="🪟 Dock Mini HUD"); self.title_bar.btn_hud.tooltip = "Dock Floating Mini HUD"
         self.terminal.append_log("Floating Mini-HUD detached.", "info")
+
+    def _toggle_mini_hud(self) -> None:
+        if self.mini_hud and self.mini_hud.winfo_exists(): self._on_dock_mini_hud(); return
+        if resolve_hud_style(self) == "circle_mini": self.toggle_timer_only_mini(); return
+        self._show_compact_mini_hud()
 
     def _on_window_close_request(self) -> None: handle_window_close_request(self, dialog_cls=CloseConfirmDialog)
     def _minimize_to_background(self) -> None: minimize_app_to_background(self)
@@ -292,8 +317,9 @@ class UnifiedSentinelApp(tk.Tk):
         except tk.TclError: pass
 
 
-def launch_unified_gui(config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: bool = False, logger: Optional[logging.Logger] = None) -> UnifiedSentinelApp:
-    app = UnifiedSentinelApp(config=config, dry_run=dry_run, auto_start=auto_start, start_in_mini_hud=start_in_mini_hud, logger=logger)
+def launch_unified_gui(config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: Optional[bool] = None, startup_launch_mode: Optional[str] = None, logger: Optional[logging.Logger] = None) -> UnifiedSentinelApp:
+    mode = resolve_app_launch_mode(config, start_in_mini_hud, startup_launch_mode)
+    app = UnifiedSentinelApp(config=config, dry_run=dry_run, auto_start=auto_start, start_in_mini_hud=(mode == "mini_hud"), startup_launch_mode=mode, logger=logger)
     app.mainloop(); return app
 
 

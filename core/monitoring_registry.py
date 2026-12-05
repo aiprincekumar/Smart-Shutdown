@@ -73,7 +73,9 @@ MONITORING_KEYS: Tuple[str, ...] = tuple(spec.key for spec in MONITORING_FEATURE
 REQUIRED_MONITOR_KEYS: Tuple[str, ...] = tuple(s.key for s in MONITORING_FEATURE_SPECS if s.group == "required")
 OPTIONAL_MONITOR_KEYS: Tuple[str, ...] = tuple(s.key for s in MONITORING_FEATURE_SPECS if s.group == "optional")
 THERMAL_CONSUMER_KEYS: Tuple[str, ...] = ("cpu", "disk", "gpu", "igpu", "battery", "mobo")
-DEFAULT_MONITORING_FEATURES: Dict[str, bool] = {spec.key: True for spec in MONITORING_FEATURE_SPECS}
+DEFAULT_MONITORING_FEATURES: Dict[str, bool] = {
+    spec.key: (spec.group == "required") for spec in MONITORING_FEATURE_SPECS
+}
 
 
 def normalize_monitoring_features(
@@ -85,7 +87,12 @@ def normalize_monitoring_features(
     normalized: Dict[str, bool] = {}
     for spec in MONITORING_FEATURE_SPECS:
         raw_val = source.get(spec.key)
-        normalized[spec.key] = True if (enforce_locked and spec.locked) else (True if raw_val is None else bool(raw_val))
+        default_val = spec.group == "required"
+        normalized[spec.key] = (
+            True
+            if (enforce_locked and spec.locked)
+            else (default_val if raw_val is None else bool(raw_val))
+        )
     return normalized
 
 

@@ -4,10 +4,19 @@ core.shutdown: Windows shutdown execution engine (graceful OS shutdown & dry-run
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
+import os
 import subprocess
 import logging
+from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 from core.config import log_telemetry_event
+from core.feature_registry import gate_feature_action
+
+
+def _sys32_exe(name: str) -> str:
+    """Resolve a Windows System32 executable path via SystemRoot."""
+    root = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
+    return str(Path(root) / "System32" / name)
 
 
 def _flush_logs_and_checkpoint(
@@ -52,7 +61,10 @@ def execute_system_shutdown(
     """Triggers Windows system shutdown or simulates it in dry-run mode."""
     history_store = kwargs.pop("history_store", None)
     recorded_by_caller = bool(kwargs.pop("recorded_by_caller", False))
+    config = kwargs.pop("config", None)
     logger = logger or logging.getLogger("SmartShutdown")
+    if not gate_feature_action("shutdown", config=config, logger=logger, context="execute_system_shutdown"):
+        return False
     if dry_run or skip_shutdown:
         msg = "[TEST_SHUTDOWN_SKIP] Real app force-close completed. Windows shutdown skipped per --test-shutdown-skip." if skip_shutdown else "[SAFE TEST / DRY RUN] Simulating shutdown: In production, 'shutdown.exe /s /t 0' would execute now."
         logger.warning(msg)
@@ -67,7 +79,7 @@ def execute_system_shutdown(
     pre_rec = _flush_logs_and_checkpoint(logger, history_store, False, (recorded_by_caller, "System shutdown triggered"))
     print("\n" + "!"*72 + f"\n  {msg}\n" + "!"*72 + "\n")
     try:
-        subprocess.run(["shutdown.exe", "/s", "/t", "0"], check=True)
+        subprocess.run([_sys32_exe("shutdown.exe"), "/s", "/t", "0"], check=True)
         return True
     except Exception as e:
         err = f"[ERROR] Failed to execute shutdown command: {e}"

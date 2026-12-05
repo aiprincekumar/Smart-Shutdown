@@ -14,7 +14,7 @@ from unittest.mock import patch
 from core.config import SettingsConfig
 from core.igpu_probe import IGpuProbe, classify_integrated_adapter, collect_igpu_metrics
 from core.igpu_win32_dxgi import PdhGpuEngineSampler, aggregate_gpu_engine_samples, extract_luid_token, query_d3dkmt_temp_c
-from core.monitoring_registry import MONITORING_FEATURE_SPECS
+from core.monitoring_registry import MONITORING_FEATURE_SPECS, MONITORING_KEYS
 from core.system_metrics import collect_system_metrics
 from core.telemetry_collector import TelemetryCollector, evaluate_hardware_block
 from core.thermal_sensors import ThermalProbe
@@ -106,7 +106,11 @@ def _enter_app_patches(stack: ExitStack) -> dict:
 
 def _make_app(w: int = 780, h: int = 520) -> UnifiedSentinelApp:
     """Instantiate an offscreen UnifiedSentinelApp settled at w x h."""
-    app = UnifiedSentinelApp(config=SettingsConfig(execution_mode="Simulation"), dry_run=True, auto_start=False)
+    app = UnifiedSentinelApp(
+        config=SettingsConfig(execution_mode="Simulation", monitoring_features={k: True for k in MONITORING_KEYS}),
+        dry_run=True,
+        auto_start=False,
+    )
     app.withdraw(); app.attributes("-alpha", 0.0); app.geometry(f"{w}x{h}+-2500+-2500")
     app.update_idletasks(); app.update()
     return app
@@ -215,7 +219,7 @@ class TestIGpuClassificationAndProbe(unittest.TestCase):
              patch("core.telemetry_collector.psutil.net_io_counters", return_value=SimpleNamespace(bytes_recv=0, bytes_sent=0)), \
              patch("core.process_tree.get_process_tree_telemetry", return_value={"active_pids": [], "worker_count": 0, "memory_mb": 0, "is_tree_busy": False}), \
              patch("core.audio.is_audio_stream_active", return_value=False):
-            snap = TelemetryCollector().sample(SettingsConfig())
+            snap = TelemetryCollector().sample(SettingsConfig(monitoring_features={k: True for k in MONITORING_KEYS}))
         self.assertEqual((snap["cpu_temp_c"], snap["igpu_percent"], snap["igpu_temp_c"]), (78.0, 25.0, None))
 
         for bad in ("/gpu-intel-uhd/0/temperature/0", "Intel UHD Graphics", "Intel Iris Xe", "Qualcomm Adreno", "AMD-Integrated iGPU"):

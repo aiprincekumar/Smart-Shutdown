@@ -4,7 +4,7 @@
 
 **Intelligent Windows 10/11 inactivity daemon, Antigravity AI session sentinel, hardware/audio inhibitor engine, and Fluent Dark power cockpit.**
 
-[![Download Windows Installer](https://img.shields.io/badge/Download-Windows%20Installer%20v1.1.0-06B6D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v1.1.0/Setup_Smart_Shutdown_v1.1.0.exe)
+[![Download Windows Installer](https://img.shields.io/badge/Download-Windows%20Installer%20v2.0.1-06B6D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v2.0.1/Setup_Smart_Shutdown_v2.0.1.exe)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Platform Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#prerequisites)
 [![UI Tkinter Fluent Dark](https://img.shields.io/badge/UI-Tkinter%20Fluent%20Dark-06B6D4?style=for-the-badge)](#gui-tabs--controls-guide)
@@ -32,12 +32,12 @@
 ## Features
 
 - **Unified Fluent Dark Desktop Cockpit (`780x520`):** Built in `tkinter` (`minsize 720x500`) with Studio dual-column (`>= 600px`) and Compact stacked layouts across `Dashboard`, `Telemetry`, `Logs`, `History`, and `Settings` tabs.
-- **Floating Mini HUD (`220x65` px):** Draggable `HWND_TOPMOST` overlay (enabled on startup by default) with a `20px` triple-status header, `16pt` countdown clock, `9pt` inactivity chip, 4-button cluster (`⏸`, `🔄`, `📥`, `🪟`), and `4px` dual-tier progress bar.
+- **Floating Mini HUD (`220x65` px):** Draggable `HWND_TOPMOST` overlay (optional on startup; System Tray minimized is default) with a `20px` triple-status header, `16pt` countdown clock, `9pt` inactivity chip, 4-button cluster (`⏸`, `🔄`, `📥`, `🪟`), and `4px` dual-tier progress bar.
 - **Smart Inactivity & Dual-Ring Gauge:** Polls Win32 `GetLastInputInfo` (`ctypes`) and `GetTickCount64` (49.7-day rollover safe), driving a `240x240` dual concentric gauge (outer countdown ring + inner inactivity ring).
 - **Antigravity AI Session Awareness:** `TranscriptSentinel` inspects `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`, child worker trees (`core/process_tree.py`), and tri-modal waiting gates (`core/waiting_gate.py`: `Hybrid` 10m default, `Fixed Timer`, `Unlimited`), updating `[ 💬 Waiting ]`, `[ ⚙️ Working ]`, and `[ ✨ Ready ]` pills.
 - **Hardware & Media Inhibitors:** Pauses arming when limits trigger: `CPU >= 15.0%` (`1`–`100%`), `Network >= 50.0 KB/s` RX+TX (`0`–`1000 KB/s` slider, clamped `0`–`10000 KB/s`), and `WASAPI` audio playback (`pycaw`/`comtypes`, peak `> 0.001`, enabled by default).
 - **Power Actions & Modes:** Executes `Shutdown` (`shutdown.exe /s /t 0`), `Hibernate`, `Sleep`, or `Lock Screen` after `WM_CLOSE` + targeted app closure (`33` apps). Modes: `Live` (`15m`/`900s`, `60s` idle), `Simulation` (`5m`/`300s` dry-run, `60s` idle), `Demo (30s)` (`30s` real, `10s` idle/grace), and `Demo (10s)` (`10s` dry-run, `10s` idle, `2s` grace).
-- **Atomic Persistence & Boot Auto-Startup:** `core/settings_store.py` saves atomically (`tempfile` + `flush` + `os.fsync` + `.json.bak` rotation + `os.replace`) with `.bak` self-healing; `core/startup.py` manages `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Smart_Shutdown.lnk` (`pythonw.exe --mini-hud`).
+- **Atomic Persistence & Boot Auto-Startup:** `core/settings_store.py` saves atomically (`tempfile` + `flush` + `os.fsync` + `.json.bak` rotation + `os.replace`) with `.bak` self-healing; `core/startup.py` manages `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Smart_Shutdown.lnk` (`pythonw.exe --tray --notify-startup` by default, reconciled on Save).
 
 ---
 
@@ -92,8 +92,8 @@
 
 ### Windows Installer (Recommended)
 
-- **Download:** [`Setup_Smart_Shutdown_v1.1.0.exe`](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v1.1.0/Setup_Smart_Shutdown_v1.1.0.exe) (`24.71 MB`, 64-bit Windows 10/11 — no Python required).
-- **Install:** Run the installer to set up `SmartShutdown.exe` with Start Menu shortcuts, optional Desktop icon, and optional Windows Startup (`--mini-hud`).
+- **Download:** [`Setup_Smart_Shutdown_v2.0.1.exe`](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v2.0.1/Setup_Smart_Shutdown_v2.0.1.exe) (`25.16 MB`, 64-bit Windows 10/11 — no Python required).
+- **Install:** Run the installer to set up `SmartShutdown.exe` with Start Menu shortcuts, optional Desktop icon, and optional Windows Startup (`--tray --notify-startup` by default).
 - **Uninstall:** Clean, residue-free removal via **Windows Settings → Apps** or `unins000.exe`.
 
 ### Prerequisites
@@ -144,16 +144,13 @@ All batch files pass through CLI flags and accept `--no-pause` to skip pause pro
 
 | Flag | Description |
 | :--- | :--- |
-| `--gui` | Launch Unified Fluent Dark Desktop Cockpit (default) |
-| `--mini-hud` | Start in `220x65` `HWND_TOPMOST` Mini HUD (`--mini`, `--hud`) |
-| `--no-mini-hud` | Open full `780x520` cockpit, ignoring `mini_hud_on_startup` (`--full-gui`) |
-| `--headless` | Run background monitor without spawning GUI window |
-| `--dry-run` | Safe Simulation mode; skips app close and OS power (`--test`) |
-| `--countdown <sec>` | Override countdown seconds (Sim or Live timer; default `900s`) |
-| `--idle-buffer <sec>` | Override physical inactivity silence threshold (default `60s`) |
-| `--check-once` | Inspect Antigravity sessions once and exit (`0` complete, `1` active) |
-| `--startup-status` | Show Windows Startup `Smart_Shutdown.lnk` status and configuration |
-| `--enable-startup` | Create `Smart_Shutdown.lnk` in Windows Startup folder (`--mini-hud`) |
+| `--tray` / `--minimized` | Start minimized in the Windows System Tray (Default) |
+| `--no-tray` | Do not start minimized to tray; open the desktop cockpit window |
+| `--mini-hud` / `--mini` / `--hud` | Launch directly in compact Topmost Mini HUD overlay mode |
+| `--no-mini-hud` / `--full-gui` | Open full `780x520` cockpit, ignoring `mini_hud_on_startup` |
+| `--silent-startup` | Suppress startup tray notification balloon |
+| `--notify-startup` | Show a tray balloon notification when starting in tray (Default) |
+| `--enable-startup` | Create `Smart_Shutdown.lnk` in Windows Startup folder (`--tray --notify-startup` by default) |
 | `--disable-startup` | Remove `Smart_Shutdown.lnk` (and legacy shortcut) from Startup |
 | `--force-close-test` | Print processes/windows targeted at `T-10s` without terminating |
 | `--help` | Print full CLI options, defaults, and usage examples |
@@ -169,11 +166,14 @@ All batch files pass through CLI flags and accept `--no-pause` to skip pause pro
 - **Tab 2 — `📊 Telemetry`:** 2x2 grid showing `CPU Activity & Load` sparkline, `Network Throughput & I/O` RX/TX sparkline, `Antigravity AI Monitor` (PIDs, Workers, RAM), and `Input & WASAPI Audio` (`IDLE`, `ACTIVE`, `AWAY`, `AUDIO`).
 - **Tab 3 — `📝 Logs`:** `Diagnostics` and `Errors` sub-tabs, live search, severity dropdown (`All`, `Info`, `Health`, `AI Gate`, `Warn`, `Crit`), 2,000-entry color console, `Copy All`, `Clear Console`, `Export`, and `Auto-Scroll`.
 - **Tab 4 — `📜 History`:** 5 event sub-tabs (`Power`, `Blockers`, `Snoozes`, `Dry-Run`, `Sessions`), search, date filter, 3 KPI chips, `Clear History`, and `Export CSV`.
-- **Tab 5 — `⚙️ Settings`:** Search bar + 4 sub-tabs with `Reset Defaults` and `Save Changes`:
-  - `General`: Start with Windows (`Smart_Shutdown.lnk`), Minimize to System Tray on close, Show floating Mini HUD on startup.
+- **Tab 5 — `⚙️ Settings`:** Search bar + 7 sub-tabs with `Reset Defaults` and `Save Changes`:
+  - `Startup`: 3 grouped sections (`Windows Boot & Auto-Startup`, `Startup Launch Mode & HUD Style` [System Tray, Mini HUD, Full Cockpit], `Startup Notifications` [Silent Startup / No Notification]).
+  - `General`: Minimize to System Tray on close, Native Title Bar, AI Re-Check Interval, Prompt Waiting Mode (`Hybrid`, `Fixed Timer`, `Unlimited`).
   - `Application`: Master toolbar (`Select All`, `Deselect All`, `Restore Saved`, `Expand All`, `Collapse All`, counter) + 6 collapsible categories (`33` app targets with tri-state checkboxes).
+  - `Monitor`: 14 fine-grained monitoring switches (`CPU Activity`, `Network`, `Antigravity Tasks`, `Audio`, `Storage`, `Board`, `Battery`, `iGPU`, etc.).
   - `Limits`: Sliders for `Inactivity Timeout` (`1`–`120m`), `Master Countdown Timer` (`1`–`60m`), `Simulation Duration` (`10`–`900s`), `CPU Activity Threshold` (`1`–`100%`), `Network Throughput Threshold` (`0`–`1000 KB/s`), and `WASAPI Audio Stream Inhibit`.
-  - `Actions`: Radios for `Target Power Action` (`Shutdown`, `Hibernate`, `Sleep`, `Lock Screen`) and `Coordinator Execution Mode` (`Live`, `Demo (30s)`, `Simulation`).
+  - `Actions`: Radios for `Target Power Action` (`Shutdown`, `Hibernate`, `Sleep`, `Lock Screen`) and `Coordinator Execution Mode` (`Live`, `Demo (30s)`, `Simulation`), plus `Dashboard Custom Button Action`.
+  - `Interface`: Two-Mode Timer Only Window transparent background toggles (`Timer Only Full-Screen Transparent` and `Timer Only Mini HUD Transparent` using chroma key `#010203`).
 - **Mini HUD & System Tray:** Drag the `220x65` Mini HUD or double-click to expand; click its mode badge (`⚡ Live` / `🧪 Demo` / `🛡️ Sim`) or `⏸`, `🔄`, `📥`, `🪟`. Right-click the `pystray` tray icon for `Show Cockpit`, `Show / Hide Mini HUD`, `Pause / Resume`, `+15m Snooze`, `Toggle Monitor`, or `Exit Smart Shutdown`.
 
 ---
@@ -269,7 +269,7 @@ Smart Shutdown/
   - All batch launchers probe 5 paths in order: `%USERPROFILE%\.local\bin\python.exe`, `python` in `PATH`, `%USERPROFILE%\.venv\Scripts\python.exe`, `%LOCALAPPDATA%\Programs\Python\Python*\python.exe`, and `%ProgramFiles%\Python*\python.exe`.
   - Verify Python `3.10+` has `tkinter` enabled and run `pip install -r requirements.txt`. Pass `--no-pause` to skip batch pause prompts in scripted runs.
 - **Windows Boot Auto-Startup toggle (`Smart_Shutdown.lnk`):**
-  - Creates `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Smart_Shutdown.lnk` targeting `pythonw.exe --mini-hud` (`sys.executable` fallback), managed via `launchers/07_Toggle_Windows_Boot_Startup.bat` or `--startup-status` / `--enable-startup` / `--disable-startup` / `--toggle-startup`. Saving `Settings` runs `reconcile_startup_shortcut` to sync `.lnk` flags.
+  - Creates `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Smart_Shutdown.lnk` targeting `pythonw.exe --tray --notify-startup` (`sys.executable` fallback), managed via `launchers/07_Toggle_Windows_Boot_Startup.bat` or `--startup-status` / `--enable-startup` / `--disable-startup` / `--toggle-startup`. Saving `Settings` runs `reconcile_startup_shortcut` to sync `.lnk` flags.
 - **Countdown blocked or paused by inhibitors:**
   - Triggered when `WASAPI` audio peak `> 0.001`, `CPU >= 15.0%`, `Network >= 50.0 KB/s`, or Antigravity AI is `WORKING` / `WAITING_USER_PROMPT` (`Hybrid` `10m` default gate). Adjust thresholds in `Settings -> Limits` or use **`Bypass Blocks`** on the `Dashboard`.
 - **Stuck background monitor, `data/smart_shutdown.lock`, or pending OS shutdown:**

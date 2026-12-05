@@ -111,10 +111,40 @@ def match_app_target(pname: str, title: str, app_targets: Dict[str, bool]) -> Op
     return _resolve_target_flag(best_match[1], app_targets) if best_match is not None else None
 
 
+def should_close_process(
+    process_name: str,
+    window_title: str,
+    app_targets: Optional[Dict[str, bool]] = None,
+    close_antigravity: bool = True,
+) -> bool:
+    """Determine whether a process/window should be closed based on user app closing settings."""
+    pname = (process_name or "").strip().lower()
+    title = (window_title or "").strip().lower()
+    if pname == "antigravity.exe" or "antigravity" in pname or "antigravity" in title:
+        if not close_antigravity:
+            return False
+        return False if (app_targets is not None and app_targets.get("AntiGravity") is False) else True
+    if app_targets is None:
+        return True
+    if pname in app_targets:
+        return bool(app_targets[pname])
+    if process_name in app_targets:
+        return bool(app_targets[process_name])
+    matched = match_app_target(pname, title, app_targets)
+    if matched is not None:
+        return matched
+    if window_title in app_targets:
+        return bool(app_targets[window_title])
+    if title in app_targets:
+        return bool(app_targets[title])
+    return True
+
+
 __all__ = [
     "CRITICAL_OS_WHITELIST",
     "TARGETED_USER_APPS",
     "DEFAULT_APP_CLOSING_TARGETS",
     "APP_PROCESS_MAPPING",
     "match_app_target",
+    "should_close_process",
 ]

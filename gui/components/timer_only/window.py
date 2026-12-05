@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 gui.components.timer_only.window: Exclusive two-mode TimerOnlyWindow orchestrator.
 Manages Full-Screen and Mini Timer HUD Only states with HWND_TOPMOST enforcement.
@@ -203,6 +203,7 @@ class TimerOnlyWindow(tk.Toplevel):
         self.gauge = handle.gauge
         self._btn_transparent = handle.btn_transparent
         self._mini_context_menu = handle.context_menu
+        self.update_idletasks()
         self._enforce_topmost()
         self.update_snapshot(self._snapshot)
 
@@ -217,7 +218,9 @@ class TimerOnlyWindow(tk.Toplevel):
     def _enforce_topmost(self) -> None:
         """Enforce HWND_TOPMOST for reliable overlay above other windows."""
         try:
-            hwnd = int(self.wm_frame(), 16) if hasattr(self, "wm_frame") else self.winfo_id()
+            self.update_idletasks()
+            frame_id = self.wm_frame() if hasattr(self, "wm_frame") else ""
+            hwnd = int(frame_id, 16) if frame_id and frame_id != "0x0" else int(self.winfo_id())
             make_hwnd_topmost(hwnd)
         except Exception:
             pass

@@ -142,3 +142,37 @@ def load_settings_dict(
         if legacy_target.exists():
             return read_json_dict(legacy_target, logger=log)
     return None
+
+
+def sync_startup_presentation(cfg: Any, modes: tuple, styles: tuple) -> None:
+    """Clamp startup launch mode/style and synchronize boolean startup flags."""
+    if cfg.startup_launch_mode not in modes:
+        cfg.startup_launch_mode = "tray"
+    if cfg.startup_hud_style not in styles:
+        cfg.startup_hud_style = "circle_mini"
+    cfg.silent_startup = bool(cfg.silent_startup)
+    cfg.start_with_windows = bool(cfg.start_with_windows)
+    cfg.minimize_to_tray = bool(cfg.minimize_to_tray)
+    cfg.start_minimized_to_tray = (cfg.startup_launch_mode == "tray")
+    cfg.mini_hud_on_startup = (cfg.startup_launch_mode == "mini_hud")
+
+
+def apply_startup_migration(d: Dict[str, Any], kwargs: Dict[str, Any], modes: tuple) -> None:
+    """Populate startup presentation kwargs from modern or legacy settings JSON."""
+    if not d:
+        return
+    if "startup_launch_mode" not in d and "start_minimized_to_tray" not in d:
+        kwargs["startup_launch_mode"] = "tray"
+        kwargs["silent_startup"] = bool(d.get("silent_startup", False))
+        kwargs["start_minimized_to_tray"] = True
+        kwargs["mini_hud_on_startup"] = False
+        return
+    if "startup_launch_mode" not in d and "start_minimized_to_tray" in d:
+        sm = bool(d["start_minimized_to_tray"])
+        kwargs["startup_launch_mode"] = "tray" if sm else ("mini_hud" if bool(d.get("mini_hud_on_startup")) else "window")
+        kwargs["start_minimized_to_tray"] = sm
+        return
+    mode = str(d["startup_launch_mode"])
+    kwargs["startup_launch_mode"] = mode if mode in modes else "tray"
+    kwargs["start_minimized_to_tray"] = (kwargs["startup_launch_mode"] == "tray")
+    kwargs["mini_hud_on_startup"] = (kwargs["startup_launch_mode"] == "mini_hud")

@@ -109,7 +109,8 @@ class TestMonitoringRegistryAndConfig(unittest.TestCase):
         self.assertEqual(OPTIONAL_MONITOR_KEYS, ("ram", "disk", "gpu", "igpu", "battery", "mobo", "uptime", "thermals"))
         self.assertEqual(THERMAL_CONSUMER_KEYS, ("cpu", "disk", "gpu", "igpu", "battery", "mobo"))
         self.assertEqual(len(DEFAULT_MONITORING_FEATURES), 14)
-        self.assertTrue(all(DEFAULT_MONITORING_FEATURES.values()))
+        self.assertTrue(all(DEFAULT_MONITORING_FEATURES[k] for k in REQUIRED_MONITOR_KEYS))
+        self.assertFalse(any(DEFAULT_MONITORING_FEATURES[k] for k in OPTIONAL_MONITOR_KEYS))
 
         by_key = {spec.key: spec for spec in MONITORING_FEATURE_SPECS}
         self.assertTrue(by_key["inactivity"].locked)
@@ -133,7 +134,8 @@ class TestMonitoringRegistryAndConfig(unittest.TestCase):
         self.assertTrue(norm["inactivity"])
         self.assertFalse(norm["gpu"])
         self.assertFalse(norm["thermals"])
-        self.assertTrue(norm["ram"])
+        self.assertFalse(norm["ram"])
+        self.assertTrue(norm["cpu"])
         self.assertEqual(len(norm), 14)
 
         raw = {"monitoring_features": {"inactivity": False, "ram": False, "mobo": False}}
@@ -252,10 +254,11 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
                 ("uptime", ("uptime_fn", "boot")),
                 ("thermals", ("therm_fn", "therm")),
             ]
+            all_on = {k: True for k in MONITORING_KEYS}
             for disabled_key, mock_names in cases:
                 with self.subTest(disabled=disabled_key):
                     _reset_spies(spies)
-                    feats = {**DEFAULT_MONITORING_FEATURES, disabled_key: False}
+                    feats = {**all_on, disabled_key: False}
                     res = collect_system_metrics(enabled_features=feats)
                     for name in mock_names:
                         spies[name].assert_not_called()
@@ -263,7 +266,7 @@ class TestZeroExecutionSpyGating(unittest.TestCase):
                         self.assertTrue(all(res[f"{k}_temp_c"] is None for k in THERMAL_CONSUMER_KEYS))
 
             _reset_spies(spies)
-            partial = {**DEFAULT_MONITORING_FEATURES, "disk": False, "gpu": False, "igpu": False, "battery": False, "mobo": False}
+            partial = {**all_on, "disk": False, "gpu": False, "igpu": False, "battery": False, "mobo": False}
             res = collect_system_metrics(enabled_features=partial)
             spies["therm"].assert_called_once()
             self.assertIsNotNone(res["cpu_temp_c"])

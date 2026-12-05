@@ -9,14 +9,12 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 import tkinter as tk
 from typing import Any, List, Tuple
 
-from core.app_closer import is_running_under_test
-from core.config import DEFAULT_APP_CLOSING_TARGETS, save_settings_config
-from core.history import get_runtime_history_store, record_startup_event
-from core.startup import enable_startup, disable_startup
+from core.config import DEFAULT_APP_CLOSING_TARGETS
 from gui.components.app_catalog import APP_CATEGORIES, APP_DISPLAY_INFO
 from gui.components.modern_checkbox import TriStateCheckbox
 from gui.components import settings_card_builders as card_builders
 from gui.components import settings_monitoring_grid as mon_grid
+from gui.components import settings_startup_grid as startup_grid
 from gui.theme import (
     BG_BASE, BG_SURFACE, BG_SUBSURFACE, BG_HOVER, BORDER_CARD,
     ACCENT_CYAN, STATUS_AMBER, STATUS_EMERALD,
@@ -239,45 +237,14 @@ def refresh_cards_visibility(view: Any) -> None:
             cards_matched += 1
         else:
             card.pack_forget()
+    startup_matched = startup_grid.refresh_startup_visibility(view, query)
     app_matched = _refresh_application_sections(view, query)
     mon_matched = mon_grid.refresh_monitoring_visibility(view, query)
     empty_lbl = getattr(view, "lbl_empty_search", None)
     if empty_lbl is not None:
-        if query and (cards_matched + app_matched + mon_matched) == 0:
+        if query and (cards_matched + startup_matched + app_matched + mon_matched) == 0:
             empty_lbl.pack(fill="x", padx=6, pady=16)
         else:
             empty_lbl.pack_forget()
     if hasattr(view, "refresh_scroll_region"):
         view.refresh_scroll_region()
-
-
-def handle_startup_toggle(view: Any) -> None:
-    """Apply Windows Startup toggle safely with atomic rollback on OS failure."""
-    if is_running_under_test():
-        return
-    start_win = bool(view.var_startup.get())
-    mini_hud = bool(view.var_mini_hud_startup.get())
-    cd_sec = int(view.var_timer.get() * 60)
-    ib_sec = int(view.var_inactivity.get() * 60)
-    ok = enable_startup(countdown=cd_sec, idle_buffer=ib_sec, mini_hud=mini_hud) if start_win else disable_startup()
-    if not ok:
-        if hasattr(view.var_startup, "set"):
-            view.var_startup.set(not start_win)
-        if hasattr(view, "set_footer_status"):
-            view.set_footer_status("⚠ Failed to update Windows Startup shortcut", "#EF4444")
-        return
-    if getattr(view, "config", None) is not None:
-        view.config.start_with_windows = start_win
-        view.config.mini_hud_on_startup = mini_hud
-        save_settings_config(view.config)
-    if hasattr(view, "_saved_mini_hud_startup"):
-        view._saved_mini_hud_startup = mini_hud
-    store = getattr(view, "history_store", None) or get_runtime_history_store()
-    on_ev = getattr(view, "on_history_event", None)
-    emit = (lambda _t, r: on_ev(r)) if callable(on_ev) else None
-    record_startup_event(
-        store, start_win, mini_hud, source="gui", countdown=cd_sec, idle_buffer=ib_sec, emit_fn=emit, checkpoint=True
-    )
-    if hasattr(view, "set_footer_status"):
-        msg = "✓ Windows Startup enabled" if start_win else "✓ Windows Startup disabled"
-        view.set_footer_status(msg, STATUS_EMERALD if start_win else STATUS_AMBER)

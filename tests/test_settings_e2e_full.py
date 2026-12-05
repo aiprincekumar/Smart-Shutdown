@@ -38,10 +38,10 @@ def _enter_settings_patches(stack: ExitStack) -> None:
     _patch_all(stack, (
         ("gui.components.settings_view.is_startup_enabled", False),
         ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True),
-        ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True),
-        ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_startup_grid.enable_startup", True),
+        ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True),
+        ("gui.components.settings_startup_grid.is_running_under_test", True),
     ))
 
 
@@ -110,7 +110,8 @@ class TestBattery1FullConfigRoundTripAndIsolation(unittest.TestCase):
             simulation_timer_sec=2400, pre_shutdown_close_window_sec=90, waiting_mode="Timer",
             waiting_hybrid_timeout_min=35, cpu_threshold_pct=42.5, network_threshold_kb=2500.0,
             audio_inhibit_enabled=False, start_with_windows=False, minimize_to_tray=False,
-            mini_hud_on_startup=False, target_action="Hibernate", execution_mode="Simulation",
+            startup_launch_mode="mini_hud", startup_hud_style="circle_mini", silent_startup=False,
+            target_action="Hibernate", execution_mode="Simulation",
             close_antigravity=False, app_closing_targets=apps, monitoring_features=mon,
         )
         cfg.clamp()
@@ -275,9 +276,9 @@ class TestBattery3StartupRollbackModeAndTrayFallback(unittest.TestCase):
         store = HistoryStore(db_path=None)
         with ExitStack() as stack:
             _enter_settings_patches(stack)
-            _patch_all(stack, (("gui.components.settings_app_grid.is_running_under_test", False),
-                               ("gui.components.settings_app_grid.enable_startup", False)))
-            save_mock = stack.enter_context(patch("gui.components.settings_app_grid.save_settings_config", return_value=True))
+            _patch_all(stack, (("gui.components.settings_startup_grid.is_running_under_test", False),
+                               ("gui.components.settings_startup_grid.enable_startup", False)))
+            save_mock = stack.enter_context(patch("gui.components.settings_startup_grid.save_settings_config", return_value=True))
             root, view = _make_offscreen_settings(history_store=store)
             try:
                 view.var_startup.set(True); view._on_startup_toggle()

@@ -47,12 +47,9 @@ from core.analyzer import AntigravitySessionAnalyzer
 from core.shutdown import execute_system_shutdown
 from core.gui import CountdownWindow
 from core.startup import (
-    get_startup_shortcut_path,
-    is_startup_enabled,
-    enable_startup,
-    disable_startup,
-    toggle_startup,
-    show_startup_status
+    StartupShortcutHooks, StartupShortcutOptions, resolve_launch_presentation,
+    get_startup_shortcut_path, is_startup_enabled, enable_startup,
+    disable_startup, toggle_startup, show_startup_status,
 )
 from core.monitor import run_monitor_loop
 
@@ -141,6 +138,7 @@ __all__ = [
     "AntigravitySessionAnalyzer",
     "execute_system_shutdown",
     "CountdownWindow",
+    "StartupShortcutHooks", "StartupShortcutOptions", "resolve_launch_presentation",
     "get_startup_shortcut_path",
     "is_startup_enabled",
     "enable_startup",

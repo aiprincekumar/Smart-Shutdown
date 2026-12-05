@@ -2,7 +2,7 @@
 ; Developer: Atul Verma (aiprincekumar)
 
 #define MyAppName "Smart Shutdown"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "2.0.1"
 #define MyAppPublisher "Atul Verma"
 #define MyAppURL "https://github.com/aiprincekumar/Smart-Shutdown"
 #define MyAppExeName "SmartShutdown.exe"
@@ -38,7 +38,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "startupicon"; Description: "Start {#MyAppName} (Mini HUD) automatically with Windows"; GroupDescription: "Startup Options:"; Flags: unchecked
+Name: "startupicon"; Description: "Start {#MyAppName} silently in system tray automatically with Windows"; GroupDescription: "Startup Options:"; Flags: unchecked
 
 [Files]
 Source: "..\dist\smart_shutdown.dist\*"; DestDir: "{app}"; Excludes: "_nuitka_temp.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -47,7 +47,7 @@ Source: "..\dist\smart_shutdown.dist\*"; DestDir: "{app}"; Excludes: "_nuitka_te
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-Name: "{userstartup}\Smart_Shutdown"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--mini-hud"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: startupicon
+Name: "{userstartup}\Smart_Shutdown"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--tray"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: startupicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

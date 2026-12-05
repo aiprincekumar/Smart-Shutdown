@@ -19,7 +19,9 @@ except ImportError:
 logger_instance = logging.getLogger("SmartShutdown")
 WM_NULL, WM_DESTROY, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU = 0x0000, 0x0002, 0x0010, 0x0111, 0x007B
 WM_TRAYICON, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_RBUTTONUP = 0x0401, 0x0202, 0x0203, 0x0205
-NIM_ADD, NIM_DELETE, NIF_MESSAGE, NIF_ICON, NIF_TIP = 0x0, 0x2, 0x1, 0x2, 0x4
+NIM_ADD, NIM_MODIFY, NIM_DELETE = 0x0, 0x1, 0x2
+NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0x1, 0x2, 0x4, 0x10
+NIIF_INFO, NIIF_NOSOUND = 0x1, 0x10
 MF_STRING, MF_SEPARATOR = 0x0000, 0x0800
 TPM_LEFTALIGN, TPM_RIGHTBUTTON, TPM_NONOTIFY, TPM_RETURNCMD = 0x0000, 0x0002, 0x0080, 0x0100
 IMAGE_ICON, LR_LOADFROMFILE, IDI_APPLICATION, CS_HV = 1, 0x0010, 32512, 0x0003
@@ -134,6 +136,18 @@ class Win32TrayIcon:
         self._nid = NOTIFYICONDATAW(cbSize=ctypes.sizeof(NOTIFYICONDATAW), hWnd=self._hwnd, uID=1, uFlags=NIF_MESSAGE | NIF_ICON | NIF_TIP, uCallbackMessage=WM_TRAYICON, hIcon=self._hicon or 0, szTip=self.title[:127])
         return bool(sh32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(self._nid)))
 
+    def notify(self, message: str, title: Optional[str] = None) -> bool:
+        """Show an opt-in Win32 balloon notification via NIM_MODIFY and NIF_INFO."""
+        if not self._hwnd or self._stopped: return False
+        _, sh32, _ = _get_win32_libs()
+        nid = NOTIFYICONDATAW(
+            cbSize=ctypes.sizeof(NOTIFYICONDATAW), hWnd=self._hwnd, uID=1, uFlags=NIF_INFO,
+            szInfo=str(message or "")[:255], szInfoTitle=str(title or self.title or "Smart Shutdown")[:63],
+            dwInfoFlags=NIIF_INFO | NIIF_NOSOUND,
+        )
+        try: return bool(sh32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid)))
+        except Exception: return False
+
     def _delete_tray_icon(self, sh32: Any) -> None:
         if self._nid is not None:
             try: sh32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(self._nid))
@@ -213,15 +227,21 @@ class Win32TrayIcon:
 
     def stop(self) -> bool:
         """Remove tray icon, close hidden window, and join worker thread."""
-        if self._stopped and not self._started: return False
+        if self._stopped and not self._started:
+            return False
         self._stopped, self._started = True, False
         u32, sh32, _ = _get_win32_libs()
-        if self._hwnd:
-            try: u32.PostMessageW(self._hwnd, WM_CLOSE, 0, 0)
-            except Exception: self._cleanup_res(u32, sh32)
+        hwnd = self._hwnd
+        if hwnd:
+            try:
+                u32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+            except Exception:
+                pass
         if self._thread and self._thread.is_alive() and threading.current_thread() is not self._thread:
             self._thread.join(timeout=1.5)
-        self._cleanup_res(u32, sh32); self._ready.set()
+        if self._thread is None or not self._thread.is_alive() or threading.current_thread() is self._thread:
+            self._cleanup_res(u32, sh32)
+        self._ready.set()
         return True
 
 

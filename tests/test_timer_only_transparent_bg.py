@@ -36,10 +36,10 @@ def _enter_settings_patches(stack: ExitStack) -> None:
     for tgt, val in (
         ("gui.components.settings_view.is_startup_enabled", False),
         ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True),
-        ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True),
-        ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_startup_grid.enable_startup", True),
+        ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True),
+        ("gui.components.settings_startup_grid.is_running_under_test", True),
     ):
         stack.enter_context(patch(tgt, return_value=val))
 
@@ -50,7 +50,7 @@ class TestBattery1ConfigAndWrappers(unittest.TestCase):
     def test_defaults_clamp_atomic_roundtrip_and_legacy_hydration(self) -> None:
         fresh = SettingsConfig()
         self.assertFalse(fresh.timer_only_fullscreen_transparent)
-        self.assertFalse(fresh.timer_only_mini_transparent)
+        self.assertTrue(fresh.timer_only_mini_transparent)
 
         dirty_cfg = SettingsConfig(timer_only_fullscreen_transparent=1, timer_only_mini_transparent=0)
         dirty_cfg.clamp()
@@ -59,7 +59,7 @@ class TestBattery1ConfigAndWrappers(unittest.TestCase):
 
         legacy = SettingsConfig.from_dict({"master_shutdown_timer_min": 20})
         self.assertFalse(legacy.timer_only_fullscreen_transparent)
-        self.assertFalse(legacy.timer_only_mini_transparent)
+        self.assertTrue(legacy.timer_only_mini_transparent)
 
         with TemporaryDirectory() as tmp_dir:
             sfile = Path(tmp_dir) / "smart_shutdown_settings.json"
@@ -247,7 +247,7 @@ class TestBattery4InterfaceLiveSyncAndRegression(unittest.TestCase):
                 view._on_reset_clicked()
                 out = view.get_config()
                 self.assertFalse(out.timer_only_fullscreen_transparent)
-                self.assertFalse(out.timer_only_mini_transparent)
+                self.assertTrue(out.timer_only_mini_transparent)
         finally:
             root.destroy()
 

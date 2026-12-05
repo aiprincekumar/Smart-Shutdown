@@ -5,9 +5,11 @@ Department 06 Backend & Systems Engineering / Department 02 Architecture Complia
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
+from contextlib import suppress
 from typing import Any, Dict, Optional, Tuple
 
-from core.models import AntiGravityAIState, LifecycleState
+from core.feature_registry import gate_feature_action
+from core.models import AntiGravityAIState, LifecycleState, TargetMode
 from core.monitoring_registry import (
     THERMAL_CONSUMER_KEYS, is_monitor_enabled, resolve_enabled_monitors, should_poll_thermals,
 )
@@ -162,7 +164,14 @@ def _sample_accelerator(enabled: bool, therm_on: bool, probe_obj: Any, prefix: s
 
 def _collect_therm_slice(thermal_probe: Any, norm: Dict[str, bool], therm_on: bool, samplers: Dict[str, Any]) -> Dict[str, Optional[float]]:
     """Collect enabled thermal sensor slice with zero calls when therm_on is False."""
-    raw_therm = samplers["thermal"](thermal_probe) if therm_on else {}
+    if not therm_on:
+        raw_therm = {}
+    else:
+        enabled_thermals = {k: bool(norm.get(k, True)) for k in _THERMAL_PROBE_KEYS}
+        try:
+            raw_therm = samplers["thermal"](thermal_probe, enabled_thermals=enabled_thermals)
+        except TypeError:
+            raw_therm = samplers["thermal"](thermal_probe)
     return {f"{k}_temp_c": (raw_therm.get(f"{k}_temp_c") if therm_on and norm.get(k, True) else None) for k in _THERMAL_PROBE_KEYS}
 
 
@@ -190,4 +199,68 @@ def collect_enabled_system_metrics(gpu_probe: Any, thermal_probe: Any, enabled: 
     return {**_sample_basic_metrics(norm, samplers), **therm_data, **gpu_data, **igpu_data}
 
 
-__all__ = ["build_disabled_ai_eval", "clear_disabled_hw_telemetry", "collect_enabled_system_metrics", "evaluate_ai_if_enabled", "evaluate_system_blockers_gated", "should_run_system_metrics", "should_run_thermal_probe"]
+def _run_loop_iteration(coord: Any) -> None:
+    """Run one coordinator poll iteration with guarded telemetry emission."""
+    try:
+        coord._process_pending_commands()
+        hw_sample = coord._telemetry_collector.sample(coord.config)
+        with coord._state_lock:
+            coord._last_hw_telemetry = hw_sample
+            if not coord.dry_run and coord.state == LifecycleState.SHUTDOWN_EXECUTED and not coord.shutdown_dispatched:
+                coord.reset_to_idle(reason="power_action_failed")
+            coord._step_background_state()
+            if coord._loop_counter % 2 == 0 and coord.state not in (LifecycleState.AI_EVALUATION, LifecycleState.WAITING_USER_PROMPT):
+                coord._poll_ai_state()
+            coord._loop_counter += 1
+            coord.emit_event("TELEMETRY", coord._build_telemetry_payload(coord._last_hw_telemetry))
+    except Exception as exc:
+        coord.logger.error(f"[COORDINATOR] Worker loop error: {exc}")
+
+
+def run_coordinator_background_loop(coord: Any, poll_interval: float, keep_awake_fn: Any) -> None:
+    """Execute the coordinator worker loop while holding display/system keep-awake state."""
+    keep_awake_fn(True)
+    try:
+        while not coord._stop_event.is_set():
+            _run_loop_iteration(coord)
+            coord._interruptible_sleep(poll_interval, 0.2)
+    finally:
+        keep_awake_fn(False)
+
+
+_POWER_FEATURE_KEY_MAP = {"shutdown": "shutdown", "sleep": "sleep", "hibernate": "hibernate", "lock screen": "lock_screen", "lock": "lock_screen", "restart": "restart", "reboot": "restart"}
+
+
+def is_power_feature_enabled(coord: Any, context: str = "coordinator") -> bool:
+    """Return True when the configured target_action is enabled in coord.config."""
+    action = str(getattr(getattr(coord, "config", None), "target_action", "Shutdown") or "Shutdown").strip().lower()
+    return gate_feature_action(_POWER_FEATURE_KEY_MAP.get(action, "shutdown"), config=getattr(coord, "config", None), logger=getattr(coord, "logger", None), context=context)
+
+
+def finalize_power_sequence_state(coord: Any) -> None:
+    """Reset coordinator out of SHUTDOWN_EXECUTED after failed or non-terminating live power actions."""
+    if coord.dry_run:
+        return
+    action = str(getattr(getattr(coord, "config", None), "target_action", "Shutdown") or "Shutdown").strip().lower()
+    if not coord.shutdown_dispatched:
+        coord.reset_to_idle(reason="power_action_failed")
+    elif action in ("sleep", "hibernate", "lock screen", "lock"):
+        coord.reset_to_idle(reason="non_terminating_power_action_completed")
+
+
+def execute_power_sequence_flow(coord: Any, trigger_label: str, force: bool, release_lock_fn: Any, prepare_fn: Any, finalize_fn: Any) -> None:
+    """Persist power dispatch, flush WAL/logs, execute action, release lock on live success, and reset if needed."""
+    pre_rec = prepare_fn(coord, trigger_label, force=force)
+    coord._flush_before_power_action()
+    coord.shutdown_dispatched = coord._dispatch_power_action()
+    if coord.shutdown_dispatched and not coord.dry_run:
+        with suppress(Exception): release_lock_fn(logger=coord.logger)
+    elif not coord.shutdown_dispatched and not coord.dry_run:
+        finalize_fn(coord.history_store, pre_rec, False, emit_fn=coord.emit_event, reason=f"{trigger_label} failed", force=force, mode=coord.target_mode.value, action=getattr(coord.config, "target_action", "Shutdown"))
+    coord._emit_state(shutdown_dispatched=coord.shutdown_dispatched)
+    finalize_power_sequence_state(coord)
+    if coord.target_mode in (TargetMode.SIMULATION, TargetMode.DEMO_30S, TargetMode.DEMO_10S) or coord.dry_run:
+        coord._schedule_demo_reset()
+
+
+__all__ = ["build_disabled_ai_eval", "clear_disabled_hw_telemetry", "collect_enabled_system_metrics", "evaluate_ai_if_enabled", "evaluate_system_blockers_gated", "execute_power_sequence_flow", "finalize_power_sequence_state", "is_power_feature_enabled", "run_coordinator_background_loop", "should_run_system_metrics", "should_run_thermal_probe"]

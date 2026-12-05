@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from core.config import SettingsConfig
+from core.monitoring_registry import MONITORING_KEYS
 from gui.components.slim_scrollbar import SlimCanvasScrollbar
 from gui.theme import ACCENT_CYAN, STATUS_AMBER, STATUS_CRIMSON, STATUS_EMERALD, STATUS_SLATE
 from gui.unified_app import UnifiedSentinelApp
@@ -49,7 +50,11 @@ def _enter_isolation_patches(stack: ExitStack) -> None:
 
 def _create_offscreen_app(width: int, height: int) -> UnifiedSentinelApp:
     """Instantiate offscreen UnifiedSentinelApp with alpha=0.0 and settled layout."""
-    cfg = SettingsConfig(audio_inhibit_enabled=True, execution_mode="Simulation")
+    cfg = SettingsConfig(
+        audio_inhibit_enabled=True,
+        execution_mode="Simulation",
+        monitoring_features={k: True for k in MONITORING_KEYS},
+    )
     app = UnifiedSentinelApp(config=cfg, dry_run=True, auto_start=False)
     app.attributes("-alpha", 0.0)
     app.geometry(f"{width}x{height}+-2500+-2500")

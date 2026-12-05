@@ -66,6 +66,7 @@ class RadioCardConfig:
     var: tk.StringVar
     options: Tuple[Tuple[str, str], ...]
     keywords: str
+    on_change: Optional[Callable[[], None]] = None
 
 
 def bind_responsive_wrap(card: tk.Widget, desc_lbl: tk.Label, min_wrap: int, pad_px: int) -> None:
@@ -190,6 +191,7 @@ def add_radio_card(view: Any, spec: RadioCardConfig) -> Tuple[tk.Frame, Dict[str
             radios, text=label, variable=spec.var, value=val,
             bg=BG_SURFACE, fg=TEXT_PRIMARY, selectcolor=BG_SUBSURFACE,
             activebackground=BG_SURFACE, activeforeground=ACCENT_CYAN, font=FONT_BODY, cursor="hand2",
+            **({"command": spec.on_change} if spec.on_change is not None else {}),
         )
         btn.pack(side="left", padx=8)
         buttons[val] = btn
@@ -201,19 +203,14 @@ def build_general_cards(view: Any) -> None:
     """Create General sub-tab toggle, AI polling, and prompt waiting mode cards."""
     specs = (
         ToggleCardConfig(
-            "general", "Start Smart Shutdown automatically with Windows",
-            "Creates startup shortcut to monitor and protect workstation on boot.",
-            view.var_startup, "startup boot windows run autostart", view._on_startup_toggle,
-        ),
-        ToggleCardConfig(
             "general", "Minimize to System Tray on close [X]",
             "Dock to system tray on Close [X] instead of exiting Smart Shutdown immediately.",
             view.var_minimize_tray, "tray minimize close background notification",
         ),
         ToggleCardConfig(
-            "general", "Show floating Mini HUD on startup",
-            "Launches directly into the compact topmost overlay HUD on boot.",
-            view.var_mini_hud_startup, "mini hud overlay floating topmost startup",
+            "general", "Show Default Windows Title Bar",
+            "Show the native Windows title bar and border; turn off for frameless mode.",
+            view.var_show_native_titlebar, "title bar native windows frameless border",
         ),
     )
     for spec in specs:
@@ -357,7 +354,7 @@ def build_empty_search_label(view: Any) -> None:
 
 
 def build_top_toolbar(view: Any) -> None:
-    """Build single-row 6-subtab navigation bar and search entry fitting 720px width."""
+    """Build single-row 7-subtab navigation bar and search entry fitting 720px width."""
     view.toolbar = tk.Frame(view, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=4, pady=4)
     view.toolbar.pack(fill="x", padx=4, pady=(2, 4))
     left = tk.Frame(view.toolbar, bg=BG_SURFACE)
@@ -365,7 +362,7 @@ def build_top_toolbar(view: Any) -> None:
     for tid, label in view.SUBTABS:
         act = (tid == view.active_subtab)
         btn = tk.Button(
-            left, text=label, font=FONT_BADGE, relief="flat", bd=0, padx=4, pady=3, cursor="hand2",
+            left, text=label, font=FONT_BADGE, relief="flat", bd=0, padx=3, pady=3, cursor="hand2",
             bg="#0D2535" if act else BG_SUBSURFACE, fg=ACCENT_CYAN if act else TEXT_SECONDARY,
             highlightthickness=1, highlightbackground=ACCENT_CYAN if act else BORDER_MUTED,
             activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
@@ -379,13 +376,13 @@ def build_top_toolbar(view: Any) -> None:
     view.entry_search = tk.Entry(
         right, textvariable=view.search_var, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
         insertbackground=TEXT_PRIMARY, font=FONT_BODY, relief="flat",
-        highlightthickness=1, highlightbackground=BORDER_MUTED, width=12,
+        highlightthickness=1, highlightbackground=BORDER_MUTED, width=10,
     )
     view.entry_search.pack(side="left", padx=2)
     view.btn_clear_search = tk.Button(
         right, text="✕", font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY,
         activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
-        relief="flat", bd=0, padx=4, pady=1, cursor="hand2", command=view.clear_search,
+        relief="flat", bd=0, padx=3, pady=1, cursor="hand2", command=view.clear_search,
     )
     view.entry_search.bind("<Escape>", lambda _e: view.clear_search())
     view.search_var.trace_add("write", lambda *_: view.filter_settings(view.search_var.get()))

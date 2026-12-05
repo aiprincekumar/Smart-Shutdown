@@ -50,10 +50,13 @@ def record_saved_settings_history(app: Any, old_dict: Dict[str, Any], new_cfg: A
     new_start = bool(getattr(new_cfg, "start_with_windows", False))
     if new_start != bool(old_start):
         st_rec = record_startup_event(
-            store, new_start, bool(getattr(new_cfg, "mini_hud_on_startup", True)),
+            store, new_start, bool(getattr(new_cfg, "mini_hud_on_startup", False)),
             source="gui", mode=mode_val, reason="Settings saved",
             countdown=int(new_cfg.master_shutdown_timer_min * 60),
             idle_buffer=int(new_cfg.user_inactivity_sec),
+            launch_mode=str(getattr(new_cfg, "startup_launch_mode", "tray")),
+            hud_style=str(getattr(new_cfg, "startup_hud_style", "circle_mini")),
+            silent_startup=bool(getattr(new_cfg, "silent_startup", False)),
         )
         append_app_history_record(app, st_rec)
 

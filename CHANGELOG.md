@@ -1,4 +1,29 @@
-﻿## [1.1.0] - 2026-12-03
+﻿## [2.0.1] - 2026-12-06
+
+### 🐛 Bug Fixes
+
+- *(defaults)* Disable native Windows title bar by default (`show_native_titlebar=False`, custom title bar ON)
+- *(defaults)* Set Mini HUD style default to Dial (`startup_hud_style="circle_mini"`) across config, tray, and startup grid
+- *(defaults)* Disable optional monitoring features by default while keeping required monitors enabled
+- *(defaults)* Enable Mini Timer HUD transparency by default (`timer_only_mini_transparent=True`)
+
+## [2.0.0] - 2026-12-06
+
+### 🚀 Features
+
+- *(gui)* Add dedicated two-mode Timer Only window, Interface option, and tray toggles
+- *(gui)* Add toggleable transparent background for Timer Only window
+- *(settings)* Add Power Features registry and Settings Features sub-tab
+- *(gui)* Add custom Win32 title bar, maximize/restore chrome bridge, and Mini HUD style wiring
+- *(startup)* Add silent system tray startup sub-tab and --notify-startup default
+
+### 🐛 Bug Fixes
+
+- *(power)* Re-enable Toggle Monitor (DPMS) and Keep Awake defaults with reversible gating
+- *(tray)* Wait for `pystray` HWND readiness and sync `silent_startup` on save so startup & minimize-to-tray notifications fire reliably
+- *(security)* Harden core, GUI, and security audit findings across runtime paths
+
+## [1.1.0] - 2026-12-03
 
 ### 🚀 Features
 

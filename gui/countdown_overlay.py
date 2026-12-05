@@ -201,7 +201,9 @@ class CountdownOverlay(tk.Toplevel):
         self.lift()
         self.attributes("-topmost", True)
         try:
-            hwnd = self.winfo_id()
+            self.update_idletasks()
+            frame_id = self.wm_frame() if hasattr(self, "wm_frame") else ""
+            hwnd = int(frame_id, 16) if frame_id and frame_id != "0x0" else int(self.winfo_id())
             make_hwnd_topmost(hwnd)
         except Exception:
             pass
@@ -219,9 +221,16 @@ class CountdownOverlay(tk.Toplevel):
         """Schedule periodic 1-second countdown tick."""
         self._timer_job = self.after(1000, self._timer_tick)
 
+    def _is_alive(self) -> bool:
+        """Return True when the Tk widget still exists."""
+        try:
+            return bool(self.winfo_exists())
+        except tk.TclError:
+            return False
+
     def _timer_tick(self) -> None:
         """Decrement remaining time when not paused."""
-        if self.is_cancelled:
+        if self.is_cancelled or not self._is_alive():
             return
 
         if not self.is_paused:
@@ -232,7 +241,8 @@ class CountdownOverlay(tk.Toplevel):
                 self._handle_timeout()
                 return
 
-        self._timer_job = self.after(1000, self._timer_tick)
+        if not self.is_cancelled and self._is_alive():
+            self._timer_job = self.after(1000, self._timer_tick)
 
     def _start_input_poller(self) -> None:
         """Schedule physical hardware input tick polling every 300ms."""
@@ -240,14 +250,15 @@ class CountdownOverlay(tk.Toplevel):
 
     def _poll_physical_input(self) -> None:
         """Poll Windows GetLastInputInfo to detect any mouse or keyboard action."""
-        if self.is_cancelled:
+        if self.is_cancelled or not self._is_alive():
             return
 
         curr_tick = get_last_input_tick()
         if self.check_physical_input(curr_tick):
             return
 
-        self._input_job = self.after(300, self._poll_physical_input)
+        if not self.is_cancelled and self._is_alive():
+            self._input_job = self.after(300, self._poll_physical_input)
 
     def check_physical_input(self, current_tick: Optional[int] = None) -> bool:
         """Check if physical hardware input tick changed since baseline."""
@@ -259,6 +270,9 @@ class CountdownOverlay(tk.Toplevel):
 
     def trigger_physical_input_reset(self, tick: Optional[int] = None) -> None:
         """Trigger abort and reset back to Step 1 due to physical user activity."""
+        if self.is_cancelled or not self._is_alive():
+            return
+        self.is_cancelled = True
         self.status_label.config(text="Physical input detected! Resetting...")
         self.cancel_timer_jobs()
         if self.on_reset_callback:

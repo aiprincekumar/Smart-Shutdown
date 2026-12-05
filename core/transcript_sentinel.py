@@ -47,21 +47,27 @@ class TranscriptSentinel:
         return [Path(p) for p in glob.glob(pattern)]
 
     def _extract_recent_lines(self, file_path: Path, max_lines: int = 15) -> List[str]:
-        """Reads the tail lines of a transcript file safely using a 32 KB tail seek."""
+        """Reads the tail lines of a transcript file safely, expanding past 32 KB for large lines."""
         try:
             with open(file_path, "rb") as f:
                 f.seek(0, os.SEEK_END)
                 file_size = f.tell()
                 if file_size <= 0:
                     return []
-                offset = max(0, file_size - 32768)
-                f.seek(offset, os.SEEK_SET)
-                text = f.read().decode("utf-8", errors="replace")
-            raw_lines = text.splitlines()
-            if offset > 0 and len(raw_lines) > 1:
-                raw_lines = raw_lines[1:]
-            lines = [line.strip().lstrip("\ufeff") for line in raw_lines if line.strip()]
-            return lines[-max_lines:] if len(lines) > max_lines else lines
+                tail_bytes = 32768
+                while True:
+                    offset = max(0, file_size - tail_bytes)
+                    f.seek(offset, os.SEEK_SET)
+                    text = f.read().decode("utf-8", errors="replace")
+                    raw_lines = text.splitlines()
+                    if offset > 0:
+                        raw_lines = raw_lines[1:] if len(raw_lines) > 1 else []
+                    lines = [line.strip().lstrip("\ufeff") for line in raw_lines if line.strip()]
+                    if offset == 0 or (lines and self._parse_last_json_step(lines) is not None):
+                        return lines[-max_lines:] if len(lines) > max_lines else lines
+                    if tail_bytes >= file_size:
+                        return lines[-max_lines:] if len(lines) > max_lines else lines
+                    tail_bytes = min(file_size, tail_bytes * 4)
         except Exception as err:
             self.logger.debug(f"[SENTINEL] Could not read {file_path}: {err}")
             return []
@@ -85,7 +91,7 @@ class TranscriptSentinel:
         step_type = step.get("type", "UNKNOWN")
         step_stat = step.get("status", "UNKNOWN")
         step_idx = step.get("step_index")
-        calls = [c.get("tool_name") or c.get("name") for c in step.get("tool_calls", [])]
+        calls = [c.get("tool_name") or c.get("name") for c in (step.get("tool_calls") or []) if isinstance(c, dict)]
 
         if step_stat != "DONE":
             if silence >= effective_idle:
@@ -123,7 +129,12 @@ class TranscriptSentinel:
         """Inspects a single transcript.jsonl and returns its current state."""
         now = time.time()
         effective_idle = max(10, idle_buffer)
-        conv_id = file_path.parent.parent.name if file_path.parent.name == "logs" else file_path.parent.name
+        if file_path.parent.name == "logs" and file_path.parent.parent.name == ".system_generated":
+            conv_id = file_path.parent.parent.parent.name
+        elif file_path.parent.name == "logs":
+            conv_id = file_path.parent.parent.name
+        else:
+            conv_id = file_path.parent.name
 
         try:
             mtime = os.path.getmtime(file_path)

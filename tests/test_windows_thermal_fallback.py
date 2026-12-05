@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from core.config import SettingsConfig
+from core.monitoring_registry import DEFAULT_MONITORING_FEATURES
 try:
     from core.igpu_probe import IGpuProbe
 except ImportError:
@@ -326,8 +327,9 @@ class TestCooldownAndTelemetryViewIntegration(unittest.TestCase):
             stack.enter_context(patch("core.process_tree.get_process_tree_telemetry", return_value={"active_pids": [], "worker_count": 0, "memory_mb": 0, "is_tree_busy": False}))
             stack.enter_context(patch("core.system_metrics.GpuProbe.probe", return_value={"gpu_percent": None, "gpu_temp_c": None}))
             stack.enter_context(patch("core.thermal_sensors.ThermalProbe.probe", return_value={"cpu_temp_c": 29.9, **{k: None for k in THERMAL_KEYS if k != "cpu_temp_c"}}))
-            snap = TelemetryCollector().sample(SettingsConfig(audio_inhibit_enabled=False))
-            app = UnifiedSentinelApp(config=SettingsConfig(execution_mode="Simulation"), dry_run=True, auto_start=False)
+            thermals_on = {**DEFAULT_MONITORING_FEATURES, "thermals": True}
+            snap = TelemetryCollector().sample(SettingsConfig(audio_inhibit_enabled=False, monitoring_features=thermals_on))
+            app = UnifiedSentinelApp(config=SettingsConfig(execution_mode="Simulation", monitoring_features=thermals_on), dry_run=True, auto_start=False)
             stack.callback(app.destroy)
             app.withdraw()
             app.attributes("-alpha", 0.0)

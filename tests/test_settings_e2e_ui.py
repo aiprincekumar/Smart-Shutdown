@@ -24,10 +24,10 @@ def _enter_settings_patches(stack: ExitStack) -> None:
     for target, val in (
         ("gui.components.settings_view.is_startup_enabled", False),
         ("core.startup.is_startup_enabled", False),
-        ("gui.components.settings_app_grid.enable_startup", True),
-        ("gui.components.settings_app_grid.disable_startup", True),
-        ("gui.components.settings_app_grid.save_settings_config", True),
-        ("gui.components.settings_app_grid.is_running_under_test", True),
+        ("gui.components.settings_startup_grid.enable_startup", True),
+        ("gui.components.settings_startup_grid.disable_startup", True),
+        ("gui.components.settings_startup_grid.save_settings_config", True),
+        ("gui.components.settings_startup_grid.is_running_under_test", True),
     ):
         stack.enter_context(patch(target, return_value=val))
 
@@ -167,6 +167,13 @@ class TestBattery5Responsive720x500Geometry(unittest.TestCase):
         root.update_idletasks()
         root.update()
         _assert_row_fits(self, view.toolbar, subtab_btns + [view.entry_search])
+        if subtab == "startup":
+            view.search_var.set("tray")
+            root.update_idletasks()
+            root.update()
+            _assert_row_fits(self, view.toolbar, subtab_btns + [view.entry_search, view.btn_clear_search])
+            view.clear_search()
+            root.update_idletasks()
         _assert_row_fits(self, view.footer, footer_items)
         if subtab == "application":
             self._verify_application_scroll_and_toolbar(root, view)

@@ -12,6 +12,14 @@ from core.thermal_tier_readers import (
     _empty_thermals, _extract_lhm_temp, _match_sensor_key, _read_wmi_ohm, _safe_attr, _set_max, read_wmi_acpi,
 )
 
+def _resolve_enabled_thermal_map(enabled_thermals: Optional[Dict[str, bool]]) -> Dict[str, bool]:
+    """Map feature toggles to thermal keys, defaulting to all enabled."""
+    return {
+        f"{k}_temp_c": (True if enabled_thermals is None else bool(enabled_thermals.get(k, True)))
+        for k in ("cpu", "disk", "gpu", "battery", "mobo")
+    }
+
+
 def _merge_thermal_src(merged: Dict[str, Optional[float]], src: Optional[Dict[str, Optional[float]]]) -> None:
     """Fill missing thermal slots in merged from src without overwriting higher-priority tiers."""
     if not src:
@@ -93,7 +101,7 @@ class ThermalProbe:
         self._run_subtier("pdh", now, lambda: read_windows_thermal_fallback(out))
         return out
 
-    def _query_native_win32(self, merged: Dict[str, Optional[float]]) -> None:
+    def _query_native_win32(self, merged: Dict[str, Optional[float]], enabled_map: Optional[Dict[str, bool]] = None) -> None:
         """Fill missing disk, mobo, and battery temps via native Win32 probes with cooldowns."""
         now = time.monotonic()
         slots = (
@@ -102,6 +110,8 @@ class ThermalProbe:
             ("win_batt", "battery_temp_c", read_windows_battery_temp_c),
         )
         for tier, key, reader in slots:
+            if enabled_map is not None and not enabled_map.get(key, True):
+                continue
             if merged[key] is None and now >= self._tier_cooldowns.get(tier, 0.0):
                 val = reader()
                 if val is not None:
@@ -124,29 +134,41 @@ class ThermalProbe:
                 _set_max(out, key, parse_temp_c(_safe_attr(entry, "current")))
         return out
 
-    def probe(self) -> Dict[str, Optional[float]]:
-        """Return TTL-cached 5-component thermal readings across fallback tiers."""
-        now = time.monotonic()
-        if self._next_probe_ts is not None and now < self._next_probe_ts:
-            return dict(self._cached)
+    def _run_probe_tiers(self, enabled_map: Dict[str, bool], active_keys: list) -> Dict[str, Optional[float]]:
+        """Query thermal tiers in priority order for enabled keys only."""
         merged = _empty_thermals()
         for query_fn in (self._query_pylhm, self._query_wmi, self._query_pdh):
-            if all(merged[k] is not None for k in THERMAL_KEYS):
+            if all(merged[k] is not None for k in active_keys):
                 break
-            if query_fn == self._query_pdh and merged.get("cpu_temp_c") is not None:
+            if query_fn == self._query_pdh and (not enabled_map["cpu_temp_c"] or merged.get("cpu_temp_c") is not None):
                 continue
             _merge_thermal_src(merged, query_fn())
-        if any(merged[k] is None for k in ("disk_temp_c", "mobo_temp_c", "battery_temp_c")):
-            self._query_native_win32(merged)
-        if not all(merged[k] is not None for k in THERMAL_KEYS):
+        if any(enabled_map[k] and merged[k] is None for k in ("disk_temp_c", "mobo_temp_c", "battery_temp_c")):
+            self._query_native_win32(merged, enabled_map)
+        if not all(merged[k] is not None for k in active_keys):
             _merge_thermal_src(merged, self._query_psutil())
-        has_any = any(merged[k] is not None for k in THERMAL_KEYS)
-        ttl = self._cache_ttl_sec if has_any else self._negative_ttl_sec
+        return {k: (merged[k] if enabled_map[k] else None) for k in THERMAL_KEYS}
+
+    def probe(self, enabled_thermals: Optional[Dict[str, bool]] = None) -> Dict[str, Optional[float]]:
+        """Return TTL-cached 5-component thermal readings across fallback tiers."""
+        enabled_map = _resolve_enabled_thermal_map(enabled_thermals)
+        active_keys = [k for k in THERMAL_KEYS if enabled_map[k]]
+        if not active_keys:
+            return _empty_thermals()
+        now = time.monotonic()
+        if self._next_probe_ts is not None and now < self._next_probe_ts:
+            return {k: (self._cached[k] if enabled_map[k] else None) for k in THERMAL_KEYS}
+        merged = self._run_probe_tiers(enabled_map, active_keys)
+        ttl = self._cache_ttl_sec if any(merged[k] is not None for k in active_keys) else self._negative_ttl_sec
         self._cached, self._next_probe_ts = merged, now + ttl
         return dict(self._cached)
 
-def collect_thermal_metrics(probe: Optional[ThermalProbe] = None) -> Dict[str, Optional[float]]:
+def collect_thermal_metrics(probe: Optional[ThermalProbe] = None, enabled_thermals: Optional[Dict[str, bool]] = None) -> Dict[str, Optional[float]]:
     """Collect 5-component thermal metrics via the provided or a temporary ThermalProbe."""
-    return (probe or ThermalProbe()).probe()
+    target = probe or ThermalProbe()
+    try:
+        return target.probe(enabled_thermals=enabled_thermals)
+    except TypeError:
+        return target.probe()
 
 __all__ = ["THERMAL_KEYS", "ThermalProbe", "collect_thermal_metrics", "parse_temp_c"]
