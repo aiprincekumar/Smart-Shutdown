@@ -25,6 +25,7 @@
 - [Configuration, Safety & Project Layout](#configuration-safety--project-layout)
 - [Troubleshooting & FAQ](#troubleshooting--faq)
 - [Contributing Guidelines](#contributing-guidelines)
+- [Release History & Version Comparison](#release-history--version-comparison)
 - [License & Author](#license--author)
 
 ---
@@ -289,6 +290,17 @@ Smart Shutdown/
    - Safe non-destructive previews: `launchers/03_Safe_Test_Dry_Run.bat`, `launchers/08_Preview_Settings_GUI.bat`, `launchers/09_Preview_Countdown_Overlay.bat`
    - Governance & secrets: `npm run rules:check` and `gitleaks detect --redact --no-banner`
    - Confirm `git status --short` is clean (`data/` runtime files — `smart_shutdown_settings.json`, `smart_shutdown_history.db*`, `smart_shutdown.lock` — plus `logs/` and `.fc_*.ico` remain gitignored).
+
+---
+
+## Release History & Version Comparison
+
+| Version | Release | Installer | Key Highlights & Changes |
+| :--- | :--- | :--- | :--- |
+| **`v2.0.2`** *(Latest)* | [`v2.0.2`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v2.0.2) | [`Setup_Smart_Shutdown_v2.0.2.exe`](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v2.0.2/Setup_Smart_Shutdown_v2.0.2.exe) (`25.16 MB`) | - Interactive installer upgrade prompt to reset stale `v1.x`/`v2.0.0` settings to `v2.0.2` defaults or preserve existing config.<br>- One-time `migrate_v2_defaults_if_needed()` in `core/settings_store.py` + `Settings -> Monitor` UI variable defaults fixed (`Optional` monitors `False` by default, `Show default windows title bar` unchecked). |
+| **`v2.0.1`** | [`v2.0.1`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v2.0.1) | [`Setup_Smart_Shutdown_v2.0.1.exe`](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v2.0.1/Setup_Smart_Shutdown_v2.0.1.exe) (`25.16 MB`) | - Enforced `v2.0` default-settings contract: custom title bar ON (`show_native_titlebar=False`), Mini HUD style **Dial** (`circle_mini`), optional monitors disabled by default, and transparent Mini Timer HUD ON (`timer_only_mini_transparent=True`). |
+| **`v2.0.0`** | [`v2.0.0`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v2.0.0) | [`Setup_Smart_Shutdown_v2.0.0.exe`](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v2.0.0/Setup_Smart_Shutdown_v2.0.0.exe) (`25.15 MB`) | - Deep security & reliability overhaul: `RLock` state protection, live-only lock release after power dispatch, 49.7-day tick rollover & `GetTickCount64` 64-bit `restype`, Win32 `SendMessageTimeoutW` DPMS, PID-reuse TOCTOU hardening, and startup/minimize-to-tray notification readiness fix (`_wait_pystray_ready`). |
+| **`v1.1.0`** | [`v1.1.0`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v1.1.0) | [`Setup_Smart_Shutdown_v1.1.0.exe`](https://github.com/aiprincekumar/Smart-Shutdown/releases/download/v1.1.0/Setup_Smart_Shutdown_v1.1.0.exe) (`24.71 MB`) | - Baseline public Nuitka + Inno Setup 6 release with Fluent Dark cockpit, SQLite v2 history, 14-monitor registry, and thermal/iGPU telemetry. |
 
 ---
 

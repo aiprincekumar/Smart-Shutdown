@@ -131,3 +131,9 @@ git-cliff --unreleased
 # 4. Pre-Commit / Pre-Push Secret Leak Audit
 gitleaks detect --redact
 ```
+
+---
+
+## 🛡️ 5. Project-Local Safety Rules
+
+- **DPMS Monitor-Off Test Guard:** Live hardware DPMS monitor-off calls (`core/monitor_power.py:toggle_monitor_power_off` / `SC_MONITORPOWER` `0xF170`) MUST remain mocked/intercepted during routine `pytest` runs (`tests/conftest.py` enforces an `autouse` `SC_MONITORPOWER` guard). Real hardware DPMS dispatch may only run when explicitly requested for a final release via `SMART_SHUTDOWN_LIVE_DPMS=1`.
