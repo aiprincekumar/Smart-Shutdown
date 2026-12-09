@@ -1,15 +1,15 @@
-﻿# Change Entry: CHG-20261205-003
-- **Change ID:** CHG-20261205-003
-- **Timestamp:** 2026-12-05 22:45:41
+﻿# Change Entry: CHG-20261208-001
+- **Change ID:** CHG-20261208-001
+- **Timestamp:** 2026-12-08 03:32:54
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-TOGGLE-DPMS-OFF-KEEP-AWAKE-ON-001
-- **Authorization Token:** AUTH-MGR-20261205-DPMS-KA-QA1 (Independent QA) | AUTH-MGR-20261205-DPMS-KA-001 (Impl) | AUTH-MGR-20261205-DPMS-KA-MEM1 (Sync)
+- **Task ID:** TASK-TITLEBAR-DRAG-SMOOTH-001
+- **Authorization Token:** AUTH-MGR-20261208-TITLEBAR-QA3 (Independent QA GRADE_A_PLUS) | AUTH-MGR-20261208-TITLEBAR-001 (Decision Gate) | AUTH-MGR-20261208-TITLEBAR-SYNC1 (Post-QA Sync)
 - **Target Files:**
-  - `core/monitor_power.py` (`77` L), `core/dashboard_actions.py` (`190` L), `core/feature_registry.py` (`188` L), `gui/dashboard_action_bridge.py` (`234` L), `data/smart_shutdown_settings.json` (`88` L)
-  - `tests/test_temp_disable_keep_awake_dpms.py` (`348` L), `tests/test_bugfixes_dpms_thermal_startup.py` (`88` L), `tests/test_history_all_events_wiring.py` (`316` L), `tests/test_power_features_gate.py` (`315` L), `tests/test_settings_features_subtab.py` (`207` L), `tests/test_dashboard_dynamic_action.py` (`307` L)
-  - `memory.md` (`S.No 051`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`output/*.exe`, `dist/`, `logs/`, `.agents/rules/` untouched)
-- **Technical Description:** Completed `TASK-TOGGLE-DPMS-OFF-KEEP-AWAKE-ON-001`: kept `MONITOR_DPMS_ENABLED=False` in `core/monitor_power.py` (`77` L); enabled `KEEP_AWAKE_ENABLED=True` & unblocked `enabled=False` `ES_CONTINUOUS` release + `_invoke_thread_execution_state` in `core/dashboard_actions.py` (`190` L); set `keep_awake` `default_enabled=True` in `core/feature_registry.py` (`188` L) & `"keep_awake": true` in `data/smart_shutdown_settings.json` (`88` L); added `_resolve_keep_awake_button_state` & `ES_CONTINUOUS` release in `gui/dashboard_action_bridge.py` (`234` L); aligned 6 test suites; pruned test caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 051`).
+  - `gui/components/title_bar.py` (`311` L, `15,601` B), `core/win32_window.py` (`194` L, `6,331` B), `gui/window_chrome_bridge.py` (`414` L, `15,297` B)
+  - `tests/test_titlebar_drag_smooth.py` (`364` L, `18,613` B, max fn `45` L)
+  - `memory.md` (`S.No 054`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`gui/unified_app.py`, `tests/test_titlebar_and_maximize.py`, `data/`, `logs/`, `output/`, `dist/`, `.agents/rules/` untouched)
+- **Technical Description:** Completed `TASK-TITLEBAR-DRAG-SMOOTH-001`: persisted `left_cluster`/`right_cluster` & added button-excluding `get_draggable_widgets()` in `gui/components/title_bar.py` (`311` L); extended `_configure_user32_window_apis()` & added 64-bit `get_cursor_pos()`, `get_window_rect()`, `move_hwnd_pos()`, `is_primary_mouse_down()`, and `begin_native_drag()` in `core/win32_window.py` (`194` L); implemented idempotent drag bindings, zero-lag native Win32 DWM drag handoff (`begin_native_drag` + `update_idletasks()` + `"break"`), coalesced `after_idle` + `8ms` anti-starvation fallback, and `_cancel_pending_drag()` in `gui/window_chrome_bridge.py` (`414` L); authored 10-test `tests/test_titlebar_drag_smooth.py` (`364` L); pruned `temp_prompt/titlebar_drag_smooth_fix/` & caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 054`).
 - **Verification & Certification:**
-  - `pytest` **51/51** targeted (+8 subtests, `9.29s`) | **289/289** full (+75 subtests, `97.02s`) | `unittest` **36/36** targeted (`5.859s`)
-  - `py_compile` & `smart_shutdown.py --help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--no-git` & git history)
+  - Targeted `pytest` (`5` suites): **59 passed, 8 subtests passed** (`21.76s`, `exit 0`) | Full `pytest`: **336 passed** (`105.43s`, `0` failed, `0` skipped, `exit 0`) | Full `unittest discover`: **321** tests (`91.808s`, `OK`, `exit 0`)
+  - `py_compile` (`6` files) & `smart_shutdown.py --help` `exit 0`
+  - `npm run rules:check`: **13/13 PASS** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`, `exit 0`)

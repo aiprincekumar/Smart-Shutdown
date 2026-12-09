@@ -1,5 +1,15 @@
-﻿# Recent Change 01: CHG-20261205-002
-
-> **Change ID:** `CHG-20261205-002` | **Task:** `TASK-TEMP-DISABLE-KEEP-AWAKE-DPMS-001` | **QA:** `AUTH-MGR-20261205-TEMP-DIS-QA2` (`GRADE_A_PLUS`, 257/257 PASS)
-
-Keep-Awake & DPMS Default Safety Guards (`core/dashboard_actions.py`, `core/monitor_power.py`, `gui/dashboard_action_bridge.py`, `tests/*`).
+﻿# Change Entry: CHG-20261206-001
+- **Change ID:** CHG-20261206-001
+- **Timestamp:** 2026-12-06 00:12:40
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Task ID:** TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001 (alias: TASK-REENABLE-MONITOR-DPMS-001)
+- **Authorization Token:** AUTH-MGR-20261205-REENABLE-DPMS-QA1 (Independent QA) | AUTH-MGR-20261205-REENABLE-DPMS-001 (Impl) | AUTH-MGR-20261205-REENABLE-DPMS-MEM1 (Sync)
+- **Target Files:**
+  - `core/monitor_power.py` (`77` L, `2,714` B)
+  - `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B)
+  - `memory.md` (`S.No 052`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`core/dashboard_actions.py`, `core/feature_registry.py`, `gui/dashboard_action_bridge.py`, `data/`, `logs/`, `output/*.exe`, `dist/`, `.agents/rules/` untouched)
+- **Technical Description:** Completed `TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001`: changed `core/monitor_power.py` line 22 `MONITOR_DPMS_ENABLED: bool = False` -> `True` (`77` L, `2,714` B) while keeping `core/dashboard_actions.py` (`KEEP_AWAKE_ENABLED=True`, `190` L), `core/feature_registry.py` (`keep_awake` & `toggle_monitor` `default_enabled=True`, `188` L), and `gui/dashboard_action_bridge.py` (`234` L) untouched; updated `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B) docstring and renamed `TestDpmsDefaultDisabledAndReversible` -> `TestDpmsDefaultEnabledAndReversible` (5 mocked tests + 7 preserved `TestKeepAwakeDefaultAndReversible` tests); pruned test caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 052`).
+- **Verification & Certification:**
+  - `pytest` **57/57** targeted (`7` suites, +13 subtests, `11.69s`) | **289/289** full (+75 subtests, `98.84s`, `0` failed, `0` skipped) | `unittest` **36/36** targeted (`4` suites, `5.870s`)
+  - `py_compile` & `smart_shutdown.py --help` `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)

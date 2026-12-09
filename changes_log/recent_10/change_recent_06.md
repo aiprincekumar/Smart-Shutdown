@@ -1,15 +1,16 @@
-﻿# Change Entry: CHG-20261204-001
-- **Change ID:** CHG-20261204-001
-- **Timestamp:** 2026-12-04 02:46:40
+﻿# Change Entry: CHG-20261205-001
+- **Change ID:** CHG-20261205-001
+- **Timestamp:** 2026-12-05 00:54:11
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-BUILD-EXE-GITHUB-RELEASE-001
-- **Authorization Token:** AUTH-MGR-20261204-REL110-QA (Independent Level 4 QA)
+- **Task ID:** TASK-TIMER-ONLY-TRANSPARENT-BG-001
+- **Authorization Token:** AUTH-MGR-20261204-TO-TRANSP-QA3 (Independent Level 4 QA Pass 3) | AUTH-MGR-20261204-TO-TRANSP-REL (Release)
 - **Target Files:**
-  - `pyproject.toml`, `package.json`, `installer/{build_optimized.bat,smart_shutdown.iss,RELEASE_v1.1.0.md}`, `README.md`, `CHANGELOG.md`, `.gitleaksignore` (`c5f0a1c`, tag `v1.1.0` `542fc78`)
-  - `dist/smart_shutdown.dist/SmartShutdown.exe` (`58,074,624` B / `55.38 MB`), `output/Setup_Smart_Shutdown_v1.1.0.exe` (`25,914,513` B / `24.71 MB`)
-  - GitHub Release `v1.1.0`, `memory.md` (`S.No 045`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Independent Level 4 QA & Post-Release Sync for `Smart Shutdown v1.1.0` (`TASK-BUILD-EXE-GITHUB-RELEASE-001`): verified release metadata, `build_optimized.bat` (`.venv`, `.ico`, `PyLibreHardwareMonitorLib\dll`), standalone `SmartShutdown.exe` (`--help` `exit 0`), Inno Setup 6 `Setup_Smart_Shutdown_v1.1.0.exe` (SHA-256 `7CC63651E8A32BC98029BD58BA137D85054CC6DF37D681225E918061C87D4923`), live GitHub Release [`v1.1.0`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v1.1.0) (`HTTP/1.1 200 OK`, `Content-Length: 25914513` byte-matched), and `origin/master` + tag parity; pruned `temp_prompt/build_exe_and_github_release/` (preserving `temp_prompt/README.md`) & test caches while keeping `output/*.exe`/`dist/`/`data/`/`PID 2844`, and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 045`).
+  - `core/config.py` (`226` L), `gui/theme.py` (`105` L), `gui/components/circular_gauge.py` (`278` L), `gui/components/timer_only/{__init__,contracts,fullscreen_view,mini_hud_view,window}.py`
+  - `gui/timer_only_bridge.py` (`180` L), `gui/components/settings_{interface_grid,view,deck}.py`, `gui/settings_window.py` (`357` L), `gui/app_event_bridge.py` (`328` L)
+  - `tests/test_{timer_only_window,timer_only_transparent_bg}.py`, `memory.md` (`S.No 047`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`mini_overlay.py`, `unified_app.py`, `system_tray.py` untouched)
+- **Technical Description:** Completed `TASK-TIMER-ONLY-TRANSPARENT-BG-001`: added `TRANSPARENT_KEY_COLOR = "#010203"` (`gui/theme.py` `105` L), persisted `timer_only_fullscreen_transparent` & `timer_only_mini_transparent` (`core/config.py` `226` L), added `set_transparent_background()` circular backing disc (`circular_gauge.py` `278` L), wired Full-Screen `◐ Transparent BG` / `◼ Solid BG` toggle pill & floating hint (`fullscreen_view.py` `182` L), Mini HUD right-click `Transparent Background` checkbutton & circular rim (`mini_hud_view.py` `188` L), `TimerOnlyWindow` per-mode transparency state (`window.py` `226` L, `contracts.py` `112` L), bidirectional bridge sync (`timer_only_bridge.py` `180` L), `Settings > Interface` toggles (`settings_interface_grid.py` `149` L, `settings_view.py` `427` L, `settings_deck.py` `244` L, `settings_window.py` `357` L, `app_event_bridge.py` `328` L), authored `test_timer_only_transparent_bg.py` (`317` L) & updated `test_timer_only_window.py` (`287` L), pruned `temp_prompt/timer_only_transparent_bg/` (keeping `README.md`) & caches, and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 047`).
 - **Verification & Certification:**
-  - `pytest` **211/211** (+ 41 subtests, `58.90s`) | `unittest discover` **211/211** (`55.062s`, `0` skips, `0` errors) | `SmartShutdown.exe --help` / `py_compile` / `smart_shutdown.py --help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`) | `README` `30/30` links PASS
+  - `pytest -v` **229 passed, 48 subtests passed** (`62.00s`) | `unittest discover` **229/229** (`55.832s`) | `smart_shutdown.py --help` `exit code 0`
+  - Live Tk `-transparentcolor` cycle (`'' -> '#010203' -> ''`, `0` `TclError`) | `py_compile` `16/16` & Rule 28 `54/54` fn PASS
+  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
 

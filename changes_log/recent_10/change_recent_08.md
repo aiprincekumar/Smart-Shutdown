@@ -1,14 +1,15 @@
-﻿# Change Entry: CHG-20261203-001
-- **Change ID:** CHG-20261203-001
-- **Timestamp:** 2026-12-03 01:28:00
+﻿# Change Entry: CHG-20261204-001
+- **Change ID:** CHG-20261204-001
+- **Timestamp:** 2026-12-04 02:46:40
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-MODERN-SLIDER-DEFAULT-MARKER-001
-- **Authorization Token:** AUTH-MGR-20261203-SLIDER-REL-001 (QA: AUTH-MGR-20261203-SLIDER-QA-002)
+- **Task ID:** TASK-BUILD-EXE-GITHUB-RELEASE-001
+- **Authorization Token:** AUTH-MGR-20261204-REL110-QA (Independent Level 4 QA)
 - **Target Files:**
-  - `gui/theme.py` (`102` L), `gui/components/modern_slider.py` (`459` L), `gui/components/settings_card_builders.py` (`420` L), `gui/components/settings_deck.py` (`240` L), `gui/settings_window.py` (`353` L)
-  - `tests/test_modern_slider_default_marker.py` (`145` L), `tests/test_settings_sliders_ux.py` (`360` L), `memory.md` (`S.No 043`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Completed `TASK-MODERN-SLIDER-DEFAULT-MARKER-001`: added `SLIDER_DEFAULT_MARKER*` tokens (`gui/theme.py` `102` L); extended `ModernSlider` (`gui/components/modern_slider.py` `459` L) with `SliderSpec.default_value`, `_default_x()`, `_is_default_marker_hit()` (`7x11px`), `_draw_default_marker()` (`default_marker` tick + center dot), hover highlight, `reset_to_default()`, and `4px` drag-guard click-to-reset; wired `SettingsConfig` `default_value` across all 8 `SettingsView` (`settings_card_builders.py` `420` L), 5 `SettingsDeck` (`240` L), and 4 `SettingsWindow` (`353` L) sliders; authored `tests/test_modern_slider_default_marker.py` (`145` L) & aligned `tests/test_settings_sliders_ux.py` (`360` L), cleaned caches, and synced dual `memory.md` (`S.No 043`).
+  - `pyproject.toml`, `package.json`, `installer/{build_optimized.bat,smart_shutdown.iss,RELEASE_v1.1.0.md}`, `README.md`, `CHANGELOG.md`, `.gitleaksignore` (`c5f0a1c`, tag `v1.1.0` `542fc78`)
+  - `dist/smart_shutdown.dist/SmartShutdown.exe` (`58,074,624` B / `55.38 MB`), `output/Setup_Smart_Shutdown_v1.1.0.exe` (`25,914,513` B / `24.71 MB`)
+  - GitHub Release `v1.1.0`, `memory.md` (`S.No 045`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Independent Level 4 QA & Post-Release Sync for `Smart Shutdown v1.1.0` (`TASK-BUILD-EXE-GITHUB-RELEASE-001`): verified release metadata, `build_optimized.bat` (`.venv`, `.ico`, `PyLibreHardwareMonitorLib\dll`), standalone `SmartShutdown.exe` (`--help` `exit 0`), Inno Setup 6 `Setup_Smart_Shutdown_v1.1.0.exe` (SHA-256 `7CC63651E8A32BC98029BD58BA137D85054CC6DF37D681225E918061C87D4923`), live GitHub Release [`v1.1.0`](https://github.com/aiprincekumar/Smart-Shutdown/releases/tag/v1.1.0) (`HTTP/1.1 200 OK`, `Content-Length: 25914513` byte-matched), and `origin/master` + tag parity; pruned `temp_prompt/build_exe_and_github_release/` (preserving `temp_prompt/README.md`) & test caches while keeping `output/*.exe`/`dist/`/`data/`/`PID 2844`, and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 045`).
 - **Verification & Certification:**
-  - `pytest` **201/201** (`58.89s`) | `unittest discover` **201/201** (`53.927s`, 0 skips, 0 `Tcl_AsyncDelete`) | `py_compile` & `--help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
+  - `pytest` **211/211** (+ 41 subtests, `58.90s`) | `unittest discover` **211/211** (`55.062s`, `0` skips, `0` errors) | `SmartShutdown.exe --help` / `py_compile` / `smart_shutdown.py --help` `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`) | `README` `30/30` links PASS
 

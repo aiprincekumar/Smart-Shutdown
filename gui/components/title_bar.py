@@ -8,7 +8,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 import tkinter as tk
 from enum import Enum
-from typing import Optional, Callable, Union
+from typing import Optional, Callable, Union, Tuple
 
 from gui.theme import (
     BG_SURFACE, BG_SUBSURFACE, BG_HOVER, BORDER_MUTED, BORDER_CARD, TEXT_PRIMARY,
@@ -91,7 +91,8 @@ class TitleBarComponent(tk.Frame):
 
     def _build_right_cluster(self) -> None:
         """Construct strictly icon-only window control buttons (pinned to right)."""
-        right = tk.Frame(self, bg=BG_SURFACE)
+        self.right_cluster = tk.Frame(self, bg=BG_SURFACE)
+        right = self.right_cluster
         right.pack(side="right", fill="y")
 
         self.btn_hud = self._create_icon_btn(
@@ -116,7 +117,8 @@ class TitleBarComponent(tk.Frame):
 
     def _build_left_cluster(self) -> None:
         """Construct sequential left cluster: Branding -> AI Pill -> Sentinel Pill -> Mode Switcher."""
-        left = tk.Frame(self, bg=BG_SURFACE)
+        self.left_cluster = tk.Frame(self, bg=BG_SURFACE)
+        left = self.left_cluster
         left.pack(side="left", fill="both", expand=True)
 
         # 1. Branding: Shield icon + Smart Shutdown
@@ -265,6 +267,39 @@ class TitleBarComponent(tk.Frame):
             return
         self.btn_max.config(text="❐" if is_maximized else "☐")
         self.btn_max.tooltip = "Restore Window" if is_maximized else "Maximize Window"
+
+    def get_draggable_widgets(self) -> Tuple[tk.Misc, ...]:
+        """Return deduplicated non-button titlebar widgets eligible for window drag."""
+        excluded = {
+            getattr(self, name, None)
+            for name in ("btn_mode", "btn_hud", "btn_min", "btn_max", "btn_close")
+        }
+        ordered: list[tk.Misc] = []
+        seen: set[int] = set()
+
+        def _try_add(widget: Optional[tk.Misc]) -> bool:
+            if widget is None or widget in excluded or isinstance(widget, tk.Button):
+                return False
+            wid = id(widget)
+            if wid in seen:
+                return False
+            seen.add(wid)
+            ordered.append(widget)
+            return True
+
+        roots = (self, getattr(self, "left_cluster", None), getattr(self, "right_cluster", None))
+        for w in (*roots, getattr(self, "lbl_branding", None), getattr(self, "pill_ai", None), getattr(self, "pill_sentinel", None)):
+            _try_add(w)
+        stack: list[tk.Misc] = [w for w in reversed(roots) if w is not None]
+        while stack:
+            parent = stack.pop()
+            get_children = getattr(parent, "winfo_children", None)
+            if not callable(get_children):
+                continue
+            for child in get_children():
+                if _try_add(child):
+                    stack.append(child)
+        return tuple(ordered)
 
     def _cycle_mode(self) -> None:
         """Cycle through Live -> Demo (30s) -> Simulation -> Live."""

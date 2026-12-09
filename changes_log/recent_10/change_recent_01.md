@@ -1,15 +1,15 @@
-﻿# Change Entry: CHG-20261206-001
-- **Change ID:** CHG-20261206-001
-- **Timestamp:** 2026-12-06 00:12:40
+﻿# Change Entry: CHG-20261209-001
+- **Change ID:** CHG-20261209-001
+- **Timestamp:** 2026-12-09 17:11:08
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001 (alias: TASK-REENABLE-MONITOR-DPMS-001)
-- **Authorization Token:** AUTH-MGR-20261205-REENABLE-DPMS-QA1 (Independent QA) | AUTH-MGR-20261205-REENABLE-DPMS-001 (Impl) | AUTH-MGR-20261205-REENABLE-DPMS-MEM1 (Sync)
+- **Task ID:** TASK-TITLEBAR-CLICK-CRASH-FIX-001
+- **Authorization Token:** AUTH-MGR-20261209-TITLEBAR-QA1 (Independent QA GRADE_A_PLUS) | AUTH-MGR-20261209-TITLEBAR-P1..P3 (Diag/Fix/Tests) | AUTH-MGR-20261209-TITLEBAR-SYNC1 (Post-QA Sync)
 - **Target Files:**
-  - `core/monitor_power.py` (`77` L, `2,714` B)
-  - `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B)
-  - `memory.md` (`S.No 052`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`core/dashboard_actions.py`, `core/feature_registry.py`, `gui/dashboard_action_bridge.py`, `data/`, `logs/`, `output/*.exe`, `dist/`, `.agents/rules/` untouched)
-- **Technical Description:** Completed `TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001`: changed `core/monitor_power.py` line 22 `MONITOR_DPMS_ENABLED: bool = False` -> `True` (`77` L, `2,714` B) while keeping `core/dashboard_actions.py` (`KEEP_AWAKE_ENABLED=True`, `190` L), `core/feature_registry.py` (`keep_awake` & `toggle_monitor` `default_enabled=True`, `188` L), and `gui/dashboard_action_bridge.py` (`234` L) untouched; updated `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B) docstring and renamed `TestDpmsDefaultDisabledAndReversible` -> `TestDpmsDefaultEnabledAndReversible` (5 mocked tests + 7 preserved `TestKeepAwakeDefaultAndReversible` tests); pruned test caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 052`).
+  - `core/win32_window.py` (`301` L, `10,723` B, max fn `31` L), `gui/window_chrome_bridge.py` (`381` L, `13,980` B, max fn `25` L)
+  - `tests/test_titlebar_drag_smooth.py` (`399` L, `20,435` B, max fn `41` L), `tests/test_titlebar_live_smoke.py` (`254` L, `8,931` B, max fn `18` L)
+  - `memory.md` (`S.No 055`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`gui/unified_app.py`, `gui/components/title_bar.py`, `data/`, `logs/`, `output/`, `dist/`, `.agents/rules/` untouched; committed & pushed to origin/master)
+- **Technical Description:** Completed `TASK-TITLEBAR-CLICK-CRASH-FIX-001`: eliminated synchronous `SendMessageW(WM_NCLBUTTONDOWN)` modal `SC_MOVE` GIL release (`tstate=NULL`) crashing `_tkinter` (`0xC0000409`) on `UnifiedSentinelApp.after(100, _process_events)` and untyped 32-bit `windll.user32` calls; centralized 17 64-bit Win32 APIs (`_USER32_CONFIGURED_REF`), added HWND/style/work-area/minimize helpers, and hardened `begin_native_drag()` to `PostMessageW` in `core/win32_window.py` (`301` L); set `_should_use_native_drag() == False`, removed raw `ctypes`/`windll.user32` calls, and routed coalesced 64-bit drag (`GetCursorPos` + `GetWindowRect` + `move_hwnd_pos` + `after_idle`/`8ms`) in `gui/window_chrome_bridge.py` (`381` L); aligned 3 unit tests (`test_titlebar_drag_smooth.py` `399` L) and authored 4 unmocked `-X faulthandler` live smoke tests (`test_titlebar_live_smoke.py` `254` L); pruned `temp_prompt/titlebar_click_crash_fix/` & caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 055`).
 - **Verification & Certification:**
-  - `pytest` **57/57** targeted (`7` suites, +13 subtests, `11.69s`) | **289/289** full (+75 subtests, `98.84s`, `0` failed, `0` skipped) | `unittest` **36/36** targeted (`4` suites, `5.870s`)
-  - `py_compile` & `smart_shutdown.py --help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
+  - Targeted `pytest`: **39/39** (`32.31s`, `exit 0`) | Full `pytest`: **340/340** + `75` subtests (`127.80s`, `0` skipped, `exit 0`) | Full `unittest discover`: **325/325** (`113.788s`, `OK`, `exit 0`)
+  - Live `-X faulthandler` smoke: **4/4** (`14.587s`, `exit 0`) | `py_compile` (`6` files) & `smart_shutdown.py --help` `exit 0`
+  - `npm run rules:check`: **13/13 PASS** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`, `exit 0`)

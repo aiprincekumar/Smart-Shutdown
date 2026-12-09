@@ -1,14 +1,14 @@
-﻿# Change Entry: CHG-20261202-004
-- **Change ID:** CHG-20261202-004
-- **Timestamp:** 2026-12-02 05:20:00
+﻿# Change Entry: CHG-20261203-001
+- **Change ID:** CHG-20261203-001
+- **Timestamp:** 2026-12-03 01:28:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-SETTINGS-SLIDERS-UX-001
-- **Authorization Token:** AUTH-MGR-20261202-SLIDERS-REL
+- **Task ID:** TASK-MODERN-SLIDER-DEFAULT-MARKER-001
+- **Authorization Token:** AUTH-MGR-20261203-SLIDER-REL-001 (QA: AUTH-MGR-20261203-SLIDER-QA-002)
 - **Target Files:**
-  - `gui/theme.py` (`99` L), `gui/components/modern_slider.py` (`393` L), `gui/components/settings_card_builders.py` (`418` L), `gui/components/settings_deck.py` (`239` L), `gui/settings_window.py` (`353` L)
-  - `tests/test_settings_sliders_ux.py` (`366` L), `memory.md` (`S.No 041`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Completed `TASK-SETTINGS-SLIDERS-UX-001`: added `SLIDER_*` Fluent Dark tokens in `gui/theme.py` (`99` L) and built `ModernSlider` (`SliderSpec`, `SliderStyle`, `format_slider_value()`, `_SyncedScale`, rounded trough, cyan fill, 14px thumb + 18px halo, `-`/`+` nudge buttons, keyboard navigation, focus-gated mousewheel) in `gui/components/modern_slider.py` (`393` L); upgraded `add_slider_card()` with accent pill badges and `ModernSlider` across all 8 `SettingsView` sliders (`settings_card_builders.py` `418` L), upgraded all 5 `SettingsDeck` sliders (`_DECK_SLIDER_SPECS`, muted `Unlimited` pill/title/slider sync in `settings_deck.py` `239` L) and all 4 `SettingsWindow` compact sliders (`_WindowSliderSpec` in `settings_window.py` `353` L); authored 4-battery `tests/test_settings_sliders_ux.py` (`366` L), pruned `temp_prompt/settings_sliders_ux/` & caches, and synced dual `memory.md` (`S.No 041`).
+  - `gui/theme.py` (`102` L), `gui/components/modern_slider.py` (`459` L), `gui/components/settings_card_builders.py` (`420` L), `gui/components/settings_deck.py` (`240` L), `gui/settings_window.py` (`353` L)
+  - `tests/test_modern_slider_default_marker.py` (`145` L), `tests/test_settings_sliders_ux.py` (`360` L), `memory.md` (`S.No 043`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-MODERN-SLIDER-DEFAULT-MARKER-001`: added `SLIDER_DEFAULT_MARKER*` tokens (`gui/theme.py` `102` L); extended `ModernSlider` (`gui/components/modern_slider.py` `459` L) with `SliderSpec.default_value`, `_default_x()`, `_is_default_marker_hit()` (`7x11px`), `_draw_default_marker()` (`default_marker` tick + center dot), hover highlight, `reset_to_default()`, and `4px` drag-guard click-to-reset; wired `SettingsConfig` `default_value` across all 8 `SettingsView` (`settings_card_builders.py` `420` L), 5 `SettingsDeck` (`240` L), and 4 `SettingsWindow` (`353` L) sliders; authored `tests/test_modern_slider_default_marker.py` (`145` L) & aligned `tests/test_settings_sliders_ux.py` (`360` L), cleaned caches, and synced dual `memory.md` (`S.No 043`).
 - **Verification & Certification:**
-  - `pytest` **184/184** (+ 32 subtests) | `unittest` **184/184** | `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks
+  - `pytest` **201/201** (`58.89s`) | `unittest discover` **201/201** (`53.927s`, 0 skips, 0 `Tcl_AsyncDelete`) | `py_compile` & `--help` `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
 

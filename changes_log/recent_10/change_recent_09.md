@@ -1,14 +1,15 @@
-﻿# Change Entry: CHG-20261202-005
-- **Change ID:** CHG-20261202-005
-- **Timestamp:** 2026-12-02 05:45:00
+﻿# Change Entry: CHG-20261203-002
+- **Change ID:** CHG-20261203-002
+- **Timestamp:** 2026-12-04 00:04:00
 - **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-WINDOW-CLOSE-TRAY-FIX-002
-- **Authorization Token:** AUTH-MGR-20261202-CLOSE-TRAY-REL (QA: AUTH-MGR-20261202-CLOSE-TRAY-QA2)
+- **Task ID:** TASK-DASHBOARD-DYNAMIC-ACTION-INTERFACE-001
+- **Authorization Token:** AUTH-MGR-20261203-DYNBTN-QA3 (Independent Level 4 QA Pass 3)
 - **Target Files:**
-  - `core/system_tray.py` (`230` L), `core/win32_tray.py` (`236` L), `gui/tray_lifecycle.py` (`133` L), `gui/unified_app.py` (`297` L), `gui/components/title_bar.py` (`268` L), `gui/app_event_bridge.py` (`294` L), `gui/components/settings_card_builders.py` (`418` L), `gui/settings_window.py` (`351` L), `gui/history_bridge.py` (`103` L)
-  - `tests/test_window_close_and_tray_regression.py` (`337` L), `tests/test_history_all_events_wiring.py` (`306` L), `memory.md` (`S.No 042`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
-- **Technical Description:** Completed `TASK-WINDOW-CLOSE-TRAY-FIX-002`: added pure-`ctypes` `Win32TrayIcon` (`core/win32_tray.py` `236` L; single-click `WM_LBUTTONUP`, `_cleanup_lock`, `TaskbarCreated`, `TrackPopupMenu`) and wired `_make_pystray_action` (`co_argcount=2`) + `default=e.is_default`, Win32 fallback, & `bool(False)` `start_tray_icon()` guard (`core/system_tray.py` `230` L); extracted `gui/tray_lifecycle.py` (`133` L; `init_app_tray_icon`, immediate clean exit when `minimize_to_tray=False` w/ zero `CloseConfirmDialog` & zero Mini HUD, `restore_master_window_from_tray` wording, `_cleanup_done`); wired `TitleBarComponent.set_close_tooltip` (`268` L), `SettingsWindow._on_close_requested` (`351` L), `settings_card_builders.py` (`418` L), `unified_app.py` (`297` L), `app_event_bridge.py` (`294` L), & `history_bridge.py` (`103` L); authored `tests/test_window_close_and_tray_regression.py` (`337` L) & aligned `tests/test_history_all_events_wiring.py` (`306` L), pruned caches, and synced dual `memory.md` (`S.No 042`).
+  - `core/dashboard_actions.py` (`162` L), `core/config.py` (`228` L), `gui/dashboard_action_bridge.py` (`139` L), `gui/app_event_bridge.py` (`296` L), `gui/unified_app.py` (`298` L)
+  - `gui/components/dashboard_view.py` (`349` L), `gui/components/settings_interface_grid.py` (`105` L), `gui/components/settings_view.py` (`400` L), `gui/components/settings_deck.py` (`241` L)
+  - `tests/test_dashboard_dynamic_action.py` (`246` L), `tests/test_settings_monitoring_tab.py` (`362` L), `memory.md` (`S.No 044`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*`
+- **Technical Description:** Completed `TASK-DASHBOARD-DYNAMIC-ACTION-INTERFACE-001`: created 7-action `DASHBOARD_ACTION_SPECS` SSOT (`core/dashboard_actions.py` `162` L) and persisted `dashboard_custom_button_action` in `SettingsConfig` (`core/config.py` `228` L); added `gui/dashboard_action_bridge.py` (`139` L) with `_ACTION_HANDLERS` dispatch + `execute_shutdown()` + `is_running_under_test()` guard and upgraded `DashboardView` slot `(0, 2)` (`349` L, `set_custom_action()`, `btn_monitor` alias, preserved Tray DPMS `_on_toggle_monitor_clicked` in `unified_app.py` `298` L, live Save sync in `app_event_bridge.py` `296` L); built 6th `Interface` sub-tab (`settings_interface_grid.py` `105` L, `settings_view.py` `400` L) and preserved field in `SettingsDeck.get_config()` (`241` L); authored `test_dashboard_dynamic_action.py` (`246` L) & aligned `test_settings_monitoring_tab.py` (`362` L), pruned `temp_prompt/dashboard_dynamic_action_button/`, and synced dual `memory.md` (`S.No 044`).
 - **Verification & Certification:**
-  - `.venv` `pytest` **197/197** (`51.19s`) + real `pystray.Icon` (`6` items, `default=True`, `argcount=2`) | `.local` `unittest` **197/197** (`44.056s`) | `py_compile` & `--help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit 0`) | `gitleaks`: **0** leaks (`29` commits & `--no-git`)
+  - `pytest` **211/211** (+ 41 subtests, `55.06s`) | `unittest discover` **211/211** (`49.131s`, 0 skips, 0 errors) | `py_compile` & `--help` `exit code 0`
+  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
 
