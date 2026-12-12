@@ -46,3 +46,14 @@ dist/
 build/
 output/
 *.egg-info/
+
+# Scratch, Test Coverage & Tool Caches
+scratch/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
