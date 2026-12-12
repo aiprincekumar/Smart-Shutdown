@@ -5,10 +5,12 @@ Manages Full-Screen and Mini Timer HUD Only states with HWND_TOPMOST enforcement
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
+import sys
 import tkinter as tk
 from typing import Any, Callable, Dict, Optional
 
-from core.win32_window import make_hwnd_topmost
+from core.app_closer import is_running_under_test
+from core.win32_window import make_hwnd_topmost, prepare_hwnd_for_tray_hide, resolve_top_level_hwnd
 from gui.components.circular_gauge import CircularCountdownGauge
 from gui.components.timer_only.contracts import (
     TimerCountdownSnapshot,
@@ -19,18 +21,21 @@ from gui.components.timer_only.contracts import (
 from gui.components.timer_only.fullscreen_view import build_fullscreen_view
 from gui.components.timer_only.mini_hud_view import build_mini_hud_view
 from gui.theme import BG_BASE
+from gui.window_reveal_staging import begin_alpha_staging, end_alpha_staging
 
 
 class TimerOnlyWindow(tk.Toplevel):
     """Dedicated Timer Only window enforcing exclusive Full-Screen and Mini HUD modes."""
 
     def __init__(self, parent: tk.Tk, mode: str = "fullscreen", **kwargs: Any):
+        snapshot = kwargs.pop("snapshot", None)
         transparent_fullscreen = bool(kwargs.pop("transparent_fullscreen", False))
         transparent_mini = bool(kwargs.pop("transparent_mini", False))
         on_transparency_change = kwargs.pop("on_transparency_change", None)
         super().__init__(parent, bg=BG_BASE, **kwargs)
+        self.withdraw()
         self._mode: str = normalize_timer_only_mode(mode)
-        self._snapshot: TimerCountdownSnapshot = TimerCountdownSnapshot()
+        self._snapshot: TimerCountdownSnapshot = snapshot if isinstance(snapshot, TimerCountdownSnapshot) else TimerCountdownSnapshot()
         self._transparent_by_mode: Dict[str, bool] = {
             "fullscreen": transparent_fullscreen,
             "mini": transparent_mini,
@@ -49,6 +54,7 @@ class TimerOnlyWindow(tk.Toplevel):
         self.bind("<F11>", lambda _e: self.toggle_mode())
 
         self._rebuild_for_mode(self._mode)
+        self._reveal_atomically(focus=False)
 
     @property
     def mode(self) -> str:
@@ -99,17 +105,35 @@ class TimerOnlyWindow(tk.Toplevel):
         except tk.TclError:
             return False
 
+    def _reveal_atomically(self, focus: bool = False) -> None:
+        """Map TimerOnlyWindow behind alpha=0.0 staging and enforce topmost z-order."""
+        saved_alpha = begin_alpha_staging(self)
+        self.deiconify()
+        try:
+            self.attributes("-topmost", True)
+        except Exception:
+            pass
+        self.update_idletasks()
+        end_alpha_staging(self, saved_alpha)
+        if focus:
+            self.lift()
+        self._enforce_topmost()
+        if focus:
+            self.focus_force()
+
     def show_mode(self, mode: str = "fullscreen") -> None:
         """Show the window in the requested mode ('fullscreen' or 'mini')."""
         target = normalize_timer_only_mode(mode)
         if target != self._mode or self._container is None:
+            if self.is_visible():
+                try:
+                    self.withdraw()
+                except tk.TclError:
+                    pass
             self._rebuild_for_mode(target)
         elif self._view_handle is not None:
             self._view_handle.apply_transparency(self.is_transparent)
-        self.deiconify()
-        self.lift()
-        self._enforce_topmost()
-        self.focus_force()
+        self._reveal_atomically(focus=True)
 
     def set_mode(self, mode: str) -> None:
         """Switch exclusively between 'fullscreen' and 'mini' modes."""
@@ -121,7 +145,19 @@ class TimerOnlyWindow(tk.Toplevel):
         self.show_mode(next_mode)
 
     def hide_window(self) -> None:
-        """Hide the Timer Only window without destroying it."""
+        """Hide the Timer Only window without destroying it or triggering Focus Assist."""
+        if self._mode == "fullscreen":
+            try:
+                self.attributes("-topmost", False)
+            except Exception:
+                pass
+            if sys.platform == "win32" and not is_running_under_test():
+                try:
+                    hwnd = resolve_top_level_hwnd(int(self.winfo_id()))
+                    if hwnd > 0:
+                        prepare_hwnd_for_tray_hide(hwnd, clear_topmost=True)
+                except Exception:
+                    pass
         try:
             self.withdraw()
         except tk.TclError:
@@ -204,7 +240,6 @@ class TimerOnlyWindow(tk.Toplevel):
         self._btn_transparent = handle.btn_transparent
         self._mini_context_menu = handle.context_menu
         self.update_idletasks()
-        self._enforce_topmost()
         self.update_snapshot(self._snapshot)
 
     def destroy(self) -> None:

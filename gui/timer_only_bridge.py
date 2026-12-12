@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """gui.timer_only_bridge: Lifecycle, snapshot, and state-sync bridge for TimerOnlyWindow."""
 
 import tkinter as tk
@@ -67,11 +67,13 @@ def show_timer_only_window(app: Any, mode: str = "fullscreen") -> None:
     if not getattr(app, "_is_running", True) or (hasattr(app, "winfo_exists") and not _safe(app.winfo_exists)):
         return
     fs_t, mini_t = _transparency_flags_from_config(app)
+    snap = build_timer_only_snapshot(app)
     to_win = getattr(app, "timer_only_win", None)
     if to_win is None or not _safe(to_win.winfo_exists):
         to_win = TimerOnlyWindow(
             app,
             mode=mode,
+            snapshot=snap,
             transparent_fullscreen=fs_t,
             transparent_mini=mini_t,
             on_transparency_change=lambda m, flag: handle_timer_only_transparency_change(app, m, flag),
@@ -79,8 +81,8 @@ def show_timer_only_window(app: Any, mode: str = "fullscreen") -> None:
         app.timer_only_win = to_win
     else:
         _safe(to_win.set_mode_transparency, fs_t, mini_t)
+        to_win.update_snapshot(snap)
         to_win.show_mode(mode)
-    to_win.update_snapshot(build_timer_only_snapshot(app))
 
 
 def sync_timer_only_transparency(app: Any, config: Any = None) -> None:
@@ -177,11 +179,13 @@ def sync_timer_only_state(app: Any, state_name: str, context: Optional[Dict[str,
         pass
 
 
-def hide_fullscreen_timer_only(app: Any) -> None:
-    """Withdraw a visible fullscreen TimerOnlyWindow before lifting the restored cockpit."""
+def hide_fullscreen_timer_only(app: Any) -> bool:
+    """Withdraw a visible fullscreen TimerOnlyWindow; return True when one was hidden."""
     to_win = getattr(app, "timer_only_win", None)
     if to_win is not None and bool(_safe(to_win.is_visible)) and getattr(to_win, "mode", None) == "fullscreen":
         _safe(to_win.hide_window)
+        return True
+    return False
 
 
 def destroy_timer_only_window(app: Any) -> None:

@@ -258,11 +258,12 @@ class TestBattery2SilentTrayAndHudDispatch(unittest.TestCase):
 
     def test_minimize_and_hide_to_tray_notify_when_not_silent(self) -> None:
         with _open_tray_notify_app("window", minimize_to_tray=True) as (app, notify_spy, tray_mock):
-            app.attributes("-alpha", 0.0); app._on_window_close_request()
+            app.attributes("-alpha", 0.0); app._on_window_close_request(); app.update()
             self.assertEqual(app.wm_state(), "withdrawn"); _assert_notified(self, notify_spy, tray_mock, 1)
-            app.restore_master_window(); minimize_app_to_background(app)
+            app.restore_master_window(); app.attributes("-alpha", 0.0); minimize_app_to_background(app); app.update()
             self.assertEqual(app.wm_state(), "withdrawn"); _assert_notified(self, notify_spy, tray_mock, 2)
-            app.restore_master_window(); dock_app_to_tray(app); _assert_notified(self, notify_spy, tray_mock, 3)
+            app.restore_master_window(); app.attributes("-alpha", 0.0); dock_app_to_tray(app); app.update()
+            self.assertEqual(app.wm_state(), "withdrawn"); _assert_notified(self, notify_spy, tray_mock, 3)
 
         with _open_tray_notify_app("window", minimize_to_tray=True, silent_startup=True) as (app_s, notify_spy, tray_mock):
             app_s.attributes("-alpha", 0.0); app_s._on_window_close_request(); minimize_app_to_background(app_s)

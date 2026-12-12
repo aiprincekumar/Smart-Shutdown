@@ -14,14 +14,19 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from core.history.models import normalize_history_record
 from gui.components.history_cards import render_empty_state, render_history_card, render_load_more_row
+from gui.components.history_layout import (
+    apply_history_cards_layout, apply_history_toolbar_layout, build_history_toolbar,
+)
 from gui.components.history_presenter import (
-    DATE_FILTER_OPTIONS, PAGE_SIZE, SUBTAB_DEFS, build_history_csv, build_history_input,
+    PAGE_SIZE, SUBTAB_DEFS, build_history_csv, build_history_input,
     compute_history_kpis, matches_history_filter, slice_history_page, upsert_event_record, write_history_csv_file,
 )
 from gui.components.slim_scrollbar import SlimScrollableFrame
+from gui.responsive import ResponsiveMetrics
+from gui.responsive_fonts import get_named_font
 from gui.theme import (
     ACCENT_CYAN, BG_BASE, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_MUTED,
-    FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
+    STATUS_AMBER, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
 )
 
 
@@ -41,6 +46,7 @@ class HistoryView(tk.Frame):
         self._event_ids: set = set()
         self._subtab_buttons: Dict[str, tk.Button] = {}
         self.btn_load_more: Optional[tk.Button] = None
+        self._layout_cols: int = 1
         self._build_ui()
         if self.history_store is not None:
             self.load_events(self.history_store.get_events())
@@ -49,38 +55,9 @@ class HistoryView(tk.Frame):
             self._render_cards()
 
     def _build_ui(self) -> None:
-        self._build_toolbar()
-        self._build_kpi_row()
-        self._build_scroll_viewport()
-        self._build_action_bar()
+        self._build_toolbar(); self._build_kpi_row(); self._build_scroll_viewport(); self._build_action_bar()
 
-    def _build_toolbar(self) -> None:
-        """Construct compact single-row 6-subtab toolbar fitting 720px breakpoint."""
-        self.toolbar = tk.Frame(self, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=5, pady=4)
-        self.toolbar.pack(fill="x", padx=4, pady=(2, 4))
-        left = tk.Frame(self.toolbar, bg=BG_SURFACE)
-        left.pack(side="left")
-        for tid, label in SUBTAB_DEFS:
-            act = (tid == self.active_subtab)
-            btn = tk.Button(
-                left, text=label, font=FONT_BADGE, bg="#0D2535" if act else BG_SUBSURFACE,
-                fg=ACCENT_CYAN if act else TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
-                relief="flat", bd=0, padx=5, pady=3, cursor="hand2", command=lambda t=tid: self.set_subtab(t),
-            )
-            btn.pack(side="left", padx=1)
-            self._subtab_buttons[tid] = btn
-        right = tk.Frame(self.toolbar, bg=BG_SURFACE)
-        right.pack(side="right")
-        tk.Label(right, text="🔍", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE).pack(side="left", padx=2)
-        self.search_var = tk.StringVar()
-        self.entry_search = tk.Entry(right, textvariable=self.search_var, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY, insertbackground=TEXT_PRIMARY, font=FONT_BODY, relief="flat", highlightthickness=1, highlightbackground=BORDER_MUTED, width=12)
-        self.entry_search.pack(side="left", padx=(0, 4))
-        self.search_var.trace_add("write", lambda *_: self.filter_history(self.search_var.get()))
-        self.date_var = tk.StringVar(value="All Dates")
-        self.opt_date = tk.OptionMenu(right, self.date_var, *DATE_FILTER_OPTIONS, command=self._on_date_changed)
-        self.opt_date.config(bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, font=FONT_BADGE, highlightthickness=1, highlightbackground=BORDER_MUTED, bd=0, padx=4, pady=2, relief="flat", cursor="hand2")
-        self.opt_date["menu"].config(bg=BG_SURFACE, fg=TEXT_PRIMARY, activebackground=BG_HOVER, activeforeground=ACCENT_CYAN)
-        self.opt_date.pack(side="left")
+    def _build_toolbar(self) -> None: build_history_toolbar(self)
 
     def _build_kpi_row(self) -> None:
         self.kpi_row = tk.Frame(self, bg=BG_BASE)
@@ -94,27 +71,36 @@ class HistoryView(tk.Frame):
     def _create_kpi_chip(self, parent: tk.Widget, col: int, title: str, color: str) -> tk.Label:
         card = tk.Frame(parent, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=8, pady=4)
         card.grid(row=0, column=col, padx=3, sticky="ew")
-        lbl = tk.Label(card, text=title, font=FONT_BADGE, fg=color, bg=BG_SURFACE)
+        lbl = tk.Label(card, text=title, font=get_named_font(self, "FONT_BADGE"), fg=color, bg=BG_SURFACE)
         lbl.pack(anchor="center")
         return lbl
 
     def _build_scroll_viewport(self) -> None:
-        """Create 5px SlimScrollableFrame viewport and preserve backward-compatible aliases."""
         self.history_viewport = SlimScrollableFrame(self, bg=BG_BASE, canvas_height=280)
         self.history_viewport.pack(fill="both", expand=True, padx=4, pady=2)
         self.canvas, self.scrollbar, self.cards_frame = self.history_viewport.canvas, self.history_viewport.scrollbar, self.history_viewport.inner_frame
 
     def _build_action_bar(self) -> None:
+        fb, fbg = get_named_font(self, "FONT_BODY_BOLD"), get_named_font(self, "FONT_BADGE")
         self.action_bar = tk.Frame(self, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
         self.action_bar.pack(fill="x", padx=4, pady=(2, 4))
-        self.btn_clear = tk.Button(self.action_bar, text="🧹 Clear History", font=FONT_BODY_BOLD, bg=BG_SUBSURFACE, fg=STATUS_AMBER, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=10, pady=4, cursor="hand2", command=self._on_clear_clicked)
+        self.btn_clear = tk.Button(self.action_bar, text="🧹 Clear History", font=fb, bg=BG_SUBSURFACE, fg=STATUS_AMBER, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=10, pady=4, cursor="hand2", command=self._on_clear_clicked)
         self.btn_clear.pack(side="left", padx=4)
-        self.lbl_count = tk.Label(self.action_bar, text="Showing 0 of 0", font=FONT_BADGE, fg=TEXT_SECONDARY, bg=BG_SURFACE)
-        self.lbl_count.pack(side="left", padx=(8, 4))
-        self.lbl_status = tk.Label(self.action_bar, text="", font=FONT_BADGE, fg=STATUS_EMERALD, bg=BG_SURFACE)
-        self.lbl_status.pack(side="left", padx=6)
-        self.btn_export_csv = tk.Button(self.action_bar, text="📤 Export CSV", font=FONT_BODY_BOLD, bg="#0D2535", fg=ACCENT_CYAN, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=12, pady=4, cursor="hand2", command=self._on_export_click)
+        self.lbl_count = tk.Label(self.action_bar, text="Showing 0 of 0", font=fbg, fg=TEXT_SECONDARY, bg=BG_SURFACE); self.lbl_count.pack(side="left", padx=(8, 4))
+        self.lbl_status = tk.Label(self.action_bar, text="", font=fbg, fg=STATUS_EMERALD, bg=BG_SURFACE); self.lbl_status.pack(side="left", padx=6)
+        self.btn_export_csv = tk.Button(self.action_bar, text="📤 Export CSV", font=fb, bg="#0D2535", fg=ACCENT_CYAN, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=12, pady=4, cursor="hand2", command=self._on_export_click)
         self.btn_export_csv.pack(side="right", padx=4)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        """Apply responsive toolbar stacking and 1/2-column card reflow."""
+        apply_history_toolbar_layout(self, metrics.width)
+        new_cols = 2 if metrics.tier == "wide" else 1
+        if new_cols != self._layout_cols:
+            self._layout_cols = new_cols
+            load_row = self.btn_load_more.master if self.btn_load_more is not None else None
+            cards = [w for w in self.cards_frame.winfo_children() if isinstance(w, tk.Frame) and w is not load_row]
+            apply_history_cards_layout(self.cards_frame, cards, self.btn_load_more, self._layout_cols)
+        self.refresh_scroll_region()
 
     def refresh_scroll_region(self) -> None:
         if self.winfo_exists() and self.history_viewport.winfo_exists():
@@ -219,9 +205,11 @@ class HistoryView(tk.Frame):
         self.lbl_count.config(text=f"Showing {len(page)} of {len(matching)}")
         bind_fn = self.history_viewport.bind_mousewheel
         if not page:
-            self.btn_load_more = None; render_empty_state(self.cards_frame, bind_fn)
+            self.btn_load_more = None
+            render_empty_state(self.cards_frame, bind_fn)
+            apply_history_cards_layout(self.cards_frame, [], None, self._layout_cols)
         else:
-            for ev in page:
-                render_history_card(self.cards_frame, ev, bind_fn)
+            rendered = [render_history_card(self.cards_frame, ev, bind_fn) for ev in page]
             self.btn_load_more = render_load_more_row(self.cards_frame, remaining, self.load_more, bind_fn) if remaining > 0 else None
+            apply_history_cards_layout(self.cards_frame, rendered, self.btn_load_more, self._layout_cols)
         self.refresh_scroll_region()

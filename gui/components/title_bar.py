@@ -10,10 +10,12 @@ import tkinter as tk
 from enum import Enum
 from typing import Optional, Callable, Union, Tuple
 
+from gui.responsive import ResponsiveMetrics
+from gui.responsive_fonts import get_named_font
 from gui.theme import (
     BG_SURFACE, BG_SUBSURFACE, BG_HOVER, BORDER_MUTED, BORDER_CARD, TEXT_PRIMARY,
     TEXT_SECONDARY, ACCENT_CYAN, ACCENT_PURPLE, STATUS_EMERALD, STATUS_AMBER,
-    STATUS_CRIMSON, STATUS_SLATE, STATUS_ORANGE, FONT_TITLE, FONT_BADGE, FONT_ICONS,
+    STATUS_CRIMSON, STATUS_SLATE, STATUS_ORANGE,
 )
 from gui.components.status_formatter import TelemetryTooltip
 
@@ -85,6 +87,7 @@ class TitleBarComponent(tk.Frame):
         self.ai_state = AntiGravityAIState.READY
         self.sentinel_state = SentinelState.IDLE_MONITORING
         self._ai_visible: bool = True
+        self._pill_padx: int = 3
 
         self._build_right_cluster()
         self._build_left_cluster()
@@ -122,32 +125,14 @@ class TitleBarComponent(tk.Frame):
         left.pack(side="left", fill="both", expand=True)
 
         # 1. Branding: Shield icon + Smart Shutdown
-        self.lbl_branding = tk.Label(
-            left, text="🛡️ Smart Shutdown", font=FONT_TITLE, fg=TEXT_PRIMARY, bg=BG_SURFACE
-        )
+        font_title, font_badge = get_named_font(self, "FONT_TITLE"), get_named_font(self, "FONT_BADGE")
+        self.lbl_branding = tk.Label(left, text="🛡️ Smart Shutdown", font=font_title, fg=TEXT_PRIMARY, bg=BG_SURFACE)
         self.lbl_branding.pack(side="left", padx=(0, 6))
-
-        # 2. Priority AntiGravity AI Status Pill (Default: [ ✨ Ready ])
-        self.pill_ai = tk.Label(
-            left, text="[ ✨ Ready ]", font=FONT_BADGE, fg=STATUS_SLATE, bg=BG_SUBSURFACE,
-            relief="solid", bd=1, highlightthickness=1, highlightbackground=BORDER_CARD, padx=6, pady=2
-        )
+        self.pill_ai = tk.Label(left, text="[ ✨ Ready ]", font=font_badge, fg=STATUS_SLATE, bg=BG_SUBSURFACE, relief="solid", bd=1, highlightthickness=1, highlightbackground=BORDER_CARD, padx=6, pady=2)
         self.pill_ai.pack(side="left", padx=3)
-
-        # 3. Sentinel Status Pill (Default: [ 💤 Idle ])
-        self.pill_sentinel = tk.Label(
-            left, text="[ 💤 Idle ]", font=FONT_BADGE, fg=STATUS_SLATE, bg=BG_SUBSURFACE,
-            relief="solid", bd=1, highlightthickness=1, highlightbackground=BORDER_CARD, padx=6, pady=2
-        )
+        self.pill_sentinel = tk.Label(left, text="[ 💤 Idle ]", font=font_badge, fg=STATUS_SLATE, bg=BG_SUBSURFACE, relief="solid", bd=1, highlightthickness=1, highlightbackground=BORDER_CARD, padx=6, pady=2)
         self.pill_sentinel.pack(side="left", padx=3)
-
-        # 4. Dynamic Mode Switcher (Default: [ ⚡ Live ])
-        self.btn_mode = tk.Button(
-            left, text="[ ⚡ Live ]", font=FONT_BADGE, fg=STATUS_CRIMSON, bg="#2D1418",
-            activebackground="#3D1418", activeforeground="#FF3B30", relief="flat", bd=0,
-            highlightthickness=1, highlightbackground=STATUS_CRIMSON, padx=6, pady=2, cursor="hand2",
-            command=self._cycle_mode
-        )
+        self.btn_mode = tk.Button(left, text="[ ⚡ Live ]", font=font_badge, fg=STATUS_CRIMSON, bg="#2D1418", activebackground="#3D1418", activeforeground="#FF3B30", relief="flat", bd=0, highlightthickness=1, highlightbackground=STATUS_CRIMSON, padx=6, pady=2, cursor="hand2", command=self._cycle_mode)
         self.btn_mode.pack(side="left", padx=3)
 
     def _create_icon_btn(
@@ -155,7 +140,7 @@ class TitleBarComponent(tk.Frame):
     ) -> tk.Button:
         """Helper to create strictly icon-only button with hover effect and tooltip binding."""
         btn = tk.Button(
-            parent, text=text, command=command, font=FONT_ICONS, bg=BG_SURFACE, fg=TEXT_SECONDARY,
+            parent, text=text, command=command, font=get_named_font(self, "FONT_ICONS"), bg=BG_SURFACE, fg=TEXT_SECONDARY,
             activebackground=STATUS_CRIMSON if is_close else BG_HOVER, activeforeground=TEXT_PRIMARY,
             relief="flat", bd=0, highlightthickness=0, cursor="hand2", width=2, padx=1, pady=1
         )
@@ -180,9 +165,28 @@ class TitleBarComponent(tk.Frame):
         self._ai_visible = bool(visible)
         if self._ai_visible:
             if self.pill_ai.winfo_manager() != "pack":
-                self.pill_ai.pack(side="left", padx=3, before=self.pill_sentinel)
+                self.pill_ai.pack(side="left", padx=self._pill_padx, before=self.pill_sentinel)
         elif self.pill_ai.winfo_manager():
             self.pill_ai.pack_forget()
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        """Compact branding and pill paddings below 660px/600px so right_cluster never clips."""
+        w = int(metrics.width)
+        if w < 600:
+            brand, brand_pad, inner_pad, self._pill_padx, bar_pad = "🛡️ Smart", (0, 3), (3, 1), 1, (3, 2)
+        elif w < 660:
+            brand, brand_pad, inner_pad, self._pill_padx, bar_pad = "🛡️ Smart Shutdown", (0, 4), (4, 1), 2, (4, 2)
+        else:
+            brand, brand_pad, inner_pad, self._pill_padx, bar_pad = "🛡️ Smart Shutdown", (0, 6), (6, 2), 3, (6, 3)
+        self.lbl_branding.config(text=brand)
+        self.lbl_branding.pack_configure(padx=brand_pad)
+        for pill in (self.pill_ai, self.pill_sentinel, self.btn_mode):
+            pill.config(padx=inner_pad[0], pady=inner_pad[1])
+        self.pill_sentinel.pack_configure(padx=self._pill_padx)
+        self.btn_mode.pack_configure(padx=self._pill_padx)
+        if self._ai_visible and self.pill_ai.winfo_manager() == "pack":
+            self.pill_ai.pack_configure(padx=self._pill_padx)
+        self.configure(padx=bar_pad[0], pady=bar_pad[1])
 
     def set_ai_state(self, state: Optional[Union[AntiGravityAIState, str]]) -> None:
         """Update AntiGravity AI Status Pill."""

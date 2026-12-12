@@ -8,9 +8,9 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 
 from collections import deque
 import tkinter as tk
-from typing import Optional, List
+from typing import List, Optional
 
-from gui.theme import BG_SUBSURFACE, STATUS_EMERALD, ACCENT_CYAN
+from gui.theme import BG_SUBSURFACE, STATUS_EMERALD
 
 
 class CanvasSparkline(tk.Canvas):
@@ -31,7 +31,7 @@ class CanvasSparkline(tk.Canvas):
         line_color2: str = "#6366F1",
         fill_color2: Optional[str] = None,
         maxlen: int = 30,
-        **kwargs
+        **kwargs,
     ):
         super().__init__(
             parent,
@@ -40,7 +40,7 @@ class CanvasSparkline(tk.Canvas):
             bg=bg,
             highlightthickness=0,
             bd=0,
-            **kwargs
+            **kwargs,
         )
         self.canvas_width = width
         self.canvas_height = height
@@ -51,17 +51,46 @@ class CanvasSparkline(tk.Canvas):
         self.maxlen = maxlen
         self.is_dual = False
         self.last_max_val = 100.0
+        self._resize_after_id: Optional[str] = None
 
         self.buffer: deque = deque([0.0] * maxlen, maxlen=maxlen)
         self.buffer2: deque = deque([0.0] * maxlen, maxlen=maxlen)
 
-        self.bind("<Configure>", self._on_configure)
+        self.bind("<Configure>", self._on_configure, add="+")
+        self.bind("<Destroy>", self._on_destroy, add="+")
 
     def _on_configure(self, event=None) -> None:
-        """Handle canvas resize to redraw sparklines dynamically."""
+        """Coalesce canvas resize events to redraw sparklines smoothly."""
         if event and event.width > 10 and event.height > 10:
             self.canvas_width = event.width
             self.canvas_height = event.height
+            self._schedule_redraw()
+
+    def _schedule_redraw(self) -> None:
+        if self._resize_after_id is None and self.winfo_exists():
+            self._resize_after_id = self.after_idle(self._flush_redraw)
+
+    def _flush_redraw(self) -> None:
+        self._resize_after_id = None
+        if self.winfo_exists():
+            self._redraw()
+
+    def _on_destroy(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        if self._resize_after_id is not None:
+            try:
+                self.after_cancel(self._resize_after_id)
+            except tk.TclError:
+                pass
+            self._resize_after_id = None
+
+    def set_height(self, height: int) -> None:
+        """Dynamically adjust sparkline height (clamped 22..64px) and redraw."""
+        target = max(22, min(64, int(height)))
+        if target != self.canvas_height:
+            self.canvas_height = target
+            self.configure(height=target)
             self._redraw()
 
     def push_value(self, val: float, max_val: float = 100.0) -> None:
@@ -130,6 +159,8 @@ class CanvasSparkline(tk.Canvas):
 
     def _redraw(self) -> None:
         """Redraw area fills before stroke lines so Trace 1 fill never occludes Trace 2."""
+        if not self.winfo_exists():
+            return
         self.delete("all")
         h = max(self.canvas_height, self.winfo_height())
         pts2 = self._calculate_points(self.buffer2, self.last_max_val) if self.is_dual else []

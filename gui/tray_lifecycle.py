@@ -1,6 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """gui.tray_lifecycle: Window close routing, system tray docking, Mini HUD toggle, and teardown."""
 
+import sys
 from typing import Any, Optional
 
 from core.app_closer import is_running_under_test
@@ -8,8 +9,11 @@ from core.config import STARTUP_HUD_STYLES, STARTUP_LAUNCH_MODES, load_settings_
 from core.monitoring_registry import is_monitor_enabled
 from core.system_tray import create_win32_fallback_icon, notify_tray_icon, stop_tray_icon
 from core.win32_tray import Win32TrayIcon
+from core.win32_window import prepare_hwnd_for_tray_hide, resolve_top_level_hwnd
 from gui.history_bridge import record_mini_hud_history, record_tray_dock_history, record_window_restore_history
 from gui.timer_only_bridge import destroy_timer_only_window, hide_fullscreen_timer_only
+from gui.tray_dock_transition import execute_tray_dock_transition
+from gui.window_reveal_staging import coerce_valid_size, parse_geometry_size, reveal_staged_window
 
 
 def _safe_ignore(fn: Any, *args: Any, **kwargs: Any) -> Any:
@@ -20,6 +24,8 @@ def _safe_ignore(fn: Any, *args: Any, **kwargs: Any) -> Any:
 def _minimize_taskbar_fallback(app: Any) -> None:
     """Reveal window on taskbar and minimize via frameless-safe delegate when available."""
     _safe_ignore(app.deiconify)
+    if hasattr(app, "apply_titlebar_mode"):
+        _safe_ignore(app.apply_titlebar_mode)
     min_fn = getattr(app, "minimize_to_taskbar", None)
     _safe_ignore(min_fn if callable(min_fn) else app.iconify)
 
@@ -60,20 +66,32 @@ def _handle_inactive_tray_fallback(app: Any) -> None:
     record_tray_dock_history(app, False)
 
 
+def _prepare_app_window_for_tray_hide(app: Any) -> None:
+    """Strip frameless WS_EX_APPWINDOW and hand off foreground before withdraw()."""
+    if sys.platform != "win32" or is_running_under_test():
+        return
+    winfo_id_fn = getattr(app, "winfo_id", None)
+    if not callable(winfo_id_fn):
+        return
+    raw_id = _safe_ignore(winfo_id_fn)
+    if not raw_id:
+        return
+    hwnd = _safe_ignore(resolve_top_level_hwnd, int(raw_id))
+    if hwnd and int(hwnd) > 0:
+        _safe_ignore(prepare_hwnd_for_tray_hide, int(hwnd))
+        app._frameless_styles_applied = False
+
+
 def dock_app_to_tray(app: Any, silent: Optional[bool] = None) -> None:
     """Dock app to system tray (notifying unless silent), or minimize to taskbar if inactive."""
     hud = getattr(app, "mini_hud", None)
-    if hud is not None and _safe_ignore(hud.winfo_exists):
-        _safe_ignore(hud.withdraw)
+    if hud is not None and _safe_ignore(hud.winfo_exists): _safe_ignore(hud.withdraw)
+    hide_fullscreen_timer_only(app)
     if not is_tray_active(app):
-        _handle_inactive_tray_fallback(app)
-        return
-    _safe_ignore(app.withdraw)
-    if getattr(app, "terminal", None) is not None:
-        _safe_ignore(app.terminal.append_log, "Smart Shutdown docked in system tray.", "info")
-    record_tray_dock_history(app, True)
+        _handle_inactive_tray_fallback(app); return
     is_silent = silent if isinstance(silent, bool) else _resolve_silent_startup(app)
-    _notify_tray_dock(app, is_silent, "Smart Shutdown is minimized to the system tray.")
+    _prepare_app_window_for_tray_hide(app)
+    execute_tray_dock_transition(app, is_silent, "Smart Shutdown is minimized to the system tray.", "Smart Shutdown docked in system tray.")
 
 
 def _is_widget_visible(widget: Any) -> bool:
@@ -232,20 +250,32 @@ def minimize_app_to_background(app: Any) -> None:
     app.dock_to_tray()
 
 
+def _resolve_restore_size(app: Any) -> Optional[tuple[int, int]]:
+    """Resolve tray restore (w, h), honoring maximized work-area if stale."""
+    g = parse_geometry_size(_safe_ignore(app.geometry))
+    s = coerce_valid_size(getattr(app, "_startup_size", None))
+    if getattr(app, "_is_maximized", False) is True and g in (None, s):
+        a = _safe_ignore(getattr(app, "_get_windows_work_area", None) or (lambda: None))
+        if isinstance(a, (tuple, list)) and len(a) == 4:
+            w, h = max(100, int(a[2]) - int(a[0])), max(100, int(a[3]) - int(a[1]))
+            _safe_ignore(app.geometry, f"{w}x{h}+{int(a[0])}+{int(a[1])}")
+            return (w, h)
+    c = getattr(getattr(app, "responsive_controller", None), "_last_size", None)
+    return g or coerce_valid_size(c) or s
+
+
 def restore_master_window_from_tray(app: Any) -> None:
     """Restore main cockpit window from tray or Mini HUD and close Mini HUD."""
     hide_fullscreen_timer_only(app)
-    app.deiconify(); app.state("normal"); app.lift(); app.focus_force()
-    if hasattr(app, "apply_titlebar_mode"):
-        _safe_ignore(app.apply_titlebar_mode)
+    reveal_staged_window(app, target_size=_resolve_restore_size(app))
     hud = getattr(app, "mini_hud", None)
-    had_hud = bool(hud is not None and _safe_ignore(hud.winfo_exists))
-    if had_hud:
+    had = bool(hud and _safe_ignore(hud.winfo_exists))
+    if had:
         _safe_ignore(hud.destroy); app.mini_hud = None
-    app.btn_hud.config(text="🪟 Detach Mini HUD"); app.title_bar.btn_hud.tooltip = "Detach Floating Mini HUD"
-    msg = "Master cockpit restored from Mini HUD." if had_hud else "Master cockpit restored from System Tray."
-    if getattr(app, "terminal", None) is not None:
-        _safe_ignore(app.terminal.append_log, msg, "info")
+    _reset_compact_hud_button(app)
+    term = getattr(app, "terminal", None)
+    if term is not None:
+        _safe_ignore(term.append_log, f"Master cockpit restored from {'Mini HUD' if had else 'System Tray'}.", "info")
     record_window_restore_history(app)
 
 
@@ -253,7 +283,9 @@ def cleanup_app_runtime(app: Any) -> None:
     """Idempotently cancel timers, detach logger, stop tray, Mini HUD, and coordinator."""
     if getattr(app, "_cleanup_done", False): return
     app._cleanup_done = True; app._is_running = False
-    for attr, fn in (("_event_after_id", app.after_cancel), ("tray_icon", stop_tray_icon)):
+    ctrl = getattr(app, "responsive_controller", None)
+    if ctrl is not None: _safe_ignore(ctrl.cancel)
+    for attr, fn in (("_event_after_id", app.after_cancel), ("_configure_after_id", app.after_cancel), ("tray_icon", stop_tray_icon)):
         obj = getattr(app, attr, None)
         if obj is not None: setattr(app, attr, None); _safe_ignore(fn, obj)
     handler = getattr(app, "_log_handler", None)
@@ -297,14 +329,12 @@ def resolve_app_launch_mode(
 def apply_startup_tray_dock(app: Any, silent: bool = False) -> bool:
     """Dock app in system tray at startup (notifying unless silent), falling back to taskbar if inactive."""
     if not is_tray_active(app):
-        _handle_inactive_tray_fallback(app)
-        return False
-    _safe_ignore(app.withdraw)
+        _handle_inactive_tray_fallback(app); return False
+    wm_fn = getattr(app, "wm_state", None)
+    if not callable(wm_fn) or _safe_ignore(wm_fn) != "withdrawn":
+        _prepare_app_window_for_tray_hide(app)
     msg = "Smart Shutdown started silently in system tray." if silent else "Smart Shutdown started in system tray."
-    if getattr(app, "terminal", None) is not None:
-        _safe_ignore(app.terminal.append_log, msg, "info")
-    record_tray_dock_history(app, True)
-    _notify_tray_dock(app, silent, "Smart Shutdown is monitoring in the system tray.")
+    execute_tray_dock_transition(app, bool(silent), "Smart Shutdown is monitoring in the system tray.", msg)
     return True
 
 

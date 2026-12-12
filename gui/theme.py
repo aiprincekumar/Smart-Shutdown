@@ -4,6 +4,8 @@ gui.theme: Windows 11 Fluent Dark Design System tokens and UI styling utilities.
 Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
+from typing import Dict, Tuple
+
 # Surface and Background Color Tokens (Fluent Dark per DESIGN.md)
 BG_BASE = "#12141A"          # Deep Obsidian Slate - Root window canvas background
 BG_SURFACE = "#181B22"       # Card, container, and toolbar background
@@ -86,6 +88,20 @@ FONT_BADGE = (FONT_FAMILY, 8, "bold")              # Status pills, mode switcher
 FONT_ICONS = ("Segoe UI Symbol", 10, "normal")     # Title bar and toolbar glyphs
 FONT_CONSOLE = (FONT_FAMILY_MONO, 9, "normal")     # Terminal log entries
 FONT_TERMINAL = (FONT_FAMILY_MONO, 8, "normal")
+
+FONT_TOKEN_SPECS: Dict[str, Tuple[str, int, str]] = {
+    "FONT_TITLE": FONT_TITLE,
+    "FONT_CLOCK": FONT_CLOCK,
+    "FONT_HEADER": FONT_HEADER,
+    "FONT_SUBHEADER": FONT_SUBHEADER,
+    "FONT_HEALTH_HEADER": FONT_HEALTH_HEADER,
+    "FONT_BODY": FONT_BODY,
+    "FONT_BODY_BOLD": FONT_BODY_BOLD,
+    "FONT_BADGE": FONT_BADGE,
+    "FONT_ICONS": FONT_ICONS,
+    "FONT_CONSOLE": FONT_CONSOLE,
+    "FONT_TERMINAL": FONT_TERMINAL,
+}
 
 # Slider Component Tokens (Fluent Dark ModernSlider)
 SLIDER_TRACK_BG = "#1A1F29"

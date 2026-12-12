@@ -47,17 +47,20 @@ def has_payload_metrics(data: Any) -> bool:
 def compute_telemetry_grid_plan(
     visible_keys: Sequence[Any],
     is_studio: bool,
+    cols: Optional[int] = None,
 ) -> List[Tuple[str, int, int, int]]:
     """Compute (key, row, col, columnspan) layout tuples for visible telemetry cards."""
     keys = [item if isinstance(item, str) else getattr(item, "key", str(item)) for item in visible_keys]
     if not keys:
         return []
-    if not is_studio:
+    n_cols = (2 if is_studio else 1) if cols is None else max(1, int(cols))
+    if not is_studio or n_cols <= 1:
         return [(key, idx, 0, 1) for idx, key in enumerate(keys)]
     last_idx = len(keys) - 1
-    odd_tail = (len(keys) % 2 == 1)
+    rem = len(keys) % n_cols
+    tail_span = (1 + n_cols - rem) if rem > 0 else 1
     return [
-        (key, idx // 2, idx % 2, 2 if (odd_tail and idx == last_idx) else 1)
+        (key, idx // n_cols, idx % n_cols, tail_span if idx == last_idx else 1)
         for idx, key in enumerate(keys)
     ]
 

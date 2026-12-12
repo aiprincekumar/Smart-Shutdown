@@ -19,6 +19,8 @@ from gui.components.settings_card_builders import (
     bind_responsive_wrap,
     create_toggle_card,
 )
+from gui.components.settings_grid_layout import configure_responsive_columns, reflow_responsive_grid
+from gui.responsive import ResponsiveMetrics
 from gui.theme import (
     ACCENT_CYAN, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD, BORDER_MUTED,
     FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
@@ -104,6 +106,7 @@ def _build_timer_only_transparency_card(view: Any) -> None:
     grid.pack(fill="x")
     grid.grid_columnconfigure(0, weight=1, uniform="iface_col")
     grid.grid_columnconfigure(1, weight=1, uniform="iface_col")
+    view._iface_transparency_grid = grid
 
     specs = (
         ("fullscreen", "Full-Screen Transparent BG", "Float only the centered countdown circle and top/bottom control pills over your screen.", view.var_timer_only_fs_transparent, (0, 4)),
@@ -135,6 +138,7 @@ def build_interface_cards(view: Any) -> None:
     grid.pack(fill="x")
     grid.grid_columnconfigure(0, weight=1, uniform="iface_col")
     grid.grid_columnconfigure(1, weight=1, uniform="iface_col")
+    view._iface_pills_grid = grid
     view._iface_action_pills = {}
     all_keywords = ["interface", "dashboard", "button", "quick action", "custom"]
     for idx, spec in enumerate(DASHBOARD_ACTION_SPECS):
@@ -147,3 +151,24 @@ def build_interface_cards(view: Any) -> None:
     _sync_interface_preview(view)
     view._cards.append((card, "interface", f"Dashboard Quick-Action Button {' '.join(all_keywords)}"))
     _build_timer_only_transparency_card(view)
+
+
+def apply_responsive_grid_cols(view: Any, metrics: ResponsiveMetrics) -> None:
+    """Reflow action pills (1/2/4 cols) and transparency toggles (1/2 cols)."""
+    pills_grid = getattr(view, "_iface_pills_grid", None)
+    pills = getattr(view, "_iface_action_pills", None)
+    if pills_grid is not None and pills:
+        pill_cols = 1 if metrics.width < 660 else (4 if metrics.tier == "wide" else 2)
+        ordered = [pills[s.key] for s in DASHBOARD_ACTION_SPECS if s.key in pills]
+        reflow_responsive_grid(pills_grid, ordered, pill_cols, "iface_col", pad=(4, 4))
+
+    trans_grid = getattr(view, "_iface_transparency_grid", None)
+    toggles = getattr(view, "_iface_transparency_toggles", None)
+    if trans_grid is not None and toggles:
+        trans_cols = 1 if metrics.width < 660 else 2
+        configure_responsive_columns(trans_grid, trans_cols, "iface_col")
+        ordered_t = [toggles[k] for k in ("fullscreen", "mini") if k in toggles]
+        for idx, toggle in enumerate(ordered_t):
+            toggle.grid_forget()
+            pad_x = 0 if trans_cols == 1 else ((0, 4) if idx == 0 else (4, 0))
+            toggle.grid(row=idx // trans_cols, column=idx % trans_cols, padx=pad_x, pady=2, sticky="nsew")

@@ -25,7 +25,11 @@ from gui.app_event_handlers import (
 from gui.components import FloatingMiniOverlay, TitleBarComponent, TargetMode, DashboardView, TelemetryView, LogsView, HistoryView, SettingsView
 from gui.components.status_resolver import ResolvedPillState, resolve_sentinel_pill_state, resolve_mode_enum, extract_timer_snapshot
 from gui.dialogs import CloseConfirmDialog
-from gui.history_bridge import append_app_history_record
+from gui.responsive_controller import (
+    ResponsiveLayoutController, apply_initial_dpi_layout, build_nav_tabs_bar,
+    compute_work_area_centered_geometry, enable_app_dpi_awareness, resolve_startup_window_bounds,
+)
+from gui.responsive_fonts import init_font_registry
 from gui.theme import BG_BASE, BORDER_CARD, ACCENT_CYAN, STATUS_GREEN, STATUS_AMBER, STATUS_RED, TEXT_PRIMARY, TEXT_SECONDARY, FONT_BADGE
 from gui.timer_only_bridge import (
     TimerCountdownSnapshot, show_timer_only_window, sync_timer_only_countdown, toggle_timer_only_window,
@@ -35,6 +39,7 @@ from gui.tray_lifecycle import (
     minimize_app_to_background, resolve_app_launch_mode, resolve_hud_style, restore_master_window_from_tray, shutdown_and_exit_app,
 )
 from gui.window_chrome_bridge import apply_titlebar_mode, get_windows_work_area, minimize_to_taskbar, toggle_maximize_restore
+from gui.window_reveal_staging import preapply_titlebar_override, reveal_staged_window
 
 logger_instance = logging.getLogger("SmartShutdown")
 
@@ -59,11 +64,13 @@ class UnifiedSentinelApp(tk.Tk):
     )
 
     def __init__(self, coordinator: Optional[SentinelCoordinator] = None, config: Optional[SettingsConfig] = None, dry_run: bool = False, auto_start: bool = True, start_in_mini_hud: bool = False, startup_launch_mode: Optional[str] = None, logger: Optional[logging.Logger] = None):
+        enable_app_dpi_awareness()
         super().__init__()
+        init_font_registry(self)
         self.dry_run, self.auto_start = dry_run, auto_start
         self.startup_launch_mode = startup_launch_mode if startup_launch_mode in ("tray", "mini_hud", "window") else ("mini_hud" if start_in_mini_hud else "window")
         self.start_in_mini_hud = (self.startup_launch_mode == "mini_hud")
-        if self.startup_launch_mode != "window": self.withdraw()
+        self.withdraw()
         self.logger = logger or logger_instance
         self.config = config or (coordinator.config if coordinator else SettingsConfig()); self.config.clamp()
         set_active_feature_config(self.config)
@@ -77,25 +84,25 @@ class UnifiedSentinelApp(tk.Tk):
         self.history_store.begin_session(mode=mode0.value, details="Unified GUI startup")
         if hasattr(self.history_store, "sync_active_session_mode"):
             self.history_store.sync_active_session_mode(mode0.value, details="Unified GUI startup")
-        self.mini_hud: Optional[FloatingMiniOverlay] = None
-        self.timer_only_win = None
-        self._close_dialog: Optional[CloseConfirmDialog] = None
-        self._cleanup_done: bool = False
-        self._is_maximized: bool = False
-        self._restore_geometry: Optional[str] = None
-        self._drag_offset = (0, 0)
-        self._event_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, False, {}
+        self.mini_hud, self.timer_only_win, self._close_dialog = None, None, None
+        self._cleanup_done, self._is_maximized, self._restore_geometry, self._drag_offset = False, False, None, (0, 0)
+        self._event_after_id, self._configure_after_id, self._hud_disarmed, self._last_telemetry_snapshot = None, None, False, {}
         self.settings_visible, self._is_running, self.is_studio_view, self.current_tab = True, True, True, "dashboard"
         self.total_countdown_seconds = resolve_initial_total_seconds(mode0, self.config)
-        self.title("Smart Shutdown"); self.geometry("780x520"); self.minsize(720, 500); self.configure(bg=BG_BASE)
-        self._center_window(); self.bind("<Configure>", self._on_configure); self._build_ui()
-        self.apply_titlebar_mode()
+        init_w, init_h, min_w, min_h = resolve_startup_window_bounds(self)
+        self._startup_size = (init_w, init_h)
+        self.title("Smart Shutdown"); self.geometry(f"{init_w}x{init_h}"); self.minsize(min_w, min_h); self.configure(bg=BG_BASE)
+        self._center_window(init_w, init_h); self.bind("<Configure>", self._on_configure); self._build_ui()
+        self.responsive_controller = ResponsiveLayoutController(self)
+        apply_initial_dpi_layout(self, size=(init_w, init_h))
+        preapply_titlebar_override(self)
         self.protocol("WM_DELETE_WINDOW", self._on_window_close_request)
         self.coordinator.attach_event_queue(self.coordinator.event_queue)
         self._log_handler: Optional[GuiLogQueueHandler] = GuiLogQueueHandler(self.coordinator)
         self.logger.addHandler(self._log_handler)
         self.tray_icon = init_app_tray_icon(self, create_system_tray_icon, start_tray_icon)
         self._start_runtime_loops()
+        if self.startup_launch_mode == "window": reveal_staged_window(self, (init_w, init_h))
 
     def _start_runtime_loops(self) -> None:
         if self.auto_start:
@@ -103,26 +110,16 @@ class UnifiedSentinelApp(tk.Tk):
         apply_startup_launch_mode(self)
         self._event_after_id = self.after(100, self._process_events)
 
-    def _center_window(self) -> None:
-        if getattr(self, "startup_launch_mode", "window") == "window": self.update_idletasks()
-        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.geometry(f"780x520+{max(0, (sw - 780) // 2)}+{max(0, (sh - 520) // 2 - 20)}")
-
-    def _get_windows_work_area(self) -> tuple[int, int, int, int]:
-        return get_windows_work_area(self)
-
-    def toggle_maximize_restore(self) -> None:
-        toggle_maximize_restore(self)
-
-    def apply_titlebar_mode(self, show_native: Optional[bool] = None) -> None:
-        apply_titlebar_mode(self, show_native=show_native)
-
+    def _center_window(self, width: Optional[int] = None, height: Optional[int] = None) -> None:
+        w, h = (int(width), int(height)) if (width is not None and height is not None) else getattr(self, "_startup_size", (780, 520))
+        self.geometry(compute_work_area_centered_geometry(self, w, h))
+    def _get_windows_work_area(self) -> tuple[int, int, int, int]: return get_windows_work_area(self)
+    def toggle_maximize_restore(self) -> None: toggle_maximize_restore(self)
+    def apply_titlebar_mode(self, show_native: Optional[bool] = None) -> None: apply_titlebar_mode(self, show_native=show_native)
     def minimize_to_taskbar(self) -> None: minimize_to_taskbar(self)
-
     def _on_configure(self, event=None) -> None:
-        if event and event.widget == self and (event.width >= 600) != self.is_studio_view:
-            self.is_studio_view = (event.width >= 600)
-            self.dashboard_view.set_studio_view(self.is_studio_view); self.telemetry_view.set_studio_view(self.is_studio_view)
+        if hasattr(self, "responsive_controller"): self.responsive_controller.on_configure(event)
+    def flush_responsive_layout(self, target_size: Optional[tuple] = None) -> Optional[Any]: return self.responsive_controller.flush(target_size=target_size)
 
     def _build_ui(self) -> None:
         mode0 = resolve_startup_mode(self.config, self.dry_run)
@@ -154,16 +151,7 @@ class UnifiedSentinelApp(tk.Tk):
         self._update_state_display(st0, context=snap0)
         self.update_countdown_display(rem0, max(1, self.total_countdown_seconds), idle_sec=idle_s, idle_threshold=idle_t)
 
-    def _build_nav_tabs_bar(self) -> None:
-        self.nav_tabs_bar = tk.Frame(self, bg=BG_BASE, highlightbackground=BORDER_CARD, highlightthickness=1, pady=3, padx=3)
-        self.nav_tabs_bar.pack(fill="x", padx=6, pady=(4, 2)); self.nav_tab_buttons: Dict[str, tk.Button] = {}
-        for col, (tid, label) in enumerate([("dashboard", "🎛️ Dashboard"), ("telemetry", "📊 Telemetry"), ("logs", "📝 Logs"), ("history", "📜 History"), ("settings", "⚙️ Settings")]):
-            self.nav_tabs_bar.grid_columnconfigure(col, weight=1)
-            btn = tk.Button(self.nav_tabs_bar, text=label, font=FONT_BADGE, bg="#161B26", fg=TEXT_SECONDARY, activebackground="#1E2638", activeforeground=TEXT_PRIMARY, relief="flat", bd=0, highlightthickness=1, highlightbackground="#1E2838", padx=4, pady=4, cursor="hand2", command=lambda t=tid: self.switch_tab(t))
-            btn.grid(row=0, column=col, padx=2, pady=1, sticky="ew")
-            btn.bind("<Enter>", lambda _e, b=btn, t=tid: b.config(bg="#1E2638", fg="#E2E8F0", highlightbackground="#2E3F57") if self.current_tab != t else None)
-            btn.bind("<Leave>", lambda _e, b=btn, t=tid: b.config(bg="#161B26", fg=TEXT_SECONDARY, highlightbackground="#1E2838") if self.current_tab != t else None)
-            self.nav_tab_buttons[tid] = btn
+    def _build_nav_tabs_bar(self) -> None: build_nav_tabs_bar(self)
 
     def switch_tab(self, tab_id: str) -> None:
         if tab_id not in self.tab_decks: return
@@ -171,6 +159,7 @@ class UnifiedSentinelApp(tk.Tk):
         for tid, btn in self.nav_tab_buttons.items():
             act = (tid == tab_id)
             btn.config(bg="#0D2535" if act else "#161B26", fg=ACCENT_CYAN if act else TEXT_SECONDARY, highlightbackground="#06B6D4" if act else "#1E2838", highlightthickness=1)
+        if hasattr(self, "responsive_controller"): self.responsive_controller.sync_active_tab(tab_id)
         for tid, deck in self.tab_decks.items(): deck.pack(fill="both", expand=True) if tid == tab_id else deck.pack_forget()
         deck = self.tab_decks.get(tab_id)
         if hasattr(deck, "refresh_scroll_region"):
@@ -218,12 +207,8 @@ class UnifiedSentinelApp(tk.Tk):
     def _handle_ai_state_change_event(self, data: Dict[str, Any]) -> None: self._update_title_bar_ai(data); self.dashboard_view.update_health(data); self.telemetry_view.update_telemetry(data, push_sparklines=False)
 
     def _update_title_bar_ai(self, data: Optional[Dict[str, Any]] = None) -> None: update_title_bar_ai(self, data)
-
-    def _sync_mini_hud_badges(self, resolved: ResolvedPillState, hud_state: Optional[str] = None, ctx: Optional[Dict[str, Any]] = None) -> None:
-        sync_mini_hud_badges(self, resolved, hud_state=hud_state, ctx=ctx)
-
-    def _update_state_display(self, state_name: str, hud_state: Optional[str] = None, context: Optional[Dict[str, Any]] = None) -> None:
-        update_state_display(self, state_name, hud_state=hud_state, context=context)
+    def _sync_mini_hud_badges(self, resolved: ResolvedPillState, hud_state: Optional[str] = None, ctx: Optional[Dict[str, Any]] = None) -> None: sync_mini_hud_badges(self, resolved, hud_state=hud_state, ctx=ctx)
+    def _update_state_display(self, state_name: str, hud_state: Optional[str] = None, context: Optional[Dict[str, Any]] = None) -> None: update_state_display(self, state_name, hud_state=hud_state, context=context)
 
     def update_countdown_display(self, remaining: int, total: int, is_paused: Optional[bool] = None, idle_sec: Optional[float] = None, idle_threshold: Optional[float] = None) -> None:
         is_p = is_paused if is_paused is not None else getattr(self.coordinator, "is_paused", False)
@@ -239,11 +224,8 @@ class UnifiedSentinelApp(tk.Tk):
     def show_timer_only(self, mode: str = "fullscreen") -> None: show_timer_only_window(self, mode)
     def toggle_timer_only_fullscreen(self) -> None: toggle_timer_only_window(self, "fullscreen")
     def toggle_timer_only_mini(self) -> None: toggle_timer_only_window(self, "mini")
-
     def _on_pause_clicked(self) -> None: handle_pause_toggle_action(self)
-
     def _on_snooze_clicked(self, seconds: int = 300) -> None: handle_snooze_action(self, seconds)
-
     def _on_custom_action_clicked(self) -> None: execute_custom_dashboard_action(self)
 
     def _on_toggle_monitor_clicked(self) -> None:

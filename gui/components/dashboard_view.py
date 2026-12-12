@@ -8,24 +8,30 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 import tkinter as tk
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from gui.theme import (
-    BG_BASE, BORDER_CARD, BG_BUTTON_ABORT, BORDER_BUTTON_ABORT, TEXT_BUTTON_ABORT,
-    BG_BUTTON_BYPASS, BORDER_BUTTON_BYPASS, TEXT_BUTTON_BYPASS, BG_BUTTON_SHUTDOWN,
-    BORDER_BUTTON_SHUTDOWN, TEXT_BUTTON_SHUTDOWN, BG_BANNER_ELIGIBLE, BORDER_BANNER_ELIGIBLE,
-    STATUS_EMERALD, STATUS_SLATE, TEXT_PRIMARY, FONT_BODY, FONT_BODY_BOLD, FONT_HEALTH_HEADER,
-)
 from core.dashboard_actions import DashboardActionSpec
 from core.monitor_power import toggle_monitor_power_off
-from gui.components.pill_button import PillButton
+from core.win32_dpi import is_dpi_awareness_active
 from gui.components.circular_gauge import CircularCountdownGauge
-from gui.components.slim_scrollbar import SlimScrollableFrame
+from gui.components.dashboard_layout import (
+    ACTION_BUTTON_SPECS, CUSTOM_ACTION_STYLE_MAP, apply_health_card_layout,
+    bind_action_grid_resize, bind_eligibility_wrap, configure_dashboard_columns,
+    sync_action_grid_layout, sync_dashboard_gauge_size, sync_dashboard_responsive_widgets,
+    sync_eligibility_wrap,
+)
 from gui.components.health_summary import (
     HEALTH_CARD_SPECS, SYSTEM_CARD_FORMATTERS, ai_pill_color, format_ai_card, format_audio_card,
     format_cpu_card, format_health_tooltip, format_inactivity_card, format_net_card,
     format_process_tree_card, merge_health_telemetry,
 )
 from gui.components.monitoring_visibility import has_payload_metrics, resolve_view_enabled_map
-from gui.components.status_formatter import resolve_eligibility_banner, render_mini_progress, render_status_pill, TelemetryTooltip
+from gui.components.pill_button import PillButton
+from gui.components.slim_scrollbar import SlimScrollableFrame
+from gui.components.status_formatter import TelemetryTooltip, render_mini_progress, render_status_pill, resolve_eligibility_banner
+from gui.responsive_fonts import get_named_font
+from gui.theme import (
+    BG_BANNER_ELIGIBLE, BG_BASE, BG_BUTTON_BYPASS, BORDER_BANNER_ELIGIBLE, BORDER_BUTTON_BYPASS,
+    BORDER_CARD, STATUS_EMERALD, STATUS_SLATE, TEXT_BUTTON_BYPASS, TEXT_PRIMARY,
+)
 
 
 class DashboardView(tk.Frame):
@@ -33,22 +39,18 @@ class DashboardView(tk.Frame):
 
     def __init__(
         self, parent: tk.Widget,
-        on_pause: Optional[Callable[[], None]] = None,
-        on_snooze: Optional[Callable[[], None]] = None,
-        on_toggle_monitor: Optional[Callable[[], None]] = None,
-        on_abort: Optional[Callable[[], None]] = None,
-        on_bypass_toggle: Optional[Callable[[], None]] = None,
-        on_shutdown_now: Optional[Callable[[], None]] = None,
-        on_custom_action: Optional[Callable[[], None]] = None,
-        **kwargs: Any,
+        on_pause: Optional[Callable[[], None]] = None, on_snooze: Optional[Callable[[], None]] = None,
+        on_toggle_monitor: Optional[Callable[[], None]] = None, on_abort: Optional[Callable[[], None]] = None,
+        on_bypass_toggle: Optional[Callable[[], None]] = None, on_shutdown_now: Optional[Callable[[], None]] = None,
+        on_custom_action: Optional[Callable[[], None]] = None, **kwargs: Any,
     ):
         super().__init__(parent, bg=BG_BASE, **kwargs)
         self.on_pause, self.on_snooze, self.on_toggle_monitor = on_pause, on_snooze, on_toggle_monitor
         self.on_abort, self.on_bypass_toggle, self.on_shutdown_now = on_abort, on_bypass_toggle, on_shutdown_now
         self.on_custom_action = on_custom_action
-        self.is_paused = False
-        self.bypass_active = False
-        self.is_studio_view = True
+        self.is_paused, self.bypass_active, self.is_studio_view = False, False, True
+        self._health_grid_cols: int = 1
+        self._current_metrics: Optional[Any] = None
         self._last_telemetry: Dict[str, Any] = {}
         self._enabled_monitors: Dict[str, bool] = resolve_view_enabled_map(None)
         self._build_components()
@@ -56,8 +58,7 @@ class DashboardView(tk.Frame):
 
     def _build_components(self) -> None:
         """Instantiate layout columns, circular gauge, health cards, eligibility banner, and 2x3 pill grid."""
-        self.left_col = tk.Frame(self, bg=BG_BASE)
-        self.right_col = tk.Frame(self, bg=BG_BASE)
+        self.left_col, self.right_col = tk.Frame(self, bg=BG_BASE), tk.Frame(self, bg=BG_BASE)
         self._build_gauge_card()
         self._build_health_card()
         self._build_eligibility_card()
@@ -73,38 +74,31 @@ class DashboardView(tk.Frame):
 
     def _build_health_card(self) -> None:
         """Construct pinned health summary header, scrollable viewport, and 12 floating cards."""
-        self.health_header = tk.Label(self.right_col, text="Informative Live Health Summary", font=FONT_HEALTH_HEADER, fg=TEXT_PRIMARY, bg=BG_BASE)
+        self.health_header = tk.Label(self.right_col, text="Informative Live Health Summary", font=get_named_font(self, "FONT_HEALTH_HEADER"), fg=TEXT_PRIMARY, bg=BG_BASE)
         self.health_viewport = SlimScrollableFrame(self.right_col, bg=BG_BASE, canvas_height=240)
-        self.health_canvas = self.health_viewport.canvas
-        self.health_scrollbar = self.health_viewport.scrollbar
-        self.health_card = self.health_viewport.inner_frame
+        self.health_canvas, self.health_scrollbar, self.health_card = self.health_viewport.canvas, self.health_viewport.scrollbar, self.health_viewport.inner_frame
         self.health_cards: Dict[str, Tuple[tk.Label, tk.Canvas]] = {}
         self._health_frames: Dict[str, tk.Frame] = {}
         for spec in HEALTH_CARD_SPECS:
             card, chip, bar = self._create_floating_card(spec.label, spec.default_chip, spec.default_color, is_switch=spec.is_switch)
-            self._health_frames[spec.key] = card
-            self.health_cards[spec.key] = (chip, bar)
-            setattr(self, f"chip_{spec.key}", chip)
-            setattr(self, f"bar_{spec.key}", bar)
-        self.lbl_empty_health = tk.Label(self.health_card, text="No dashboard monitors enabled.", font=FONT_BODY, fg=STATUS_SLATE, bg=BG_BASE, pady=24)
+            self._health_frames[spec.key], self.health_cards[spec.key] = card, (chip, bar)
+            setattr(self, f"chip_{spec.key}", chip); setattr(self, f"bar_{spec.key}", bar)
+        self.lbl_empty_health = tk.Label(self.health_card, text="No dashboard monitors enabled.", font=get_named_font(self, "FONT_BODY"), fg=STATUS_SLATE, bg=BG_BASE, pady=24)
 
     def _create_floating_card(self, label_text: str, default_chip: str, chip_color: str, is_switch: bool = False) -> Tuple[tk.Frame, tk.Label, tk.Canvas]:
         """Create an independent floating health card with green checkmark badge, metric label, and mini progress pill."""
         card_bg = "#141D2C"
+        font_body, font_bold = get_named_font(self, "FONT_BODY"), get_named_font(self, "FONT_BODY_BOLD")
         card = tk.Frame(self.health_card, bg=card_bg, highlightbackground=BORDER_CARD, highlightthickness=1, padx=10, pady=5)
         card.pack(fill="x", pady=2)
-        left_box = tk.Frame(card, bg=card_bg)
-        left_box.pack(side="left", anchor="w")
-        tk.Label(left_box, text="✔ ", font=FONT_BODY_BOLD, fg=STATUS_EMERALD, bg=card_bg, padx=0).pack(side="left")
-        tk.Label(left_box, text=label_text, font=FONT_BODY, fg=TEXT_PRIMARY, bg=card_bg, padx=0).pack(side="left")
-        right_box = tk.Frame(card, bg=card_bg)
-        right_box.pack(side="right", anchor="e")
-        chip = tk.Label(right_box, text=default_chip, font=FONT_BODY_BOLD, fg=chip_color, bg=card_bg, padx=0)
+        left_box = tk.Frame(card, bg=card_bg); left_box.pack(side="left", anchor="w")
+        tk.Label(left_box, text="✔ ", font=font_bold, fg=STATUS_EMERALD, bg=card_bg, padx=0).pack(side="left")
+        tk.Label(left_box, text=label_text, font=font_body, fg=TEXT_PRIMARY, bg=card_bg, padx=0).pack(side="left")
+        right_box = tk.Frame(card, bg=card_bg); right_box.pack(side="right", anchor="e")
+        chip = tk.Label(right_box, text=default_chip, font=font_bold, fg=chip_color, bg=card_bg, padx=0)
         chip.pack(side="left", padx=(0, 6))
-        bar = tk.Canvas(right_box, width=44, height=10, bg=card_bg, highlightthickness=0, bd=0)
-        bar.pack(side="left")
-        if is_switch: self._update_status_pill(bar, False, STATUS_SLATE)
-        else: self._update_mini_bar(bar, 0.0, chip_color)
+        bar = tk.Canvas(right_box, width=44, height=10, bg=card_bg, highlightthickness=0, bd=0); bar.pack(side="left")
+        self._update_status_pill(bar, False, STATUS_SLATE) if is_switch else self._update_mini_bar(bar, 0.0, chip_color)
         self.health_viewport.bind_mousewheel(card)
         return card, chip, bar
 
@@ -117,8 +111,9 @@ class DashboardView(tk.Frame):
     def _build_eligibility_card(self) -> None:
         """Construct dedicated status container and luminous dynamic single-row eligibility banner."""
         self.eligibility_card = tk.Frame(self.right_col, bg=BG_BANNER_ELIGIBLE, highlightbackground=BORDER_BANNER_ELIGIBLE, highlightthickness=1, padx=12, pady=9)
-        self.lbl_eligibility = tk.Label(self.eligibility_card, text="✔  System Eligible for Shutdown — No Inhibitors", font=FONT_BODY_BOLD, fg=BORDER_BANNER_ELIGIBLE, bg=BG_BANNER_ELIGIBLE, padx=4, pady=2, wraplength=0)
+        self.lbl_eligibility = tk.Label(self.eligibility_card, text="✔  System Eligible for Shutdown — No Inhibitors", font=get_named_font(self, "FONT_BODY_BOLD"), fg=BORDER_BANNER_ELIGIBLE, bg=BG_BANNER_ELIGIBLE, padx=4, pady=2, wraplength=0)
         self.lbl_eligibility.pack(fill="x", expand=True)
+        bind_eligibility_wrap(self.eligibility_card, self.lbl_eligibility)
         self.tooltip = TelemetryTooltip(self.eligibility_card, self._format_tooltip_details)
         self.lbl_tooltip = TelemetryTooltip(self.lbl_eligibility, self._format_tooltip_details)
 
@@ -129,76 +124,53 @@ class DashboardView(tk.Frame):
         """Construct balanced 2x3 action grid holding exactly 6 ergonomic action pill buttons."""
         self.grid_frame = tk.Frame(self.left_col, bg=BG_BASE, highlightthickness=0, padx=2, pady=4)
         self.grid_frame.grid_columnconfigure(0, weight=5)
-        self.grid_frame.grid_columnconfigure(1, weight=6)
-        self.grid_frame.grid_columnconfigure(2, weight=6)
-        self.grid_frame.grid_rowconfigure(0, weight=0)
-        self.grid_frame.grid_rowconfigure(1, weight=0)
-
-        btn_specs = [
-            ("btn_pause", "|| Pause", self._handle_pause, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 0),
-            ("btn_snooze", "zᶻ +15m Snooze", self._handle_snooze, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 1),
-            ("btn_custom_action", "⏯ Toggle Monitor", self._handle_toggle_monitor, "#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF", 0, 2),
-            ("btn_abort", "✕ Abort", self._handle_abort, BG_BUTTON_ABORT, "#352920", "#181310", BORDER_BUTTON_ABORT, "#F59E0B", "#D97706", TEXT_BUTTON_ABORT, 1, 0),
-            ("btn_bypass", "🛡 Bypass Blocks", self._handle_bypass_toggle, BG_BUTTON_BYPASS, "#1A3542", "#0D1C22", BORDER_BUTTON_BYPASS, "#22D3EE", "#0891B2", TEXT_BUTTON_BYPASS, 1, 1),
-            ("btn_shutdown", "⚡ Shutdown Now", self._handle_shutdown_now, BG_BUTTON_SHUTDOWN, "#451A20", "#200D10", BORDER_BUTTON_SHUTDOWN, "#F87171", "#EF4444", TEXT_BUTTON_SHUTDOWN, 1, 2),
-        ]
-        for attr, txt, cmd, bg, hbg, pbg, bdr, hbdr, pbdr, fg, r, c in btn_specs:
-            btn_w = 90 if c == 0 else 110
+        self.grid_frame.grid_columnconfigure(1, weight=6); self.grid_frame.grid_columnconfigure(2, weight=6)
+        self.grid_frame.grid_rowconfigure(0, weight=0); self.grid_frame.grid_rowconfigure(1, weight=0)
+        pill_font = get_named_font(self, "FONT_BODY_BOLD")
+        for attr, txt, cmd_name, bg, hbg, pbg, bdr, hbdr, pbdr, fg, r, c in ACTION_BUTTON_SPECS:
             btn = PillButton(
-                self.grid_frame, text=txt, command=cmd, normal_bg=bg, hover_bg=hbg, pressed_bg=pbg,
-                border_color=bdr, hover_border=hbdr, pressed_border=pbdr, fg=fg, parent_bg=BG_BASE, width=btn_w, corner_radius=11, height=40,
+                self.grid_frame, text=txt, command=getattr(self, cmd_name), font=pill_font,
+                normal_bg=bg, hover_bg=hbg, pressed_bg=pbg, border_color=bdr,
+                hover_border=hbdr, pressed_border=pbdr, fg=fg, parent_bg=BG_BASE,
+                width=90 if c == 0 else 110, corner_radius=11, height=40,
             )
             btn.grid(row=r, column=c, padx=2, pady=3, sticky="ew")
             setattr(self, attr, btn)
-
-        self.btn_monitor = self.btn_custom_action
-        self.btn_cancel = self.btn_abort
-
-    def _clear_layout_bindings(self) -> None:
-        """Clear geometry managers for columns and child cards before layout switch."""
-        for col in (self.left_col, self.right_col):
-            col.pack_forget()
-            col.grid_forget()
-        for w in (self.gauge_card, self.grid_frame, self.health_header, self.health_viewport):
-            w.pack_forget()
-        if hasattr(self, "eligibility_card"):
-            self.eligibility_card.pack_forget()
-
-    def _pack_right_column(self, fill: str, expand: bool) -> None:
-        """Pack pinned health header, scrollable viewport, and bottom eligibility banner."""
-        self.health_header.pack(anchor="w", pady=(0, 4))
-        self.health_viewport.pack(fill=fill, expand=expand, pady=(0, 4))
-        if hasattr(self, "eligibility_card"):
-            self.eligibility_card.pack(fill="x", pady=(4, 0))
+        self.btn_monitor, self.btn_cancel = self.btn_custom_action, self.btn_abort
+        sync_action_grid_layout(self)
+        bind_action_grid_resize(self)
 
     def set_compact_view(self) -> None:
         """Switch to Compact single-column stacked layout."""
-        self.is_studio_view = False
-        self._clear_layout_bindings()
-        self.grid_columnconfigure(0, weight=0, uniform="")
-        self.grid_columnconfigure(1, weight=0, uniform="")
-        self.grid_rowconfigure(0, weight=0)
-        self.left_col.pack(side="top", fill="x", padx=4, pady=(2, 4))
-        self.right_col.pack(side="top", fill="x", padx=4, pady=4)
-        self.gauge_card.pack(fill="x", pady=(0, 4))
-        self.grid_frame.pack(fill="x", pady=(4, 0))
-        self._pack_right_column("x", False)
+        configure_dashboard_columns(self, False)
 
     def set_studio_view(self, is_studio: bool = True) -> None:
-        """Switch between Compact stacked layout and Studio dual-column layout."""
-        if not is_studio:
-            self.set_compact_view()
-            return
-        self.is_studio_view = True
-        self._clear_layout_bindings()
-        self.grid_columnconfigure(0, weight=1, uniform="studio_col")
-        self.grid_columnconfigure(1, weight=1, uniform="studio_col")
-        self.grid_rowconfigure(0, weight=1)
-        self.left_col.grid(row=0, column=0, sticky="nsew", padx=(8, 4), pady=4)
-        self.right_col.grid(row=0, column=1, sticky="nsew", padx=(4, 8), pady=4)
-        self.gauge_card.pack(fill="both", expand=True, pady=(0, 4))
-        self.grid_frame.pack(fill="x", expand=False, pady=(4, 0))
-        self._pack_right_column("both", True)
+        """Switch between Compact stacked layout and Studio/Wide dual-column layout."""
+        tier = getattr(self._current_metrics, "tier", "studio") if self._current_metrics else "studio"
+        configure_dashboard_columns(self, is_studio, tier=tier)
+
+    def _sync_eligibility_and_scroll(self, metrics: Any) -> None:
+        """Refresh eligibility wrap length and health viewport scrollbar after layout reflow."""
+        if hasattr(self, "eligibility_card") and hasattr(self, "lbl_eligibility"):
+            w = int(self.eligibility_card.winfo_width() or metrics.width)
+            sync_eligibility_wrap(self.eligibility_card, self.lbl_eligibility, container_width=w)
+        if self.winfo_exists() and self.health_viewport.winfo_exists():
+            self.health_viewport._sync_scroll_state()
+
+    def apply_responsive_metrics(self, metrics: Any) -> None:
+        """Apply ResponsiveMetrics breakpoint columns, gauge/pill scaling, and health reflow."""
+        self._current_metrics = metrics
+        new_cols = 2 if getattr(metrics, "tier", "studio") == "wide" else 1
+        cols_changed = new_cols != self._health_grid_cols
+        self._health_grid_cols = new_cols
+        self.set_studio_view(True) if getattr(metrics, "is_studio_view", True) else self.set_compact_view()
+        if cols_changed:
+            visible = [self._health_frames[s.key] for s in HEALTH_CARD_SPECS if self._enabled_monitors.get(s.key, True)]
+            apply_health_card_layout(self.health_card, visible, self._health_grid_cols, self.lbl_empty_health)
+        sync_dashboard_responsive_widgets(
+            self, metrics, get_named_font(self, "FONT_BODY_BOLD"), dpi_aware=is_dpi_awareness_active()
+        )
+        self._sync_eligibility_and_scroll(metrics)
 
     def update_countdown(self, remaining_sec: int, total_sec: int, is_paused: bool = False, idle_sec: Optional[float] = None, idle_threshold: Optional[float] = None) -> None:
         """Update circular progress arcs, digital timer clock readout, and luminous glow transitions."""
@@ -210,16 +182,10 @@ class DashboardView(tk.Frame):
         self.set_pause_state(is_paused)
 
     def apply_monitoring_visibility(self, enabled_map: Any) -> None:
-        """Show/hide floating health cards per enabled_map, reflow stack, and refresh banner."""
+        """Show/hide floating health cards per enabled_map, reflow grid/stack, and refresh banner."""
         self._enabled_monitors = resolve_view_enabled_map(enabled_map)
-        for frame in self._health_frames.values():
-            frame.pack_forget()
-        self.lbl_empty_health.pack_forget()
         visible = [self._health_frames[s.key] for s in HEALTH_CARD_SPECS if self._enabled_monitors.get(s.key, True)]
-        for frame in visible:
-            frame.pack(fill="x", pady=2)
-        if not visible:
-            self.lbl_empty_health.pack(fill="x", padx=8, pady=24)
+        apply_health_card_layout(self.health_card, visible, self._health_grid_cols, self.lbl_empty_health)
         self._last_telemetry["monitoring_features"] = dict(self._enabled_monitors)
         self._refresh_health_cards(self._last_telemetry) if has_payload_metrics(self._last_telemetry) else self._recalculate_eligibility()
         if self.winfo_exists() and self.health_viewport.winfo_exists():
@@ -281,12 +247,12 @@ class DashboardView(tk.Frame):
             chip, bar = self.health_cards[key]
             text, color, val = formatter(data)
             chip.config(text=text, fg=color)
-            if key == "uptime" or isinstance(val, bool): self._update_status_pill(bar, bool(val), color)
-            else: self._update_mini_bar(bar, float(val), color)
+            self._update_status_pill(bar, bool(val), color) if (key == "uptime" or isinstance(val, bool)) else self._update_mini_bar(bar, float(val), color)
 
     def _update_eligibility_banner(self, telemetry_data: Dict[str, Any], cpu_safe: bool, net_idle: bool, ai_st: str) -> None:
         """Update eligibility banner text, icon, border glow, and container background via status_formatter."""
-        if not hasattr(self, "lbl_eligibility"): return
+        if not hasattr(self, "lbl_eligibility"):
+            return
         text, fg, bg, border = resolve_eligibility_banner(telemetry_data, self.bypass_active, cpu_safe, net_idle, ai_st)
         self.eligibility_card.config(bg=bg, highlightbackground=border)
         self.lbl_eligibility.config(text=text, fg=fg, bg=bg)
@@ -298,10 +264,21 @@ class DashboardView(tk.Frame):
         ai_st = format_ai_card(self._last_telemetry)[3] if self._enabled_monitors.get("ai", True) else "READY"
         self._update_eligibility_banner(self._last_telemetry, cpu_safe, net_idle, ai_st)
 
+    def _sync_action_grid_and_gauge(self) -> None:
+        """Reflow action pills and re-clamp gauge if grid_frame layout state changed."""
+        gf = getattr(self, "grid_frame", None)
+        prev_state = getattr(gf, "_action_grid_state", None)
+        sync_action_grid_layout(self)
+        if getattr(gf, "_action_grid_state", None) != prev_state:
+            if self.winfo_exists():
+                self.update_idletasks()
+            sync_dashboard_gauge_size(self)
+
     def set_pause_state(self, is_paused: bool, is_idle: bool = False) -> None:
         """Update pause button text, internal flag, and synced eligibility banner."""
         self.is_paused = is_paused
         self.btn_pause.config(text="▶ Resume" if is_paused else "|| Pause")
+        self._sync_action_grid_and_gauge()
         if self._last_telemetry:
             self._last_telemetry["is_paused"] = is_paused
             self._recalculate_eligibility()
@@ -309,11 +286,10 @@ class DashboardView(tk.Frame):
     def set_bypass_state(self, active: bool) -> None:
         """Update bypass button highlight, text state, and eligibility badge."""
         self.bypass_active = active
-        bg_col = "#103540" if active else BG_BUTTON_BYPASS
-        hov_col = "#184D5D" if active else "#1A3542"
-        prs_col = "#0B252E" if active else "#0D1C22"
+        bg_col, hov_col, prs_col = ("#103540", "#184D5D", "#0B252E") if active else (BG_BUTTON_BYPASS, "#1A3542", "#0D1C22")
         self.btn_bypass.set_colors(normal_bg=bg_col, hover_bg=hov_col, pressed_bg=prs_col, border_color=BORDER_BUTTON_BYPASS, hover_border="#22D3EE", pressed_border="#0891B2", fg=TEXT_BUTTON_BYPASS)
         self.btn_bypass.config(text="🛡 Bypass: ON" if active else "🛡 Bypass Blocks")
+        self._sync_action_grid_and_gauge()
         self._recalculate_eligibility()
 
     def set_custom_action(self, spec: DashboardActionSpec, active: bool = False) -> None:
@@ -321,17 +297,11 @@ class DashboardView(tk.Frame):
         btn = getattr(self, "btn_custom_action", None)
         if btn is None:
             return
-        style_map = {
-            "accent": ("#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF"),
-            "neutral": ("#1F2A3C", "#2A3950", "#151D2B", "#3E5272", "#5B78A3", "#344663", "#FFFFFF"),
-            "info": ("#162A38", "#1F3B4D", "#101E28", "#2E5B78", "#38BDF8", "#0284C7", "#E0F2FE"),
-            "warning": ("#2C2217", "#3D2F20", "#1C150E", "#78532A", "#F59E0B", "#D97706", "#FEF3C7"),
-            "danger": ("#33181C", "#451A20", "#200D10", "#7F2A35", "#F87171", "#EF4444", "#FEE2E2"),
-            "success": ("#142C24", "#1A3D31", "#0E1F19", "#28644F", "#34D399", "#10B981", "#D1FAE5"),
-        }
-        palette = style_map["success"] if active else style_map.get(spec.style_token, style_map["accent"])
+        palette = CUSTOM_ACTION_STYLE_MAP["success"] if active else CUSTOM_ACTION_STYLE_MAP.get(spec.style_token, CUSTOM_ACTION_STYLE_MAP["accent"])
         btn.configure(text=f"{spec.button_text} (ON)" if active else spec.button_text)
         btn.set_colors(*palette)
+        self._sync_action_grid_and_gauge()
+
     def _handle_pause(self) -> None:
         if self.on_pause: self.on_pause()
     def _handle_snooze(self) -> None:

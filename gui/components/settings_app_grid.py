@@ -13,8 +13,10 @@ from core.config import DEFAULT_APP_CLOSING_TARGETS
 from gui.components.app_catalog import APP_CATEGORIES, APP_DISPLAY_INFO
 from gui.components.modern_checkbox import TriStateCheckbox
 from gui.components import settings_card_builders as card_builders
+from gui.components.settings_grid_layout import reflow_responsive_grid, reflow_wide_card_subtabs
 from gui.components import settings_monitoring_grid as mon_grid
 from gui.components import settings_startup_grid as startup_grid
+from gui.responsive_fonts import get_named_font
 from gui.theme import (
     BG_BASE, BG_SURFACE, BG_SUBSURFACE, BG_HOVER, BORDER_CARD,
     ACCENT_CYAN, STATUS_AMBER, STATUS_EMERALD,
@@ -27,6 +29,8 @@ def build_application_toolbar(view: Any) -> None:
     view.app_toolbar = tk.Frame(view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=8, pady=5)
     left = tk.Frame(view.app_toolbar, bg=BG_SURFACE)
     left.pack(side="left")
+    view._app_toolbar_left = left
+    font_badge = get_named_font(view, "FONT_BADGE")
     actions = [
         ("☑️ Select All", view._on_select_all_apps),
         ("⬜ Deselect All", view._on_deselect_all_apps),
@@ -34,13 +38,17 @@ def build_application_toolbar(view: Any) -> None:
         ("📂 Expand All", view._on_expand_all_categories),
         ("📁 Collapse All", view._on_collapse_all_categories),
     ]
+    view._app_toolbar_buttons = []
     for text, cmd in actions:
-        tk.Button(left, text=text, font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=5, pady=3, cursor="hand2", command=cmd).pack(side="left", padx=2)
+        btn = tk.Button(left, text=text, font=font_badge, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief="flat", bd=0, padx=5, pady=3, cursor="hand2", command=cmd)
+        btn.pack(side="left", padx=2)
+        view._app_toolbar_buttons.append(btn)
     right = tk.Frame(view.app_toolbar, bg=BG_SURFACE)
     right.pack(side="right")
+    view._app_toolbar_right = right
     badge = tk.Frame(right, bg=BG_SUBSURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=6, pady=3)
     badge.pack(side="right")
-    view.lbl_app_counter = tk.Label(badge, text="0 / 0 Apps Enabled", font=FONT_BADGE, fg=ACCENT_CYAN, bg=BG_SUBSURFACE)
+    view.lbl_app_counter = tk.Label(badge, text="0 / 0 Apps Enabled", font=font_badge, fg=ACCENT_CYAN, bg=BG_SUBSURFACE)
     view.lbl_app_counter.pack()
 
 
@@ -206,8 +214,8 @@ def _reflow_app_category(view: Any, section: Any, query: str, show_apps: bool) -
         return 0
     cat_frame.pack(fill="x", padx=4, pady=(2, 6))
     _sync_category_expansion(view, cat_id, grid_frame, query)
-    for idx, card in enumerate(visible):
-        card.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=3)
+    cols = max(1, int(getattr(view, "responsive_grid_cols", 2)))
+    reflow_responsive_grid(grid_frame, visible, cols, "app_col", pad=(4, 3))
     return len(visible)
 
 
@@ -229,14 +237,10 @@ def _refresh_application_sections(view: Any, query: str) -> int:
 def refresh_cards_visibility(view: Any) -> None:
     """Filter and reflow subtab cards, Application sections, and Monitoring sections."""
     query = view.search_query
-    cards_matched = 0
-    for card, subtab, keywords in view._cards:
-        match = (query in keywords.lower()) if query else (subtab == view.active_subtab)
-        if match:
-            card.pack(fill="x", padx=6, pady=4)
-            cards_matched += 1
-        else:
-            card.pack_forget()
+    is_wide = getattr(view, "_responsive_tier", "studio") == "wide"
+    cards_matched, _wide_host = reflow_wide_card_subtabs(
+        view.cards_frame, view._cards, view.active_subtab, query, is_wide,
+    )
     startup_matched = startup_grid.refresh_startup_visibility(view, query)
     app_matched = _refresh_application_sections(view, query)
     mon_matched = mon_grid.refresh_monitoring_visibility(view, query)

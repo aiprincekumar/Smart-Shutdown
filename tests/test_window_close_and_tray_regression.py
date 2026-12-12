@@ -94,6 +94,8 @@ class TestWin32TrayIcon(unittest.TestCase):
             icon = win32_tray.Win32TrayIcon("SmartShutdown", "Smart Shutdown", items)
             self.assertTrue(icon.run_detached())
             self.assertTrue(icon.is_running)
+            cw_args = u32.CreateWindowExW.call_args.args
+            self.assertEqual(getattr(cw_args[8], "value", cw_args[8]), ctypes.c_void_p(win32_tray.HWND_MESSAGE).value)
             self.assertEqual(sh32.Shell_NotifyIconW.call_args_list[0].args[0], win32_tray.NIM_ADD)
             self.assertTrue(icon.stop())
             self.assertFalse(icon.is_running)

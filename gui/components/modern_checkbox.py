@@ -8,7 +8,7 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import tkinter as tk
-from typing import Optional, Callable, Any
+from typing import Any, Callable, Optional
 
 
 class _BaseCanvasCheckbox(tk.Canvas):
@@ -24,6 +24,14 @@ class _BaseCanvasCheckbox(tk.Canvas):
         self.bind("<Button-1>", self._on_click)
         self.bind("<Enter>", lambda _: self._set_hover(True))
         self.bind("<Leave>", lambda _: self._set_hover(False))
+
+    def set_size(self, size: int) -> None:
+        """Update checkbox canvas dimensions clamped to [18, 24] and redraw."""
+        target = max(18, min(24, int(size)))
+        if target != self.size:
+            self.size = target
+            self.configure(width=target, height=target)
+            self._draw()
 
     def _set_hover(self, hovered: bool) -> None:
         self._hovered = hovered

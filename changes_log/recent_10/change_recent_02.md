@@ -1,15 +1,45 @@
-﻿# Change Entry: CHG-20261208-001
-- **Change ID:** CHG-20261208-001
-- **Timestamp:** 2026-12-08 03:32:54
-- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-TITLEBAR-DRAG-SMOOTH-001
-- **Authorization Token:** AUTH-MGR-20261208-TITLEBAR-QA3 (Independent QA GRADE_A_PLUS) | AUTH-MGR-20261208-TITLEBAR-001 (Decision Gate) | AUTH-MGR-20261208-TITLEBAR-SYNC1 (Post-QA Sync)
-- **Target Files:**
-  - `gui/components/title_bar.py` (`311` L, `15,601` B), `core/win32_window.py` (`194` L, `6,331` B), `gui/window_chrome_bridge.py` (`414` L, `15,297` B)
-  - `tests/test_titlebar_drag_smooth.py` (`364` L, `18,613` B, max fn `45` L)
-  - `memory.md` (`S.No 054`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`gui/unified_app.py`, `tests/test_titlebar_and_maximize.py`, `data/`, `logs/`, `output/`, `dist/`, `.agents/rules/` untouched)
-- **Technical Description:** Completed `TASK-TITLEBAR-DRAG-SMOOTH-001`: persisted `left_cluster`/`right_cluster` & added button-excluding `get_draggable_widgets()` in `gui/components/title_bar.py` (`311` L); extended `_configure_user32_window_apis()` & added 64-bit `get_cursor_pos()`, `get_window_rect()`, `move_hwnd_pos()`, `is_primary_mouse_down()`, and `begin_native_drag()` in `core/win32_window.py` (`194` L); implemented idempotent drag bindings, zero-lag native Win32 DWM drag handoff (`begin_native_drag` + `update_idletasks()` + `"break"`), coalesced `after_idle` + `8ms` anti-starvation fallback, and `_cancel_pending_drag()` in `gui/window_chrome_bridge.py` (`414` L); authored 10-test `tests/test_titlebar_drag_smooth.py` (`364` L); pruned `temp_prompt/titlebar_drag_smooth_fix/` & caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 054`).
-- **Verification & Certification:**
-  - Targeted `pytest` (`5` suites): **59 passed, 8 subtests passed** (`21.76s`, `exit 0`) | Full `pytest`: **336 passed** (`105.43s`, `0` failed, `0` skipped, `exit 0`) | Full `unittest discover`: **321** tests (`91.808s`, `OK`, `exit 0`)
-  - `py_compile` (`6` files) & `smart_shutdown.py --help` `exit 0`
-  - `npm run rules:check`: **13/13 PASS** (`exit 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`, `exit 0`)
+﻿# Detailed Change Entry: CHG-20261212-001
+
+> **Change ID:** `CHG-20261212-001`  
+> **Timestamp:** `2026-12-13 03:30:00 IST`  
+> **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)  
+> **Task ID:** `TASK-TRAY-RESTORE-SMOOTH-RENDER-001`  
+> **Verification Gates:** `AUTH-MGR-20261212-SMOOTH-P1`, `AUTH-MGR-20261212-SMOOTH-P2`, `AUTH-MGR-20261212-SMOOTH-P3A`, `AUTH-MGR-20261212-SMOOTH-P3B`, Independent QA `AUTH-MGR-20261212-SMOOTH-QA2` (`GRADE_A_PLUS`), Sync `AUTH-MGR-20261212-SMOOTH-SYNC1`  
+> **Target Scope:** Tray Restore, Startup & Maximize Smooth Atomic Render (`core/win32_window.py`, `gui/window_reveal_staging.py`, `gui/window_chrome_bridge.py`, `gui/responsive_controller.py`, `gui/unified_app.py`, `gui/tray_lifecycle.py`, `gui/components/pill_renderer.py`, `gui/components/pill_button.py`, `gui/components/dashboard_action_grid.py`, `gui/components/dashboard_layout.py`, `gui/components/dashboard_view.py`, `gui/components/timer_only/window.py`, `gui/timer_only_bridge.py`, `tests/helpers/smooth_render_fakes.py`, `tests/test_tray_restore_smooth_render.py`, `tests/test_pill_cache_and_dashboard_reflow.py`, `tests/test_tray_restore_lifecycle_e2e.py`, `tests/test_responsive_lazy_tabs.py`), Post-QA pruning, and 5-tier `changes_log/` + Rule 23 dual `memory.md` sync.  
+> **Governing Standards:** Universal Rules 1, 6, 8, 12, 13, 16, 20, 21, 22, 23, 27, 28
+
+---
+
+## 📋 1. Root Cause & Verified Implementation Deliverables
+
+1. **Confirmed Root Cause (Multi-Frame Reveal & Resize Stuttering):**
+   - Cold `window` startup constructed 5 tab decks and rescaled DPI/titlebar flags on an unwithdrawn root, while `tray` startup deferred `overrideredirect` until first restore; `restore_master_window_from_tray` called `deiconify()`, `state("normal")`, `lift()`, and `focus_force()` before `apply_titlebar_mode()`, `update_idletasks()`, and `flush_responsive_layout()`.
+   - `toggle_maximize_restore` resized a mapped window without Win32 `WM_SETREDRAW` freeze/thaw and deferred `flush_responsive_layout` to `after_idle`, while `ResponsiveLayoutController._dispatch_views` reflowed all 4 hidden tabs synchronously and `DashboardView`/`PillButton` triggered redundant widget repacks, double `update_idletasks()`, and 3x LANCZOS re-render storms (`36` renders per transition).
+
+2. **Phase 1 — Win32 Redraw Freeze & Extracted `gui/window_reveal_staging.py` (`AUTH-MGR-20261212-SMOOTH-P1`):**
+   - [`core/win32_window.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/core/win32_window.py) (`414` L, `14,938` B): added `RedrawWindow` binding, `set_window_redraw`, `redraw_window_now`, `_sync_window_frame_after_thaw`, and `freeze_window_redraw` context manager (keeping DPI APIs isolated).
+   - [`gui/window_reveal_staging.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/window_reveal_staging.py) (`114` L, `5,052` B, new): extracted `coerce_valid_size`, `parse_geometry_size`, `begin_alpha_staging`, `end_alpha_staging`, `preapply_titlebar_override`, `flush_app_layout`, and `reveal_staged_window` (withdrawn flush -> `alpha=0.0` -> `deiconify` -> `apply_titlebar_mode` -> `update_idletasks` -> `redraw_window_now` -> alpha restore -> `lift`/`focus_force`).
+   - [`gui/window_chrome_bridge.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/window_chrome_bridge.py) (`432` L, `16,344` B): added idempotent `_is_override_redirect` guard in `apply_titlebar_mode`, `_unlock_dashboard_pills_on_restore`, and synchronous frozen `toggle_maximize_restore` via `freeze_window_redraw` + `_sync_layout_after_max_restore`.
+
+3. **Phase 2 — Bounded Pill Cache & Single-Pass Dashboard Reflow (`AUTH-MGR-20261212-SMOOTH-P2`):**
+   - [`gui/components/pill_renderer.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/pill_renderer.py) (`101` L, `3,939` B) & [`gui/components/pill_button.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/pill_button.py) (`322` L, `15,089` B): added `functools.lru_cache(maxsize=96)` `_render_pill_rgb_cached`, render-signature deduplication, lazy hover/pressed state materialization, and `target_width` support in `set_pill_metrics`.
+   - [`gui/components/dashboard_action_grid.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/dashboard_action_grid.py) (`196` L, `10,520` B), [`gui/components/dashboard_layout.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/dashboard_layout.py) (`344` L, `16,155` B), & [`gui/components/dashboard_view.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/dashboard_view.py) (`319` L, `20,375` B): added `estimate_action_button_widths`, `compute_action_grid_plan`, `apply_action_pill_metrics`, `_applied_column_mode` repack guard in `configure_dashboard_columns`, and single-pass `sync_dashboard_responsive_widgets`.
+
+4. **Phase 3 — Lazy Hidden Tabs, Withdrawn Startup, Ordered Tray Restore & `TimerOnlyWindow` (`AUTH-MGR-20261212-SMOOTH-P3A..P3B`):**
+   - [`gui/responsive_controller.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/responsive_controller.py) (`320` L, `14,344` B): added `flush(target_size=...)`, `_pending_tab_metrics` + `sync_active_tab(tab_id)` lazy inactive-tab reflow, and `_layout_signature` deduplication.
+   - [`gui/unified_app.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/unified_app.py) (`309` L, `23,865` B) & [`gui/tray_lifecycle.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/tray_lifecycle.py) (`365` L, `16,333` B): withdrew root across all startup modes with `preapply_titlebar_override`, called `sync_active_tab` in `switch_tab`, and routed `window` reveal and `restore_master_window_from_tray` through `reveal_staged_window`.
+   - [`gui/components/timer_only/window.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/timer_only/window.py) (`264` L, `10,718` B) & [`gui/timer_only_bridge.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/timer_only_bridge.py) (`204` L, `8,742` B): withdrew `Toplevel` before `_rebuild_for_mode`, accepted optional initial `snapshot`, staged alpha around `show_mode` reveal, and synced live snapshot prior to `show_mode`.
+
+5. **Phase 4 — Verification Suites & Independent QA `GRADE_A_PLUS` (`AUTH-MGR-20261212-SMOOTH-QA2`):**
+   - Authored [`tests/helpers/smooth_render_fakes.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/helpers/smooth_render_fakes.py) (`160` L, `6,871` B), [`tests/test_tray_restore_smooth_render.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_tray_restore_smooth_render.py) (`289` L, `13,343` B), [`tests/test_pill_cache_and_dashboard_reflow.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_pill_cache_and_dashboard_reflow.py) (`297` L, `15,115` B), [`tests/test_tray_restore_lifecycle_e2e.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_tray_restore_lifecycle_e2e.py) (`338` L, `16,816` B), and [`tests/test_responsive_lazy_tabs.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_responsive_lazy_tabs.py) (`77` L, `3,523` B).
+   - Certified `GRADE_A_PLUS`: `431/431` full `pytest` + `97` subtests (`208.02s`, `exit 0`), `416/416` full `unittest` (`185.266s`, `OK`, `exit 0`), `175/175` + `62` subtests targeted 20-suite (`135.89s`, `exit 0`), live Win32 subprocess smoke `1/1` (`9.77s`, `exit 0`), `py_compile` & `smart_shutdown.py --help` (`exit 0`), `13/13` `npm run rules:check` (`exit 0`), `0` `gitleaks` leaks (`--redact` & `--no-git --redact`).
+
+---
+
+## 🛠️ 2. Diagnostic 7-Column Matrix (Rule 20)
+
+| S.No | File / Scope | Root Cause | Proposed Fix | Post-Fix Impact | Phase # | Test Gate |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `core/win32_window.py`, `gui/window_reveal_staging.py`, `gui/window_chrome_bridge.py` | Mapped `toggle_maximize_restore` lacked `WM_SETREDRAW` freeze and deferred layout to `after_idle`; `apply_titlebar_mode` re-toggled `overrideredirect` | Added `freeze_window_redraw`/`RedrawWindow` (`414` L), extracted `window_reveal_staging.py` (`114` L), frozen sync `toggle_maximize_restore` (`432` L) | Atomic single-frame reveal & maximize/restore without DWM tearing | P1 | `431/431` `pytest` & `416/416` `unittest` |
+| 2 | `gui/components/{pill_renderer,pill_button,dashboard_action_grid,dashboard_layout,dashboard_view}.py` | Uncached 3x LANCZOS renders (`36x` storm), double `update_idletasks()`, and unconditional column repacks | Bounded LRU `_render_pill_rgb_cached`, lazy hover/pressed, `target_width` plan, `_applied_column_mode` guard, single-pass reflow | Eliminated `55ms` `<Configure>` pill storm & mid-flight dashboard flicker | P2 | Targeted 20-suite `175/175` + `62` subtests |
+| 3 | `gui/{responsive_controller,unified_app,tray_lifecycle,timer_only_bridge}.py`, `gui/components/timer_only/window.py`, `tests/*` (5) | Hidden tabs reflowed eagerly; startup/tray restore/TimerOnly mapped before layout/chrome/snapshot ready | Lazy `sync_active_tab`, withdrawn startup + `reveal_staged_window`, snapshot-before-show + alpha-staged `TimerOnlyWindow`, 5 test files | Cuts transition reflow CPU, prevents unstyled flashes, live Win32 `1/1` PASS | P3A–QA2 | Live smoke `1/1` (`9.77s`), `13/13` `rules:check`, `0` `gitleaks` |

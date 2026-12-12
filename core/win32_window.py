@@ -6,9 +6,19 @@ Developer: Atul Verma (aiprincekumar / aiprincekumar010100@gmail.com)
 """
 
 import ctypes
+from contextlib import contextmanager
 from ctypes import wintypes
 import sys
-from typing import Any, Optional, Tuple
+from typing import Any, Iterable, Iterator, Optional, Tuple
+
+from core.win32_dpi import enable_dpi_awareness, get_dpi_scale_factor, get_window_dpi
+from core.win32_tray_hide import (
+    _MONITORINFO,
+    _is_hwnd_cloaked,
+    _is_hwnd_fullscreen_on_monitor,
+    find_safe_foreground_handoff_with_user32,
+    prepare_hwnd_for_tray_hide_with_user32,
+)
 
 _USER32_CONFIGURED = False
 _USER32_CONFIGURED_REF: Optional[object] = None
@@ -32,6 +42,13 @@ _SWP_MOVE_ONLY = _SWP_NOSIZE | _SWP_NOZORDER | _SWP_NOACTIVATE
 _SWP_FRAMECHANGED_FLAGS = _SWP_NOSIZE | _SWP_NOMOVE | _SWP_NOZORDER | _SWP_NOACTIVATE | _SWP_FRAMECHANGED
 _WM_NCLBUTTONDOWN = 0x00A1
 _HTCAPTION = 2
+_WM_SETREDRAW = 0x000B
+_RDW_INVALIDATE = 0x0001
+_RDW_ERASE = 0x0004
+_RDW_ALLCHILDREN = 0x0080
+_RDW_UPDATENOW = 0x0100
+_RDW_FRAME = 0x0400
+_RDW_SYNC_REPAINT = _RDW_INVALIDATE | _RDW_ERASE | _RDW_FRAME | _RDW_ALLCHILDREN | _RDW_UPDATENOW
 _VK_LBUTTON = 0x01
 _VK_RBUTTON = 0x02
 _SM_SWAPBUTTON = 23
@@ -58,9 +75,20 @@ def _configure_user32_window_apis(user32: object) -> None:
         ("ReleaseCapture", [], bl),
         ("SendMessageW", [h, ui, wintypes.WPARAM, wintypes.LPARAM], lp),
         ("PostMessageW", [h, ui, wintypes.WPARAM, wintypes.LPARAM], bl),
+        ("RedrawWindow", [h, ctypes.c_void_p, ctypes.c_void_p, ui], bl),
         ("GetAsyncKeyState", [ci], ctypes.c_short),
         ("GetKeyState", [ci], ctypes.c_short),
         ("GetSystemMetrics", [ci], ci),
+        ("GetForegroundWindow", [], h),
+        ("SetForegroundWindow", [h], bl),
+        ("GetTopWindow", [h], h),
+        ("GetWindow", [h, ui], h),
+        ("IsWindowVisible", [h], bl),
+        ("IsIconic", [h], bl),
+        ("GetClassNameW", [h, wintypes.LPWSTR, ci], ci),
+        ("FindWindowW", [wintypes.LPCWSTR, wintypes.LPCWSTR], h),
+        ("MonitorFromWindow", [h, wintypes.DWORD], wintypes.HMONITOR),
+        ("GetMonitorInfoW", [wintypes.HMONITOR, ctypes.POINTER(_MONITORINFO)], bl),
     )
     for name, argtypes, restype in specs:
         if hasattr(user32, name):
@@ -287,15 +315,100 @@ def begin_native_drag(hwnd: int, x_root: int = 0, y_root: int = 0) -> bool:
         return False
 
 
+def find_safe_foreground_handoff_hwnd(excluded_hwnds: Iterable[int] = ()) -> int:
+    """Find next safe non-desktop user HWND, or 0 if fullscreen or unavailable."""
+    try:
+        user32 = _get_configured_user32()
+        if user32 is None:
+            return 0
+        return find_safe_foreground_handoff_with_user32(user32, excluded_hwnds=excluded_hwnds)
+    except Exception:
+        return 0
+
+
+def prepare_hwnd_for_tray_hide(
+    hwnd: int,
+    excluded_hwnds: Iterable[int] = (),
+    clear_topmost: bool = False,
+) -> bool:
+    """Safely hand off foreground and strip frameless WS_EX_APPWINDOW before hide."""
+    hwnd_val = _parse_hwnd(hwnd)
+    if not hwnd_val:
+        return False
+    try:
+        user32 = _get_configured_user32()
+        if user32 is None:
+            return False
+        return prepare_hwnd_for_tray_hide_with_user32(
+            user32,
+            hwnd_val,
+            excluded_hwnds=excluded_hwnds,
+            clear_topmost=clear_topmost,
+        )
+    except Exception:
+        return False
+
+
+def set_window_redraw(hwnd: int, enabled: bool) -> bool:
+    """Enable or freeze Win32 WM_SETREDRAW painting for a top-level HWND."""
+    hwnd_val = _parse_hwnd(hwnd)
+    if not hwnd_val:
+        return False
+    try:
+        user32 = _get_configured_user32()
+        if user32 is None or not hasattr(user32, "SendMessageW"):
+            return False
+        user32.SendMessageW(wintypes.HWND(hwnd_val), _WM_SETREDRAW, 1 if enabled else 0, 0)
+        return True
+    except Exception:
+        return False
+
+
+def redraw_window_now(hwnd: int) -> bool:
+    """Force immediate synchronous repaint of client, frame, and child windows."""
+    hwnd_val = _parse_hwnd(hwnd)
+    if not hwnd_val:
+        return False
+    try:
+        user32 = _get_configured_user32()
+        if user32 is None or not hasattr(user32, "RedrawWindow"):
+            return False
+        return bool(user32.RedrawWindow(wintypes.HWND(hwnd_val), None, None, _RDW_SYNC_REPAINT))
+    except Exception:
+        return False
+
+
+def _sync_window_frame_after_thaw(hwnd: int) -> None:
+    """Emit SWP_FRAMECHANGED after WM_SETREDRAW=1 so Tk syncs bounds changed while hidden."""
+    user32 = _get_configured_user32()
+    if user32 is None or not hasattr(user32, "SetWindowPos"):
+        return
+    try:
+        user32.SetWindowPos(wintypes.HWND(hwnd), wintypes.HWND(0), 0, 0, 0, 0, _SWP_FRAMECHANGED_FLAGS)
+    except Exception:
+        pass
+
+
+@contextmanager
+def freeze_window_redraw(hwnd: int) -> Iterator[None]:
+    """Temporarily freeze WM_SETREDRAW across batch geometry/layout updates."""
+    hwnd_val = _parse_hwnd(hwnd)
+    if hwnd_val <= 0 or not set_window_redraw(hwnd_val, False):
+        yield
+        return
+    try:
+        yield
+    finally:
+        set_window_redraw(hwnd_val, True)
+        _sync_window_frame_after_thaw(hwnd_val)
+        redraw_window_now(hwnd_val)
+
+
 __all__ = [
-    "make_hwnd_topmost",
-    "resolve_top_level_hwnd",
-    "apply_frameless_window_styles",
-    "get_primary_work_area",
-    "show_window_minimized",
-    "get_cursor_pos",
-    "get_window_rect",
-    "move_hwnd_pos",
-    "is_primary_mouse_down",
-    "begin_native_drag",
+    "make_hwnd_topmost", "resolve_top_level_hwnd", "apply_frameless_window_styles",
+    "get_primary_work_area", "show_window_minimized", "get_cursor_pos", "get_window_rect",
+    "move_hwnd_pos", "is_primary_mouse_down", "begin_native_drag",
+    "find_safe_foreground_handoff_hwnd", "prepare_hwnd_for_tray_hide",
+    "set_window_redraw", "redraw_window_now", "freeze_window_redraw",
+    "enable_dpi_awareness", "get_window_dpi", "get_dpi_scale_factor",
 ]

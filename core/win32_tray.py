@@ -24,7 +24,7 @@ NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0x1, 0x2, 0x4, 0x10
 NIIF_INFO, NIIF_NOSOUND = 0x1, 0x10
 MF_STRING, MF_SEPARATOR = 0x0000, 0x0800
 TPM_LEFTALIGN, TPM_RIGHTBUTTON, TPM_NONOTIFY, TPM_RETURNCMD = 0x0000, 0x0002, 0x0080, 0x0100
-IMAGE_ICON, LR_LOADFROMFILE, IDI_APPLICATION, CS_HV = 1, 0x0010, 32512, 0x0003
+IMAGE_ICON, LR_LOADFROMFILE, IDI_APPLICATION, CS_HV, HWND_MESSAGE = 1, 0x0010, 32512, 0x0003, -3
 LRESULT = ctypes.c_ssize_t
 WNDPROC = getattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE)(LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
 
@@ -208,7 +208,7 @@ class Win32TrayIcon:
         self._hicon, self._wndproc_ref = self._load_hicon(u32), WNDPROC(self._window_proc)
         wc = WNDCLASSEXW(cbSize=ctypes.sizeof(WNDCLASSEXW), style=CS_HV, lpfnWndProc=self._wndproc_ref, hInstance=self._hinst, hIcon=self._hicon or 0, hIconSm=self._hicon or 0, lpszClassName=self._class_name)
         self._class_atom = int(u32.RegisterClassExW(ctypes.byref(wc)) or 0)
-        self._hwnd = u32.CreateWindowExW(0, self._class_name, self.title, 0, 0, 0, 0, 0, None, None, self._hinst, None)
+        self._hwnd = u32.CreateWindowExW(0, self._class_name, self.title, 0, 0, 0, 0, 0, wt.HWND(HWND_MESSAGE), None, self._hinst, None)
         if not self._hwnd or not self._add_tray_icon(sh32):
             self._cleanup_res(u32, sh32); self._started = False; self._ready.set(); return False
         self._started = True; self._ready.set()

@@ -1,15 +1,41 @@
-﻿# Change Entry: CHG-20261206-001
-- **Change ID:** CHG-20261206-001
-- **Timestamp:** 2026-12-06 00:12:40
-- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
-- **Task ID:** TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001 (alias: TASK-REENABLE-MONITOR-DPMS-001)
-- **Authorization Token:** AUTH-MGR-20261205-REENABLE-DPMS-QA1 (Independent QA) | AUTH-MGR-20261205-REENABLE-DPMS-001 (Impl) | AUTH-MGR-20261205-REENABLE-DPMS-MEM1 (Sync)
-- **Target Files:**
-  - `core/monitor_power.py` (`77` L, `2,714` B)
-  - `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B)
-  - `memory.md` (`S.No 052`, `< 20 KB`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`core/dashboard_actions.py`, `core/feature_registry.py`, `gui/dashboard_action_bridge.py`, `data/`, `logs/`, `output/*.exe`, `dist/`, `.agents/rules/` untouched)
-- **Technical Description:** Completed `TASK-REENABLE-DPMS-KEEP-AWAKE-ON-001`: changed `core/monitor_power.py` line 22 `MONITOR_DPMS_ENABLED: bool = False` -> `True` (`77` L, `2,714` B) while keeping `core/dashboard_actions.py` (`KEEP_AWAKE_ENABLED=True`, `190` L), `core/feature_registry.py` (`keep_awake` & `toggle_monitor` `default_enabled=True`, `188` L), and `gui/dashboard_action_bridge.py` (`234` L) untouched; updated `tests/test_temp_disable_keep_awake_dpms.py` (`393` L, `20,866` B) docstring and renamed `TestDpmsDefaultDisabledAndReversible` -> `TestDpmsDefaultEnabledAndReversible` (5 mocked tests + 7 preserved `TestKeepAwakeDefaultAndReversible` tests); pruned test caches; and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 052`).
-- **Verification & Certification:**
-  - `pytest` **57/57** targeted (`7` suites, +13 subtests, `11.69s`) | **289/289** full (+75 subtests, `98.84s`, `0` failed, `0` skipped) | `unittest` **36/36** targeted (`4` suites, `5.870s`)
-  - `py_compile` & `smart_shutdown.py --help` `exit code 0`
-  - `npm run rules:check`: **13/13 PASSED** (`exit code 0`) | `gitleaks`: **0** leaks (`--redact` & `--no-git --redact`)
+﻿# Detailed Change Entry: CHG-20261211-001
+
+> **Change ID:** `CHG-20261211-001`  
+> **Timestamp:** `2026-12-12 00:15:00`  
+> **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)  
+> **Task ID:** `TASK-TRAY-CLOSE-DND-REOPENED-001`  
+> **Verification Gates:** `AUTH-MGR-20261210-DND2-P1-HARVEST`, `AUTH-MGR-20261210-DND2-P2-IMPL`, Independent QA `AUTH-MGR-20261210-DND2-QA1` (`GRADE_A_PLUS`), Sync `AUTH-MGR-20261211-DND2-SYNC1`  
+> **Target Scope:** Reopened Close-to-Tray Notification & Windows 10 Alarms-Only DND Fix (`core/win32_dnd_state.py`, `core/win32_tray_hide.py`, `core/win32_window.py`, `gui/tray_dock_transition.py`, `gui/tray_lifecycle.py`, `gui/timer_only_bridge.py`, `gui/components/timer_only/window.py`, `tests/helpers/win32_tray_fakes.py`, `tests/test_tray_notification_dnd_safety.py`, `tests/test_tray_close_dnd_regression.py`, `tests/test_startup_tray_silent_tab.py`), Post-QA cache/temp pruning, and 5-tier `changes_log/` + Rule 23 dual `memory.md` sync.  
+> **Governing Standards:** Universal Rules 1, 6, 8, 12, 13, 16, 20, 21, 22, 23, 27, 28
+
+---
+
+## 📋 1. Root Cause & Verified Implementation Deliverables
+
+1. **Confirmed Root Cause & Intermittent Timing Mechanism (`AUTH-MGR-20261210-DND2-P1-HARVEST`):**
+   - **Direct Triggers:** In `CHG-20261210-001`, `core/win32_tray_hide.py` still fell back to `Shell_TrayWnd` (`_find_shell_tray_fallback()`), which moved focus onto the taskbar (`QUNS=2` / `WNF=2` `AlarmsOnly`). Additionally, live `WinSta0\Default` probes proved that adding `WS_EX_TOOLWINDOW` flips Focus Assist `WNF=2` / `QUNS=2`, frameless `overrideredirect(True)` (`WS_POPUP`) fails to clear an active `WNF=2` on an empty desktop, and immediate `app.withdraw()` + `SWP_ASYNCWINDOWPOS` caused a `~25-32ms` `WNF=2` overlap across `notify_tray_icon()` (plus `~37-50ms` `WNF=2->0` settle after fullscreen `TimerOnlyWindow` hide).
+   - **Intermittent Behavior Predicate:** When a normal non-fullscreen Z-order window existed and `WNF`/`QUNS` settled before `notify_tray_icon()`, Windows toast banners appeared normally (`WNF=0, QUNS=5`). On empty desktops, fullscreen backgrounds, or fast withdraw races where `Shell_TrayWnd` fallback or the `~25-32ms` / `~37-50ms` `WNF=2` window overlapped `notify_tray_icon()`, Windows 10 entered `AlarmsOnly` (`WNF=2`) / `QUNS_BUSY` (`2`), hiding notifications silently into Action Center.
+
+2. **Zero-Tk Win32 DND State & Stealth Handoff (`core/`):**
+   - [`core/win32_dnd_state.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/core/win32_dnd_state.py) (`122` L, `4,044` B, new, zero-Tk, BOM+LF): bound 64-bit `shell32.SHQueryUserNotificationState` (`QUNS_ACCEPTS_NOTIFICATIONS=5`) & `ntdll.NtQueryWnfStateData` (`WNF_SHEL_QUIETHOURS_ACTIVE_PROFILE_CHANGED`: `0=Off`, `1=PriorityOnly`, `2=AlarmsOnly`), exposing `query_user_notification_state()`, `query_focus_assist_profile()`, `is_notification_state_ready()`, and `is_notification_state_safe()`.
+   - [`core/win32_tray_hide.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/core/win32_tray_hide.py) (`284` L, `11,207` B, zero-Tk, BOM+LF): removed `_find_shell_tray_fallback()` (returns `0` when no safe non-shell window exists) and added synchronous `set_window_tool_stealth_with_user32()` (`WS_EX_TRANSPARENT`, stripping `WS_EX_APPWINDOW | WS_EX_TOOLWINDOW` via `_SWP_SYNC_FRAME_FLAGS` without adding `WS_EX_TOOLWINDOW`).
+   - [`core/win32_window.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/core/win32_window.py) (`390` L, `13,672` B, zero-Tk, BOM+LF): exposed `set_window_tool_stealth()` and re-exported `win32_dnd_state` helpers.
+
+3. **Stealth Dock Transition, Bounded Settle & Fullscreen Bridge (`gui/`):**
+   - [`gui/tray_dock_transition.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/tray_dock_transition.py) (`211` L, `9,475` B, new, BOM+LF): implemented `wait_for_notification_safe_state()` (bounded `<=350ms` pump before stealth), `_enter_stealth_window()` (`alpha=0.0` + `WS_EX_TRANSPARENT`), `_clear_empty_desktop_dnd()` (toggles `overrideredirect(False)` at `alpha=0.0` only when `WNF=2` & `handoff==0`, restoring `overrideredirect(True)` + saved geometry on finalize/restore), `execute_tray_dock_transition()` (`notify` while `WNF=0, QUNS=5`, then `after(650)` `_finalize_tray_dock()`), and `cancel_pending_tray_dock()` / `restore_stealth_before_deiconify()` for `<650ms` rapid restore & cleanup safety.
+   - [`gui/tray_lifecycle.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/tray_lifecycle.py) (`368` L, `16,684` B, BOM+LF): routed `dock_app_to_tray()` & `apply_startup_tray_dock()` through `execute_tray_dock_transition()`, and wired `restore_stealth_before_deiconify()` + `cancel_pending_tray_dock()` in `restore_master_window_from_tray()` & `cleanup_app_runtime()`.
+   - [`gui/timer_only_bridge.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/timer_only_bridge.py) (`202` L, `8,695` B, BOM+LF) & [`gui/components/timer_only/window.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/gui/components/timer_only/window.py) (`247` L, `9,977` B, BOM+LF): `hide_fullscreen_timer_only(app) -> bool` signals fullscreen hide settle while preserving visible `TimerOnlyWindow("mini")` (`mini_overlay.py` untouched).
+
+4. **Red-Green TDD Suites & Independent QA `GRADE_A_PLUS` (`AUTH-MGR-20261210-DND2-QA1`):**
+   - Created [`tests/helpers/win32_tray_fakes.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/helpers/win32_tray_fakes.py) (`166` L, `9,135` B) & [`tests/test_tray_notification_dnd_safety.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_tray_notification_dnd_safety.py) (`215` L, `15,964` B); updated [`tests/test_tray_close_dnd_regression.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_tray_close_dnd_regression.py) (`360` L, `21,083` B) & [`tests/test_startup_tray_silent_tab.py`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/tests/test_startup_tray_silent_tab.py) (`388` L, `23,724` B).
+   - Certified `GRADE_A_PLUS`: `407/407` full `pytest` (`205.34s`, `0` failed, `0` skipped, `exit 0`), `392/392` full `unittest` (`184.531s`, `OK`, `0` failed, `0` skipped, `exit 0`), `11/11` `py_compile` & `--help` (`exit 0`), unmocked live `WinSta0\Default` (`s1` open desktop `[X]`, `nativeOpenDesktop`, `s2` empty desktop `[X]` + repeat recovery, `s3` fullscreen `TimerOnlyWindow`, `s4` `<650ms` fast restore, `s5` 3 repeat cycles -> `exit 0`, visible `ShellExperienceHost` toast banner, `WNF=0`, `QUNS=5`, `0` stray processes), `13/13` `npm run rules:check` (`exit 0`), `0` `gitleaks` leaks (`--redact` & `--no-git --redact`).
+
+---
+
+## 🛠️ 2. Diagnostic 7-Column Matrix (Rule 20)
+
+| S.No | File / Scope | Root Cause | Proposed Fix | Post-Fix Impact | Phase # | Test Gate |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `core/win32_dnd_state.py`, `core/win32_tray_hide.py`, `core/win32_window.py` | `_find_shell_tray_fallback()` focused `Shell_TrayWnd`, `WS_EX_TOOLWINDOW` flipped `WNF=2, QUNS=2`, and Win32 DND polling was missing | Removed `Shell_TrayWnd` fallback (`-> 0`), added sync `set_window_tool_stealth` (`WS_EX_TRANSPARENT`, no `WS_EX_TOOLWINDOW`) & zero-Tk `win32_dnd_state.py` (`122` L) | Zero taskbar focus drops or `WS_EX_TOOLWINDOW` DND triggers with live `WNF`/`QUNS` awareness | P1–P2 | `407/407` `pytest` & `392/392` `unittest` |
+| 2 | `gui/tray_dock_transition.py`, `gui/tray_lifecycle.py`, `gui/timer_only_bridge.py`, `gui/components/timer_only/window.py` | Immediate `withdraw()` + `SWP_ASYNCWINDOWPOS` caused `~25-32ms` `WNF=2` overlap across `notify_tray_icon()`, fullscreen `TimerOnlyWindow` (`~37-50ms`) was unawaited, and `WS_POPUP` failed to reset empty-desktop `WNF=2` | Extracted `tray_dock_transition.py` (`211` L): `<=350ms` settle, stealth `alpha=0.0`, `_clear_empty_desktop_dnd`, `notify` at `WNF=0, QUNS=5`, `after(650)` finalize, `cancel_pending_tray_dock`, & `hide_fullscreen_timer_only -> bool` | Open, empty, fullscreen, `<650ms` rapid restore, and 3x repeat cycles pop visible `ShellExperienceHost` toasts (`WNF=0, QUNS=5`) | P2 | Live `WinSta0\Default` `s1`–`s5` (`exit 0`) |
+| 3 | `tests/helpers/win32_tray_fakes.py`, `tests/test_tray_notification_dnd_safety.py`, `tests/test_tray_close_dnd_regression.py`, `tests/test_startup_tray_silent_tab.py` | Old tests mocked `notify` & `user32` expecting `Shell_TrayWnd` (`9000`) and lacked `650ms` delayed-withdraw & empty-desktop DND reset assertions | Added `win32_tray_fakes.py` (`166` L) & `test_tray_notification_dnd_safety.py` (`215` L); aligned regression & startup suites (`360`/`388` L) | Deterministic Red-Green CI coverage across all DND/timing/restore invariants with `0` leaks | P2–QA1 | `11/11` `py_compile`, `13/13` `rules:check`, `0` `gitleaks` |

@@ -17,6 +17,8 @@ from core.feature_registry import (
 )
 from gui.components.modern_checkbox import ModernCheckbox
 from gui.components.settings_card_builders import bind_responsive_wrap
+from gui.components.settings_grid_layout import reflow_responsive_grid
+from gui.responsive_fonts import get_named_font
 from gui.theme import (
     ACCENT_CYAN, BG_BASE, BG_HOVER, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD,
     FONT_BADGE, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD, TEXT_PRIMARY, TEXT_SECONDARY,
@@ -32,6 +34,7 @@ FEATURE_CATEGORIES: Tuple[Tuple[str, str], ...] = (
 
 def build_features_toolbar(view: Any) -> None:
     """Build Power & Features toolbar with active counter badge and bulk action buttons."""
+    font_badge = get_named_font(view, "FONT_BADGE")
     view.features_toolbar = tk.Frame(
         view.cards_frame, bg=BG_SURFACE, highlightbackground=BORDER_CARD, highlightthickness=1, padx=8, pady=5,
     )
@@ -39,24 +42,29 @@ def build_features_toolbar(view: Any) -> None:
         view.features_toolbar, bg="#0D2E24", highlightbackground=BORDER_CARD, highlightthickness=1, padx=8, pady=3,
     )
     badge.pack(side="left")
+    view._feat_toolbar_left = badge
     total = len(FEATURE_SPECS)
     view.lbl_features_counter = tk.Label(
-        badge, text=f"[{total} / {total} Features Enabled]", font=FONT_BADGE, fg=STATUS_EMERALD, bg="#0D2E24",
+        badge, text=f"[{total} / {total} Features Enabled]", font=font_badge, fg=STATUS_EMERALD, bg="#0D2E24",
     )
     view.lbl_features_counter.pack()
     right = tk.Frame(view.features_toolbar, bg=BG_SURFACE)
     right.pack(side="right")
+    view._feat_toolbar_right = right
+    view._feat_toolbar_buttons = []
     actions = (
         ("☑️ Enable All", lambda: set_all_features(view, True)),
         ("⬜ Disable All", lambda: set_all_features(view, False)),
         ("↺ Reset Defaults", lambda: reset_default_features(view)),
     )
     for text, cmd in actions:
-        tk.Button(
-            right, text=text, font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY,
+        btn = tk.Button(
+            right, text=text, font=font_badge, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY,
             activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
             relief="flat", bd=0, padx=7, pady=3, cursor="hand2", command=cmd,
-        ).pack(side="left", padx=2)
+        )
+        btn.pack(side="left", padx=2)
+        view._feat_toolbar_buttons.append(btn)
 
 
 def build_features_cards(view: Any) -> None:
@@ -164,9 +172,9 @@ def sync_features_counters(view: Any) -> None:
         view.lbl_features_counter.config(text=f"[{active_total} / {total_all} Features Enabled]")
 
 
-def _reflow_features_section(section: Tuple[Any, ...], query: str, show_feat: bool) -> int:
+def _reflow_features_section(section: Tuple[Any, ...], query: str, show_feat: bool, cols: int = 2) -> int:
     """Filter cards in one feature category section and grid-reflow visible items."""
-    _cid, sec_frame, _grid, _cnt, entries = section
+    _cid, sec_frame, grid_frame, _cnt, entries = section
     visible: List[tk.Frame] = []
     for card, spec, _badge, _cb in entries:
         kw_str = " ".join(spec.keywords)
@@ -179,8 +187,7 @@ def _reflow_features_section(section: Tuple[Any, ...], query: str, show_feat: bo
         sec_frame.pack_forget()
         return 0
     sec_frame.pack(fill="x", padx=4, pady=(2, 6))
-    for idx, card in enumerate(visible):
-        card.grid(row=idx // 2, column=idx % 2, sticky="nsew", padx=4, pady=3)
+    reflow_responsive_grid(grid_frame, visible, cols, "feat_col", pad=(4, 3))
     return len(visible)
 
 
@@ -201,7 +208,8 @@ def refresh_features_visibility(view: Any, query: str) -> int:
     if toolbar is not None:
         toolbar.pack_forget()
     show_feat = (view.active_subtab == "features") or bool(query)
-    counts = [_reflow_features_section(sec, query, show_feat) for sec in sections]
+    cols = max(1, int(getattr(view, "responsive_grid_cols", 2)))
+    counts = [_reflow_features_section(sec, query, show_feat, cols) for sec in sections]
     should_pack = any(counts) if query else (view.active_subtab == "features")
     if toolbar is not None and should_pack:
         first_sec = _first_visible_features_section(sections, counts)

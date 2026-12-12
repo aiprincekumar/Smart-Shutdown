@@ -15,12 +15,14 @@ from gui.components.app_catalog import APP_CATEGORIES
 from gui.components.modern_checkbox import TriStateCheckbox
 from gui.components import settings_app_grid as app_grid
 from gui.components import settings_card_builders as card_builders
+from gui.components import settings_chrome
 from gui.components import settings_config_binder as config_binder
 from gui.components import settings_features_grid as feat_grid
 from gui.components import settings_interface_grid as iface_grid
 from gui.components import settings_monitoring_grid as mon_grid
 from gui.components import settings_startup_grid as startup_grid
 from gui.components.slim_scrollbar import SlimScrollableFrame
+from gui.responsive import ResponsiveMetrics
 from gui.theme import (
     ACCENT_CYAN, BG_BASE, BG_SUBSURFACE, BORDER_CARD, BORDER_MUTED,
     STATUS_AMBER, STATUS_EMERALD, STATUS_RED, TEXT_SECONDARY,
@@ -47,6 +49,8 @@ class SettingsView(tk.Frame):
         self.config = config_binder.clone_config(config)
         self.on_save_callback, self.on_mode_change = on_save, on_mode_change
         self.active_subtab, self.search_query = "startup", ""
+        self.responsive_grid_cols: int = 2
+        self._responsive_tier: str = "studio"
         self._cards: List[Tuple[tk.Frame, str, str]] = []
         self._startup_sections: List[Any] = []
         self._startup_badges: Dict[str, tk.Label] = {}
@@ -128,14 +132,9 @@ class SettingsView(tk.Frame):
     def _on_category_checkbox_clicked(self, cat_id: str) -> None:
         app_grid.toggle_category_checkbox(self, cat_id)
 
-    def _on_select_all_apps(self) -> None:
-        app_grid.sync_app_targets_state(self, select_all=True)
-
-    def _on_deselect_all_apps(self) -> None:
-        app_grid.sync_app_targets_state(self, select_all=False)
-
-    def _on_restore_saved_apps(self) -> None:
-        app_grid.sync_app_targets_state(self, saved_only=True)
+    def _on_select_all_apps(self) -> None: app_grid.sync_app_targets_state(self, select_all=True)
+    def _on_deselect_all_apps(self) -> None: app_grid.sync_app_targets_state(self, select_all=False)
+    def _on_restore_saved_apps(self) -> None: app_grid.sync_app_targets_state(self, saved_only=True)
 
     def _toggle_category_collapse(self, cat_id: str) -> None:
         self._category_collapsed[cat_id] = not self._category_collapsed.get(cat_id, False)
@@ -148,15 +147,22 @@ class SettingsView(tk.Frame):
             app_grid.apply_category_collapse(self, cat_id)
         self.refresh_scroll_region()
 
-    def _on_expand_all_categories(self) -> None:
-        self._set_all_categories_collapsed(False)
-
-    def _on_collapse_all_categories(self) -> None:
-        self._set_all_categories_collapsed(True)
+    def _on_expand_all_categories(self) -> None: self._set_all_categories_collapsed(False)
+    def _on_collapse_all_categories(self) -> None: self._set_all_categories_collapsed(True)
 
     def _update_all_category_states(self) -> None:
         for cat_id, *_ in self._app_category_sections:
             app_grid.update_category_state(self, cat_id)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        """Apply 3-tier responsive columns, toolbar wrapping, and control sizing."""
+        self.responsive_grid_cols = int(metrics.grid_cols)
+        self._responsive_tier = str(metrics.tier)
+        settings_chrome.apply_toolbar_responsive_layout(self, metrics)
+        cb_sz = 20 if metrics.tier == "wide" else 18
+        settings_chrome.sync_responsive_controls(self.cards_frame, metrics.slider_height, cb_sz)
+        iface_grid.apply_responsive_grid_cols(self, metrics)
+        self._refresh_cards_visibility()
 
     def _sync_antigravity(self, from_target: bool = False) -> None:
         if self._syncing_ag:
@@ -234,16 +240,9 @@ class SettingsView(tk.Frame):
             card_builders.sync_search_clear_button(self)
             self._refresh_cards_visibility()
 
-    def _sync_waiting_mode_ui(self) -> None:
-        card_builders.sync_waiting_mode_ui(self)
-
-    def has_unsaved_changes(self) -> bool:
-        """Return True if any settings control has unsaved modifications."""
-        return config_binder.has_unsaved_changes(self)
-
-    def _check_dirty(self) -> bool:
-        """Alias for has_unsaved_changes()."""
-        return config_binder.has_unsaved_changes(self)
+    def _sync_waiting_mode_ui(self) -> None: card_builders.sync_waiting_mode_ui(self)
+    def has_unsaved_changes(self) -> bool: return config_binder.has_unsaved_changes(self)
+    def _check_dirty(self) -> bool: return config_binder.has_unsaved_changes(self)
 
     def _mark_dirty(self) -> None:
         """Flag unsaved settings changes in the footer outside config loading."""
@@ -340,14 +339,6 @@ class SettingsView(tk.Frame):
             self.on_save_callback(cfg)
         self.set_footer_status("✓ Settings saved", STATUS_EMERALD)
 
-    def load_config(self, config: SettingsConfig, sync_os_startup: bool = True) -> None:
-        """Load clamped SettingsConfig into controls and sync startup/monitor/feature state."""
-        config_binder.load_config_into_view(self, config, sync_os_startup=sync_os_startup)
-
-    def sync_timer_only_transparency(self, fullscreen_transparent: bool, mini_transparent: bool) -> None:
-        """Sync external TimerOnlyWindow transparency toggles without altering dirty state."""
-        config_binder.sync_timer_only_transparency(self, fullscreen_transparent, mini_transparent)
-
-    def get_config(self) -> SettingsConfig:
-        """Build and clamp SettingsConfig from current UI variable values."""
-        return config_binder.build_config_from_view(self)
+    def load_config(self, config: SettingsConfig, sync_os_startup: bool = True) -> None: config_binder.load_config_into_view(self, config, sync_os_startup=sync_os_startup)
+    def sync_timer_only_transparency(self, fullscreen_transparent: bool, mini_transparent: bool) -> None: config_binder.sync_timer_only_transparency(self, fullscreen_transparent, mini_transparent)
+    def get_config(self) -> SettingsConfig: return config_binder.build_config_from_view(self)

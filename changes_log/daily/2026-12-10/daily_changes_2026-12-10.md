@@ -1,0 +1,16 @@
+﻿# Daily Changes Log: 2026-12-10
+
+> **Date:** `2026-12-10`  
+> **Project:** Smart Shutdown (`c:\Users\Atul Verma\Desktop\Smart Shutdown`)  
+> **Developer:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+
+---
+
+## [CHG-20261210-001] - 2026-12-10 15:47:27
+- **Change ID:** `CHG-20261210-001`
+- **Timestamp:** `2026-12-10 15:47:27`
+- **Author:** Atul Verma (`aiprincekumar` / `aiprincekumar010100@gmail.com`)
+- **Entry File:** [`change_CHG-20261210-001_2026-12-10_15-47-27.md`](file:///c:/Users/Atul%20Verma/Desktop/Smart%20Shutdown/changes_log/entries/2026-12-10/change_CHG-20261210-001_2026-12-10_15-47-27.md)
+- **Target Files:** `core/win32_tray_hide.py` (`256` L, `10,201` B), `core/win32_window.py` (`359` L, `12,705` B), `gui/tray_lifecycle.py` (`376` L, `16,818` B), `gui/components/timer_only/window.py` (`247` L, `9,977` B), `tests/test_tray_close_dnd_regression.py` (`343` L, `20,174` B), `memory.md` (`S.No 059`), `C:\Users\Atul Verma\.gemini\memory.md`, `changes_log/*` (`temp_prompt/tray_close_dnd_fix/` & caches pruned; 5 sibling `temp_prompt/` dirs, `temp_prompt/README.md`, `.agents/rules/`, `data/`, `logs/`, `output/`, `dist/` preserved; no Git commit/push)
+- **Summary Reason:** Close-to-Tray Windows DND `"Alarms only"` Fix (`TASK-TRAY-CLOSE-DND-FIX-001` / `AUTH-MGR-20261209-DND-P1`, `AUTH-MGR-20261209-DND-P2`, Independent QA `AUTH-MGR-20261209-DND-QA1` `GRADE_A_PLUS`, Sync `AUTH-MGR-20261209-DND-SYNC1`): extracted zero-Tk `core/win32_tray_hide.py` (`256` L, `10,201` B; `_MONITORINFO`, `_is_hwnd_cloaked`, `_is_hwnd_fullscreen_on_monitor`, `_is_eligible_handoff_window`, `find_safe_foreground_handoff_with_user32`, `prepare_hwnd_for_tray_hide_with_user32` with non-blocking `SWP_ASYNCWINDOWPOS|SWP_NOACTIVATE|SWP_FRAMECHANGED` & frameless `WS_EX_APPWINDOW` strip); bound 10 64-bit Win32 APIs + re-exports in `core/win32_window.py` (`359` L, `12,705` B, zero-Tk); added `_resolve_widget_top_hwnd`, `_collect_app_overlay_hwnds`, `_prepare_app_window_for_tray_hide` and wired `hide_fullscreen_timer_only(app)` + `_prepare_app_window_for_tray_hide(app)` in `dock_app_to_tray()` & `apply_startup_tray_dock()` (`gui/tray_lifecycle.py` `376` L, `16,818` B); updated `hide_window()` (`-topmost` clear + `clear_topmost=True`) & `show_mode()` (`-topmost` restore) in `gui/components/timer_only/window.py` (`247` L, `9,977` B); authored hermetic `tests/test_tray_close_dnd_regression.py` (`343` L, `20,174` B, `ANTIGRAVITY_TEST_MODE=1`), pruned ephemeral dir & caches, and synced 5-tier `changes_log/` + dual `memory.md` (`S.No 059`).
+- **Verification Proof:** `py_compile` (`5` files) & `smart_shutdown.py --help` `exit 0`, targeted `pytest` `71/71` + `22` subtests (`56.82s`), full `pytest` `399/399` (`230.71s`, `0` skipped), full `.venv` `unittest` `384/384` (`201.079s`, `OK`), live `-X faulthandler` smoke `LIVE_SMOKE_OK` (`exit 0`, `wnf_stamp=17230, wnf_profile=0, quns=2`, `WS_EX_APPWINDOW` `0x40000->0x0->0x40000`, `HWND_TOPMOST` `0x88->0x80->0x8->0x0`; `WinSta0\Default` live confirmation flagged due to `WinSta0\exebox-*` isolation), Rule 28 AST/BOM/LF `5/5` pass, `npm run rules:check` **13/13 PASS** (`exit 0`), `gitleaks` **0** leaks (`--redact` & `--no-git --redact`).

@@ -11,10 +11,12 @@ import tkinter as tk
 from collections import deque
 from typing import Optional, Deque, Dict, Any
 
+from gui.responsive import ResponsiveMetrics
+from gui.responsive_fonts import get_named_font
 from gui.theme import (
     BG_BASE, BG_SURFACE, BG_SUBSURFACE, BG_HOVER, BORDER_MUTED,
     ACCENT_CYAN, STATUS_EMERALD, STATUS_AMBER, STATUS_CRIMSON, STATUS_SLATE,
-    TEXT_PRIMARY, TEXT_SECONDARY, FONT_BADGE, FONT_BODY,
+    TEXT_PRIMARY, TEXT_SECONDARY, FONT_CONSOLE,
 )
 
 
@@ -25,23 +27,12 @@ class LogsView(tk.Frame):
     """
 
     MAX_ENTRIES = 2000
-    _FILTER_LABELS = {
-        "all": "All",
-        "info": "Info",
-        "health": "Health",
-        "ai_gate": "AI Gate",
-        "warn": "Warn",
-        "crit": "Crit",
-    }
+    _FILTER_LABELS = {"all": "All", "info": "Info", "health": "Health", "ai_gate": "AI Gate", "warn": "Warn", "crit": "Crit"}
 
     def __init__(self, parent: tk.Widget, **kwargs: Any):
         super().__init__(parent, bg=BG_BASE, **kwargs)
-        self.active_subtab = "diagnostics"
-        self.filter_level = "all"
-        self.search_query = ""
-        self.auto_scroll = True
+        self.active_subtab, self.filter_level, self.search_query, self.auto_scroll = "diagnostics", "all", "", True
         self._entries: Deque[Dict[str, str]] = deque(maxlen=self.MAX_ENTRIES)
-
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -53,42 +44,27 @@ class LogsView(tk.Frame):
 
     def _build_toolbar(self) -> None:
         """Construct single-row sub-navigation and search/filter controls."""
+        font_badge, font_body = get_named_font(self, "FONT_BADGE"), get_named_font(self, "FONT_BODY")
         self.toolbar = tk.Frame(self, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
         self.toolbar.pack(fill="x", padx=4, pady=(2, 4))
 
-        left_subtabs = tk.Frame(self.toolbar, bg=BG_SURFACE)
-        left_subtabs.pack(side="left")
-        self.btn_subtab_diag = tk.Button(
-            left_subtabs, text="📋 Diagnostics", font=FONT_BADGE, bg=BG_SUBSURFACE, fg=ACCENT_CYAN,
-            relief="flat", bd=0, padx=8, pady=3, cursor="hand2", command=lambda: self.set_subtab("diagnostics"),
-        )
+        self._left_subtabs = tk.Frame(self.toolbar, bg=BG_SURFACE)
+        self._left_subtabs.pack(side="left")
+        self.btn_subtab_diag = tk.Button(self._left_subtabs, text="📋 Diagnostics", font=font_badge, bg=BG_SUBSURFACE, fg=ACCENT_CYAN, relief="flat", bd=0, padx=8, pady=3, cursor="hand2", command=lambda: self.set_subtab("diagnostics"))
         self.btn_subtab_diag.pack(side="left", padx=(0, 2))
-        self.btn_subtab_err = tk.Button(
-            left_subtabs, text="⚠️ Errors", font=FONT_BADGE, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY,
-            relief="flat", bd=0, padx=8, pady=3, cursor="hand2", command=lambda: self.set_subtab("errors"),
-        )
+        self.btn_subtab_err = tk.Button(self._left_subtabs, text="⚠️ Errors", font=font_badge, bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, relief="flat", bd=0, padx=8, pady=3, cursor="hand2", command=lambda: self.set_subtab("errors"))
         self.btn_subtab_err.pack(side="left", padx=2)
 
-        right_controls = tk.Frame(self.toolbar, bg=BG_SURFACE)
-        right_controls.pack(side="right")
+        self._right_controls = tk.Frame(self.toolbar, bg=BG_SURFACE)
+        self._right_controls.pack(side="right")
         self.search_var = tk.StringVar()
-        self.entry_search = tk.Entry(
-            right_controls, textvariable=self.search_var, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
-            insertbackground=TEXT_PRIMARY, font=FONT_BODY, relief="flat", highlightthickness=1,
-            highlightbackground=BORDER_MUTED, width=16,
-        )
+        self.entry_search = tk.Entry(self._right_controls, textvariable=self.search_var, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY, insertbackground=TEXT_PRIMARY, font=font_body, relief="flat", highlightthickness=1, highlightbackground=BORDER_MUTED, width=16)
         self.entry_search.pack(side="left", padx=(0, 4))
         self.search_var.trace_add("write", lambda *_: self.filter_logs(self.search_var.get()))
 
         self.filter_var = tk.StringVar(value="All")
-        self.opt_filter = tk.OptionMenu(
-            right_controls, self.filter_var, "All", "Info", "Health", "AI Gate", "Warn", "Crit",
-            command=self._on_filter_option_changed,
-        )
-        self.opt_filter.config(
-            bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
-            font=FONT_BADGE, highlightthickness=1, highlightbackground=BORDER_MUTED, bd=0, relief="flat", cursor="hand2",
-        )
+        self.opt_filter = tk.OptionMenu(self._right_controls, self.filter_var, "All", "Info", "Health", "AI Gate", "Warn", "Crit", command=self._on_filter_option_changed)
+        self.opt_filter.config(bg=BG_SUBSURFACE, fg=TEXT_SECONDARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, font=font_badge, highlightthickness=1, highlightbackground=BORDER_MUTED, bd=0, relief="flat", cursor="hand2")
         self.opt_filter["menu"].config(bg=BG_SURFACE, fg=TEXT_PRIMARY, activebackground=BG_HOVER, activeforeground=ACCENT_CYAN)
         self.opt_filter.pack(side="left")
 
@@ -96,8 +72,9 @@ class LogsView(tk.Frame):
         """Construct monospaced scrolling terminal text widget and tags."""
         self.box_frame = tk.Frame(self, bg="#0A0C10")
         self.box_frame.pack(fill="both", expand=True, padx=4, pady=2)
+        console_font = get_named_font(self, "FONT_CONSOLE") or FONT_CONSOLE
         self.text_area = tk.Text(
-            self.box_frame, bg="#0A0C10", fg="#E0E0E0", font=("Consolas", 9), wrap="word",
+            self.box_frame, bg="#0A0C10", fg="#E0E0E0", font=console_font, wrap="word",
             relief="flat", highlightthickness=0, padx=8, pady=6,
         )
         self.scrollbar = tk.Scrollbar(self.box_frame, command=self.text_area.yview, bg="#0A0C10")
@@ -108,6 +85,7 @@ class LogsView(tk.Frame):
 
     def _build_action_bar(self) -> None:
         """Construct bottom action bar with Copy All, Clear Console, Export, and Auto-Scroll."""
+        font_body = get_named_font(self, "FONT_BODY")
         self.action_bar = tk.Frame(self, bg=BG_SURFACE, highlightbackground=BORDER_MUTED, highlightthickness=1, padx=6, pady=4)
         self.action_bar.pack(fill="x", padx=4, pady=(2, 4))
         for attr, text, cmd in (
@@ -116,7 +94,7 @@ class LogsView(tk.Frame):
             ("btn_export", "💾 Export", self.export_logs),
         ):
             btn = tk.Button(
-                self.action_bar, text=text, font=FONT_BODY, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
+                self.action_bar, text=text, font=font_body, bg=BG_SUBSURFACE, fg=TEXT_PRIMARY,
                 activebackground=BG_HOVER, relief="flat", bd=0, padx=6, pady=2, cursor="hand2", command=cmd,
             )
             btn.pack(side="left", padx=2)
@@ -124,12 +102,39 @@ class LogsView(tk.Frame):
 
         self.var_autoscroll = tk.BooleanVar(value=True)
         self.var_autoscroll.trace_add("write", lambda *_: self._on_toggle_autoscroll())
-        chk_scroll = tk.Checkbutton(
+        self._chk_scroll = tk.Checkbutton(
             self.action_bar, text="Auto-Scroll", variable=self.var_autoscroll, bg=BG_SURFACE,
             fg=TEXT_SECONDARY, selectcolor="#0A0C10", activebackground=BG_SURFACE, activeforeground=TEXT_PRIMARY,
-            font=FONT_BODY, command=self._on_toggle_autoscroll,
+            font=font_body, command=self._on_toggle_autoscroll,
         )
-        chk_scroll.pack(side="right", padx=2)
+        self._chk_scroll.pack(side="right", padx=2)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        """Stack toolbar and wrap action bar controls below 660px; restore single-row >=660px."""
+        compact = metrics.width < 660
+        self._left_subtabs.pack_forget()
+        self._right_controls.pack_forget()
+        if compact:
+            self._left_subtabs.pack(side="top", fill="x")
+            self._right_controls.pack(side="top", fill="x", pady=(3, 0))
+        else:
+            self._left_subtabs.pack(side="left")
+            self._right_controls.pack(side="right")
+
+        action_btns = (self.btn_copy, self.btn_clear, self.btn_export)
+        for w in (*action_btns, self._chk_scroll):
+            w.pack_forget()
+            w.grid_forget()
+        for col in range(3):
+            self.action_bar.grid_columnconfigure(col, weight=(1 if compact else 0), uniform=("logs_act" if compact else ""))
+        if compact:
+            for col, btn in enumerate(action_btns):
+                btn.grid(row=0, column=col, padx=2, pady=1, sticky="ew")
+            self._chk_scroll.grid(row=1, column=0, columnspan=3, sticky="w", padx=2, pady=(2, 0))
+        else:
+            for btn in action_btns:
+                btn.pack(side="left", padx=2)
+            self._chk_scroll.pack(side="right", padx=2)
 
     def _configure_tags(self) -> None:
         """Configure semantic colored tags for terminal syntax highlighting."""

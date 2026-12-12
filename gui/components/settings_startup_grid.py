@@ -16,6 +16,7 @@ from core.startup import StartupShortcutOptions, disable_startup, enable_startup
 from gui.components.settings_card_builders import (
     RadioCardConfig, ToggleCardConfig, bind_responsive_wrap, create_toggle_card,
 )
+from gui.components.settings_grid_layout import configure_responsive_columns, reflow_responsive_grid
 from gui.theme import (
     ACCENT_CYAN, BG_BASE, BG_SUBSURFACE, BG_SURFACE, BORDER_CARD,
     FONT_BADGE, FONT_BODY, FONT_BODY_BOLD, STATUS_AMBER, STATUS_EMERALD,
@@ -43,6 +44,7 @@ def _build_group_section(view: Any, group_id: str, heading: str, badge_text: str
     view._startup_badges[group_id] = badge
     body = tk.Frame(sec_frame, bg=BG_BASE)
     body.pack(fill="x", padx=2, pady=(2, 0))
+    sec_frame._startup_body = body
     return sec_frame, body
 
 
@@ -204,15 +206,26 @@ def refresh_startup_visibility(view: Any, query: str) -> int:
     sections = getattr(view, "_startup_sections", None)
     if not sections:
         return 0
+    is_wide = getattr(view, "_responsive_tier", "studio") == "wide"
     show_startup, matched = (view.active_subtab == "startup") or bool(query), 0
-    for _gid, sec_frame, cards in sections:
+    for gid, sec_frame, cards in sections:
         vis_cards = [c for c, kw in cards if not query or query in kw.lower()]
-        for c, kw in cards:
-            if query and query not in kw.lower(): c.pack_forget()
+        for c, _kw in cards:
+            c.pack_forget()
+            c.grid_forget()
         if not (show_startup and vis_cards):
-            sec_frame.pack_forget(); continue
+            sec_frame.pack_forget()
+            continue
         sec_frame.pack(fill="x", padx=4, pady=(2, 6))
-        for card in vis_cards: card.pack(fill="x", padx=4, pady=3)
+        body = getattr(sec_frame, "_startup_body", None)
+        if is_wide and gid == "launch" and len(vis_cards) > 1 and body is not None:
+            reflow_responsive_grid(body, vis_cards, 2, "startup_launch_col", pad=(4, 3))
+        else:
+            if body is not None:
+                configure_responsive_columns(body, 1, "")
+                body.grid_columnconfigure(0, weight=0, uniform="")
+            for card in vis_cards:
+                card.pack(fill="x", padx=4, pady=3)
         matched += len(vis_cards)
     return matched
 
