@@ -2,7 +2,7 @@
 ; Developer: Atul Verma (aiprincekumar)
 
 #define MyAppName "Smart Shutdown"
-#define MyAppVersion "2.0.2"
+#define MyAppVersion "2.1.0"
 #define MyAppPublisher "Atul Verma"
 #define MyAppURL "https://github.com/aiprincekumar/Smart-Shutdown"
 #define MyAppExeName "SmartShutdown.exe"
